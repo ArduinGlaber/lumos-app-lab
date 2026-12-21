@@ -1,0 +1,66 @@
+name: Lumos Lab - validate and generate Python web starter
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_spec:
+        description: Repository path to a project contract JSON file
+        required: true
+        default: lab/examples/simple-field-notes.project.json
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - 'lab/PROJECT_SPEC.schema.json'
+      - 'lab/engine/**'
+      - 'lab/tests/**'
+      - 'lab/examples/**'
+      - '.github/workflows/lab-project-contract.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-generate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Lumos App Lab
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install validator dependency
+        run: python -m pip install --disable-pip-version-check 'jsonschema>=4.23,<5'
+      - name: Run contract tests
+        run: python -m unittest discover -s lab/tests -v
+      - name: Validate, generate and test application source
+        shell: bash
+        env:
+          PROJECT_SPEC: ${{ inputs.project_spec || 'lab/examples/simple-field-notes.project.json' }}
+          GENERATED_DIR: ${{ runner.temp }}/lumos-generated-app
+        run: |
+          set -euo pipefail
+          python lab/engine/validate_project.py "$PROJECT_SPEC" --plan-out "$RUNNER_TEMP/build-plan.json"
+          python lab/engine/generate_web_python.py "$PROJECT_SPEC" --out "$GENERATED_DIR"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          report = json.loads((Path(os.environ["GENERATED_DIR"]) / "generation-report.json").read_text())
+          assert report["status"] == "partial_scaffold"
+          assert any(item["id"] == "PHOTO-ATTACH" for item in report["deferred_requirements"])
+          print("Generation report correctly identifies deferred photo attachment.")
+          PY
+          python -m compileall -q "$GENERATED_DIR"
+          PYTHONPATH="$GENERATED_DIR" python -m unittest discover -s "$GENERATED_DIR/tests" -v
+          python -m json.tool "$RUNNER_TEMP/build-plan.json" >/dev/null
+      - name: Upload source scaffold and build plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumos-lab-generated-source
+          path: |
+            ${{ runner.temp }}/lumos-generated-app
+            ${{ runner.temp }}/build-plan.json
+          if-no-files-found: error
+          retention-days: 7

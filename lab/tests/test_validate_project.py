@@ -1,0 +1,66 @@
+from __future__ import annotations
+import copy
+import importlib.util
+import json
+import unittest
+from pathlib import Path
+ROOT = Path(__file__).resolve().parents[1]
+MODULE_PATH = ROOT / "engine" / "validate_project.py"
+SPEC = importlib.util.spec_from_file_location("validate_project", MODULE_PATH)
+validate_project = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(validate_project)
+EXAMPLE = ROOT / "examples" / "simple-field-notes.project.json"
+SCHEMA = ROOT / "PROJECT_SPEC.schema.json"
+
+class ProjectContractTests(unittest.TestCase):
+    def setUp(self):
+        self.project = validate_project.load_json(EXAMPLE)
+
+    def test_example_contract_is_valid(self):
+        result = validate_project.validate(EXAMPLE, SCHEMA)
+        self.assertEqual(result["project"]["id"], "field-notes")
+
+    def test_plan_is_explicitly_not_generation_ready(self):
+        plan = validate_project.build_plan(self.project)
+        self.assertEqual(plan["status"], "source_generation_available")
+        self.assertTrue(plan["source_generation_ready"])
+        self.assertEqual(plan["resolved_adapter"], "python-webview")
+        self.assertFalse(plan["generation_ready"])
+        self.assertIn("generate_python_web_source", plan["planned_stages"])
+
+    def test_real_data_in_ci_is_rejected(self):
+        project = copy.deepcopy(self.project)
+        project["privacy"]["real_data_allowed_in_ci"] = True
+        temp = ROOT / "examples" / "_invalid-private-data.tmp.json"
+        try:
+            temp.write_text(json.dumps(project), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "real_data_allowed_in_ci"):
+                validate_project.validate(temp, SCHEMA)
+        finally:
+            temp.unlink(missing_ok=True)
+
+    def test_duplicate_requirement_ids_are_rejected(self):
+        project = copy.deepcopy(self.project)
+        project["requirements"].append(copy.deepcopy(project["requirements"][0]))
+        temp = ROOT / "examples" / "_invalid-duplicate.tmp.json"
+        try:
+            temp.write_text(json.dumps(project), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "duplicate IDs"):
+                validate_project.validate(temp, SCHEMA)
+        finally:
+            temp.unlink(missing_ok=True)
+
+    def test_unknown_target_stack_is_rejected(self):
+        project = copy.deepcopy(self.project)
+        project["target"]["stack"] = "unknown-framework"
+        temp = ROOT / "examples" / "_invalid-stack.tmp.json"
+        try:
+            temp.write_text(json.dumps(project), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                validate_project.validate(temp, SCHEMA)
+        finally:
+            temp.unlink(missing_ok=True)
+
+if __name__ == "__main__":
+    unittest.main()

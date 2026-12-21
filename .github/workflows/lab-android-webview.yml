@@ -1,0 +1,107 @@
+name: Lumos Lab - Android Python WebView prototype
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'lab/adapters/android-webview/**'
+      - 'lab/engine/generate_web_python.py'
+      - 'lab/examples/**'
+      - '.github/workflows/lab-android-webview.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout Lumos App Lab
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - name: Generate source and assemble Android debug APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check 'jsonschema>=4.23,<5'
+          python3 lab/engine/generate_web_python.py lab/examples/simple-field-notes.project.json --out "$RUNNER_TEMP/generated"
+          mkdir -p "$RUNNER_TEMP/android-app"
+          cp -a lab/adapters/android-webview/template/. "$RUNNER_TEMP/android-app/"
+          mkdir -p "$RUNNER_TEMP/android-app/app/src/main/python/web"
+          cp -a "$RUNNER_TEMP/generated/web/." "$RUNNER_TEMP/android-app/app/src/main/python/web/"
+          cd "$RUNNER_TEMP/android-app"
+          gradle --no-daemon --stacktrace :app:assembleDebug
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/lumos-python-webview-debug.apk"
+          sha256sum "$RUNNER_TEMP/apk/lumos-python-webview-debug.apk" | tee "$RUNNER_TEMP/apk/SHA256SUMS.txt"
+      - name: Upload debug APK and checksum
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumos-python-webview-android-debug
+          path: ${{ runner.temp }}/apk/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Prepare KVM acceleration
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+          ls -l /dev/kvm
+      - name: Boot emulator and smoke test app launch
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          emulator-boot-timeout: 600
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          cores: 2
+          ram-size: 2048M
+          heap-size: 512M
+          disk-size: 4G
+          force-avd-creation: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-metrics -show-kernel
+          disable-animations: true
+          script: |
+            set -eu
+            adb install "$RUNNER_TEMP/apk/lumos-python-webview-debug.apk"
+            adb shell am start -n org.lumos.generated/.MainActivity
+            sleep 8
+            adb shell pidof org.lumos.generated
+            adb forward tcp:8765 tcp:8765
+            python3 - <<'PY'
+            import json
+            from urllib.request import Request, urlopen
+            base = "http://127.0.0.1:8765"
+            with urlopen(base + "/") as response:
+                page = response.read().decode()
+                assert response.status == 200 and "Field Notes" in page
+            def call(path, method="GET", payload=None):
+                data = None if payload is None else json.dumps(payload).encode()
+                request = Request(base + path, data=data, method=method, headers={"Content-Type": "application/json"})
+                with urlopen(request) as response:
+                    return json.loads(response.read())
+            created = call("/api/notes", "POST", {"title": "Emulator probe", "body": "Python backend online"})
+            note_id = created["id"]
+            assert call("/api/notes?q=online")[0]["id"] == note_id
+            updated = call("/api/notes/" + str(note_id), "PUT", {"title": "Updated probe", "body": "CRUD passed"})
+            assert updated["title"] == "Updated probe"
+            call("/api/notes/" + str(note_id), "DELETE")
+            assert call("/api/notes") == []
+            print("PASS: Android embedded Python HTTP + SQLite CRUD + bundled web frontend")
+            PY
+            adb logcat -d -t 3000 | grep -E "Python|Chaquopy|chromium|AndroidRuntime" | tail -80 || true

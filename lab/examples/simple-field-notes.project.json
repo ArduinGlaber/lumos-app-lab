@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "project": {"id": "field-notes", "name": "Field Notes", "description": "A small offline-first field-notes application."},
+  "brief": {
+    "user_goal": "Create an Android app to capture field notes, attach photos, search previous notes, and work without an internet connection.",
+    "mode": "create",
+    "assumptions": ["The first release stores notes locally on the device.", "Photo attachments remain private to the application."],
+    "open_questions": ["Should notes later synchronize across devices?"]
+  },
+  "target": {"platform": "android", "application_type": "mobile", "stack": "python-webview", "frontend": "html-css-js", "backend": "python", "min_android_api": 30},
+  "requirements": [
+    {"id": "NOTES-CRUD", "description": "Users can create, view, edit, and delete a note.", "kind": "functional", "priority": "P0"},
+    {"id": "PHOTO-ATTACH", "description": "Users can attach one or more photos to a note.", "kind": "functional", "priority": "P1"},
+    {"id": "OFFLINE", "description": "All core note operations work without network connectivity.", "kind": "quality", "priority": "P0"},
+    {"id": "PRIVATE-DATA", "description": "Notes and photos are not uploaded to CI or public build artifacts.", "kind": "security", "priority": "P0"}
+  ],
+  "acceptance": [
+    {"id": "AC-01", "given": "The application is installed and has no notes", "when": "The user creates a note and saves it", "then": "The note appears in the list and remains after restarting the application"},
+    {"id": "AC-02", "given": "The device has no network connection", "when": "The user creates and searches for a note", "then": "Both operations complete successfully"}
+  ],
+  "privacy": {"data_classification": "personal", "real_data_allowed_in_ci": false, "secrets_required": false},
+  "delivery": {"artifacts": ["apk", "source-archive", "test-report", "build-evidence"], "release_to_production": false}
+}

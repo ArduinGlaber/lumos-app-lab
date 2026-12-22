@@ -142,7 +142,7 @@ class LoopbackApiAuthTests(unittest.TestCase):
         )
         self.assertEqual(status, 201)
         note_id = json.loads(body)["id"]
-        png_bytes = b"\\x89PNG\\r\\n\\x1a\\n" + b"test-image-payload"
+        png_bytes = b"\x89PNG\r\n\x1a\n" + b"test-image-payload"
         payload = {
             "mime_type": "image/png",
             "data": base64.b64encode(png_bytes).decode("ascii"),

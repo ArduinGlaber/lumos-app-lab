@@ -128,7 +128,7 @@ def create_handler(data_dir, auth_state):
                 return
             import re
 
-            match = re.fullmatch(r"/api/notes/(\\d+)", urlparse(self.path).path)
+            match = re.fullmatch(r"/api/notes/([0-9]+)", urlparse(self.path).path)
             if not match:
                 return self.send_error(404)
             try:
@@ -158,7 +158,7 @@ def create_handler(data_dir, auth_state):
                 return
             import re
 
-            match = re.fullmatch(r"/api/notes/(\\d+)", urlparse(self.path).path)
+            match = re.fullmatch(r"/api/notes/([0-9]+)", urlparse(self.path).path)
             if not match:
                 return self.send_error(404)
             with sqlite3.connect(db_path) as conn:

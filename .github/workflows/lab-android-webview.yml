@@ -81,7 +81,7 @@ jobs:
         with:
           api-level: 35
           emulator-boot-timeout: 600
-          target: google_apis
+          target: default
           arch: x86_64
           profile: pixel_5
           cores: 4

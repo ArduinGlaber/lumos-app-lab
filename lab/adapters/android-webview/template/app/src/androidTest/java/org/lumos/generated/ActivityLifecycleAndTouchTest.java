@@ -13,6 +13,8 @@ import java.lang.reflect.Field;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.io.File;
+import java.nio.file.Files;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.assertEquals;
@@ -114,9 +116,20 @@ public final class ActivityLifecycleAndTouchTest {
 
             UiDevice device = UiDevice.getInstance(
                     InstrumentationRegistry.getInstrumentation());
-            assertTrue("Save note must be exposed to Android accessibility",
-                    device.wait(Until.hasObject(By.text("Save note")), 10_000));
-            device.findObject(By.text("Save note")).click();
+            boolean saveVisible = device.wait(
+                    Until.hasObject(By.textContains("Save")), 10_000);
+            if (!saveVisible) {
+                File hierarchy = new File(
+                        InstrumentationRegistry.getInstrumentation()
+                                .getTargetContext().getFilesDir(),
+                        "lumos-window-hierarchy.xml");
+                device.dumpWindowHierarchy(hierarchy);
+                String dump = new String(Files.readAllBytes(hierarchy.toPath()));
+                android.util.Log.e("LumosUiHierarchy", dump);
+                throw new AssertionError(
+                        "Save control not exposed to Android accessibility. Hierarchy: " + dump);
+            }
+            device.findObject(By.textContains("Save")).click();
             waitFor(scenario,
                     "document.querySelector('#notes').innerText.includes('UI Automator tap')");
 

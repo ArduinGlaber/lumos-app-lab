@@ -193,6 +193,10 @@ public final class WebViewNotesE2ETest {
         waitFor("window.__lumosAuthReady === true");
         UiDevice device = UiDevice.getInstance(
                 InstrumentationRegistry.getInstrumentation());
+        // Bring the visible file-picker action into the WebView viewport before a native tap.
+        evaluate("document.querySelector('#choose-photos').scrollIntoView({block:'center',inline:'nearest'}); true");
+        waitFor("(function(){const r=document.querySelector('#choose-photos').getBoundingClientRect();"
+                + "return r.width>0 && r.height>0 && r.bottom>0 && r.top<window.innerHeight;})()");
         // A real tap preserves Android's user-activation requirement for file chooser UI.
         AndroidAccessibilityTestSupport.tapUniqueButton(device, "Choose photos", 10_000);
         assertTrue("The accessible photo button must launch Android's document picker",

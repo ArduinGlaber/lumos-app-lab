@@ -254,9 +254,9 @@
         "accessibility"
       ],
       "status": "active",
-      "rule": "A WebView control may exist in the DOM but remain outside the current visible viewport, so UiAutomator cannot find its accessible node. Scroll the intended element into view before querying it, then perform the action with UiDevice; do not replace the native tap with DOM click or evaluateJavascript.",
+      "rule": "Before diagnosing a WebView accessibility-name or selector mismatch, check whether the target control is inside the current viewport. Scroll the intended element into view before querying it, then perform the action with UiDevice; DOM scrolling may position the control but must not replace the real native tap.",
       "evidence": [
-        "PR #9 Android run 51133683463: 6/7 instrumentation tests passed; takePhotoLaunchesTheNativeSystemCamera could not find the second action 'Take photo' until the viewport was considered."
+        "PR #9 Android run 51133683463: instrumentation failed because UiAutomator found no clickable node named 'Take photo'; the follow-up regression scrolls the DOM element into view before checking whether this resolves the native accessibility lookup."
       ],
       "regression": "takePhotoLaunchesTheNativeSystemCamera scrolls #take-photo into view and verifies that a real UiDevice tap opens the system camera."
     }

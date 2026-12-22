@@ -8,6 +8,13 @@ on:
         required: true
         default: lab/examples/simple-field-notes.project.json
         type: string
+  pull_request:
+    paths:
+      - 'lab/PROJECT_SPEC.schema.json'
+      - 'lab/engine/**'
+      - 'lab/tests/**'
+      - 'lab/examples/**'
+      - '.github/workflows/lab-project-contract.yml'
   push:
     branches: [main]
     paths:

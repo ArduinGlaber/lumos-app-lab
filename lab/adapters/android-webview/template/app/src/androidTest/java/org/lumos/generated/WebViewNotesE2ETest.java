@@ -191,11 +191,17 @@ public final class WebViewNotesE2ETest {
                 Until.findObject(By.res(cameraPackage, "shutter_button")), 10_000);
         assertNotNull("The system camera must expose its shutter control", shutter);
         shutter.click();
-        String appPackage = InstrumentationRegistry.getInstrumentation().getTargetContext()
-                .getPackageName();
-        assertTrue("The camera must return the captured image to Lumos",
-                device.wait(Until.hasObject(By.pkg(appPackage)), 20_000));
-        waitFor("document.querySelector('#camera-photo').files.length === 1");
+
+        // Camera capture intents commonly show a review screen with an explicit Done action.
+        androidx.test.uiautomator.UiObject2 done = device.wait(
+                Until.findObject(By.res(cameraPackage, "done_button")), 5_000);
+        if (done == null) done = device.wait(Until.findObject(By.text("Done")), 3_000);
+        if (done == null) done = device.wait(Until.findObject(By.desc("Done")), 3_000);
+        assertNotNull("The camera review screen must expose a confirmation action", done);
+        done.click();
+
+        waitFor("window.__lumosAuthReady === true"
+                + " && document.querySelector('#camera-photo').files.length === 1");
         assertEquals("true", evaluate("document.querySelector('#camera-photo').files[0].size > 0"
                 + " && document.querySelector('#camera-photo').files[0].type === 'image/jpeg'"));
 

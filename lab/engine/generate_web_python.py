@@ -3,59 +3,105 @@
 import argparse,json
 from pathlib import Path
 from validate_project import validate
-APP="""import json,os,sqlite3
+APP="""import base64,binascii,json,os,re,sqlite3,uuid
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs,urlparse
 ROOT=Path(__file__).resolve().parent; WEB=ROOT/'web'; DB=Path(os.environ.get('APP_DB_PATH',ROOT/'data'/'app.sqlite3'))
 class NoteStore:
  def __init__(self,path=DB):
-  self.path=Path(path); self.path.parent.mkdir(parents=True,exist_ok=True)
-  with self.db() as c:c.execute('CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL DEFAULT "")')
+  self.path=Path(path);self.path.parent.mkdir(parents=True,exist_ok=True);self.photo_dir=self.path.parent/'photos';self.photo_dir.mkdir(parents=True,exist_ok=True)
+  with self.db() as c:
+   c.execute('CREATE TABLE IF NOT EXISTS notes(id INTEGER PRIMARY KEY,title TEXT NOT NULL,body TEXT NOT NULL DEFAULT "")')
+   c.execute('CREATE TABLE IF NOT EXISTS note_photos(id INTEGER PRIMARY KEY,note_id INTEGER NOT NULL,filename TEXT NOT NULL UNIQUE,mime_type TEXT NOT NULL,size_bytes INTEGER NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)')
  def db(self):
   c=sqlite3.connect(self.path);c.row_factory=sqlite3.Row;return c
  def list(self,q=''):
-  with self.db() as c:r=c.execute('SELECT * FROM notes WHERE title LIKE ? OR body LIKE ? ORDER BY id DESC',(f'%{q}%',f'%{q}%')).fetchall()
-  return [dict(x) for x in r]
+  with self.db() as c:
+   rows=c.execute('SELECT * FROM notes WHERE title LIKE ? OR body LIKE ? ORDER BY id DESC',(f'%{q}%',f'%{q}%')).fetchall()
+   result=[]
+   for row in rows:
+    item=dict(row);item['photos']=[dict(p) for p in c.execute('SELECT id,mime_type,size_bytes FROM note_photos WHERE note_id=? ORDER BY id',(item['id'],)).fetchall()];result.append(item)
+   return result
  def save(self,title,body='',note_id=None):
-  if not title.strip():raise ValueError('Title is required')
+  if not isinstance(title,str) or not title.strip():raise ValueError('Title is required')
   with self.db() as c:
    if note_id is None:cur=c.execute('INSERT INTO notes(title,body) VALUES(?,?)',(title.strip(),body));note_id=cur.lastrowid
    else:
     cur=c.execute('UPDATE notes SET title=?,body=? WHERE id=?',(title.strip(),body,int(note_id)))
     if not cur.rowcount:raise KeyError(note_id)
    return dict(c.execute('SELECT * FROM notes WHERE id=?',(note_id,)).fetchone())
+ def add_photo(self,note_id,mime_type,encoded):
+  allowed={'image/jpeg':('.jpg',lambda b:b.startswith(b'\xff\xd8\xff')),'image/png':('.png',lambda b:b.startswith(b'\x89PNG\r\n\x1a\n')),'image/webp':('.webp',lambda b:len(b)>=12 and b[:4]==b'RIFF' and b[8:12]==b'WEBP')}
+  if mime_type not in allowed or not isinstance(encoded,str):raise ValueError('Unsupported image type')
+  try:data=base64.b64decode(encoded,validate=True)
+  except (binascii.Error,ValueError) as exc:raise ValueError('Invalid image data') from exc
+  if not data or len(data)>5*1024*1024:raise ValueError('Photo must be between 1 byte and 5 MB')
+  suffix,valid=allowed[mime_type]
+  if not valid(data):raise ValueError('Image content does not match its MIME type')
+  with self.db() as c:
+   if not c.execute('SELECT 1 FROM notes WHERE id=?',(int(note_id),)).fetchone():raise KeyError(note_id)
+  filename=uuid.uuid4().hex+suffix;target=self.photo_dir/filename;target.write_bytes(data)
+  try:
+   with self.db() as c:cur=c.execute('INSERT INTO note_photos(note_id,filename,mime_type,size_bytes) VALUES(?,?,?,?)',(int(note_id),filename,mime_type,len(data)));photo_id=cur.lastrowid
+  except Exception:target.unlink(missing_ok=True);raise
+  return {'id':photo_id,'note_id':int(note_id),'mime_type':mime_type,'size_bytes':len(data)}
+ def photo(self,photo_id):
+  with self.db() as c:row=c.execute('SELECT filename,mime_type FROM note_photos WHERE id=?',(int(photo_id),)).fetchone()
+  if not row:raise KeyError(photo_id)
+  target=self.photo_dir/row['filename']
+  if not target.is_file():raise KeyError(photo_id)
+  return row['mime_type'],target.read_bytes()
+ def delete_photo(self,photo_id):
+  with self.db() as c:
+   row=c.execute('SELECT filename FROM note_photos WHERE id=?',(int(photo_id),)).fetchone()
+   if not row:return False
+   c.execute('DELETE FROM note_photos WHERE id=?',(int(photo_id),))
+  (self.photo_dir/row['filename']).unlink(missing_ok=True);return True
  def delete(self,n):
-  with self.db() as c:r=c.execute('DELETE FROM notes WHERE id=?',(int(n),))
-  if not r.rowcount:raise KeyError(n)
+  with self.db() as c:
+   photos=c.execute('SELECT filename FROM note_photos WHERE note_id=?',(int(n),)).fetchall()
+   cur=c.execute('DELETE FROM notes WHERE id=?',(int(n),))
+   if not cur.rowcount:raise KeyError(n)
+   c.execute('DELETE FROM note_photos WHERE note_id=?',(int(n),))
+  for photo in photos:(self.photo_dir/photo['filename']).unlink(missing_ok=True)
 def handler(store):
  class H(BaseHTTPRequestHandler):
   def reply(self,x,status=200):
-   b=json.dumps(x).encode();self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
+   b=json.dumps(x).encode();self.send_response(status);self.send_header('Content-Type','application/json');self.send_header('Content-Length',str(len(b)));self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(b)
   def body(self):
    n=int(self.headers.get('Content-Length','0'))
-   if n>1000000:raise ValueError('Request too large')
+   if n<0 or n>8000000:raise ValueError('Request too large')
    return json.loads(self.rfile.read(n) or b'{}')
   def do_GET(self):
-   p=urlparse(self.path)
+   p=urlparse(self.path);photo=re.fullmatch(r'/api/photos/([0-9]+)',p.path)
+   if photo:
+    try:mime,data=store.photo(photo.group(1))
+    except KeyError:return self.reply({'error':'Photo not found'},404)
+    self.send_response(200);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(data)));self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.end_headers();self.wfile.write(data);return
    if p.path=='/api/notes':return self.reply(store.list(parse_qs(p.query).get('q',[''])[0]))
    f=(WEB/('index.html' if p.path=='/' else p.path.lstrip('/'))).resolve()
    if WEB.resolve() not in f.parents or not f.is_file():return self.send_error(404)
-   b=f.read_bytes();self.send_response(200);self.send_header('Content-Type',{'.html':'text/html','.css':'text/css','.js':'text/javascript'}.get(f.suffix,'application/octet-stream'));self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
+   b=f.read_bytes();self.send_response(200);self.send_header('Content-Type',{'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8'}.get(f.suffix,'application/octet-stream'));self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b)
   def do_POST(self):
-   if urlparse(self.path).path!='/api/notes':return self.send_error(404)
+   path=urlparse(self.path).path;photo=re.fullmatch(r'/api/notes/([0-9]+)/photos',path)
+   if photo:
+    try:x=self.body();return self.reply(store.add_photo(photo.group(1),x.get('mime_type'),x.get('data','')),201)
+    except KeyError:return self.reply({'error':'Note not found'},404)
+    except (ValueError,json.JSONDecodeError) as e:return self.reply({'error':str(e)},400)
+   if path!='/api/notes':return self.send_error(404)
    try:x=self.body();return self.reply(store.save(x.get('title',''),x.get('body','')),201)
    except (ValueError,json.JSONDecodeError) as e:return self.reply({'error':str(e)},400)
   def do_PUT(self):
-   import re
-   m=re.fullmatch(r'/api/notes/(\\d+)',urlparse(self.path).path)
+   m=re.fullmatch(r'/api/notes/([0-9]+)',urlparse(self.path).path)
    if not m:return self.send_error(404)
    try:x=self.body();return self.reply(store.save(x.get('title',''),x.get('body',''),int(m.group(1))))
    except KeyError:return self.reply({'error':'Not found'},404)
    except (ValueError,json.JSONDecodeError) as e:return self.reply({'error':str(e)},400)
   def do_DELETE(self):
-   import re
-   m=re.fullmatch(r'/api/notes/(\\d+)',urlparse(self.path).path)
+   path=urlparse(self.path).path;photo=re.fullmatch(r'/api/photos/([0-9]+)',path)
+   if photo:return self.reply({'deleted':store.delete_photo(photo.group(1))})
+   m=re.fullmatch(r'/api/notes/([0-9]+)',path)
    if not m:return self.send_error(404)
    try:store.delete(m.group(1));return self.reply({'deleted':True})
    except KeyError:return self.reply({'error':'Not found'},404)

@@ -4,6 +4,7 @@ import android.webkit.WebView;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.UiDevice;
+import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -116,8 +117,10 @@ public final class ActivityLifecycleAndTouchTest {
 
             UiDevice device = UiDevice.getInstance(
                     InstrumentationRegistry.getInstrumentation());
+            // Avoid matching the "Saved notes" heading: target the actionable button.
             boolean saveVisible = device.wait(
-                    Until.hasObject(By.textContains("Save")), 10_000);
+                    Until.hasObject(By.clazz("android.widget.Button")
+                            .textContains("Save")), 10_000);
             if (!saveVisible) {
                 File hierarchy = new File(
                         InstrumentationRegistry.getInstrumentation()
@@ -129,7 +132,10 @@ public final class ActivityLifecycleAndTouchTest {
                 throw new AssertionError(
                         "Save control not exposed to Android accessibility. Hierarchy: " + dump);
             }
-            device.findObject(By.textContains("Save")).click();
+            UiObject2 saveButton = device.findObject(
+                    By.clazz("android.widget.Button").textContains("Save"));
+            assertNotNull("Save must resolve to an actionable Android button", saveButton);
+            saveButton.click();
             waitFor(scenario,
                     "document.querySelector('#notes').innerText.includes('UI Automator tap')");
 

@@ -13,7 +13,7 @@ This log records defects and discoveries from application creation, modification
 - **Regression:** saveAndDeleteButtonsRespondToRealDeviceTaps runs on the Android emulator, uses the shared helper, and performs actual UI Automator taps. The full instrumentation suite must pass before this incident is closed.
 - **Evidence:** Run 51036367748 passed all three instrumentation tests after the selector was constrained to android.widget.Button; this validates the original correction. A subsequent run must validate the shared helper itself.
 - **General lesson:** UI tests must target actionable controls by semantic accessibility role/class and exact accessible name, not by text-only or positional guesses. A passing test is evidence of the exercised interaction, not a full accessibility audit.
-- **Closure status:** In progress until the shared helper commit and its Android regression run pass.
+- **Closure status:** Closed. Shared helper commit `52c6fd1` was exercised by Android run [51037762601](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51037762601), which passed all three instrumentation tests.
 
 ## CL-002 — Native file chooser requires a real user gesture
 

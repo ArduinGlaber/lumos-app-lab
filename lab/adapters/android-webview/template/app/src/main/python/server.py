@@ -3,9 +3,13 @@
 The UI assets are public on loopback; every /api/* route requires a per-session
 Bearer token supplied by the trusted Android Activity.
 """
+import base64
+import binascii
 import hmac
 import json
+import re
 import sqlite3
+import uuid
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -20,12 +24,21 @@ _LOCK = threading.Lock()
 
 def create_handler(data_dir, auth_state, web_dir=None):
     web_root_path = Path(web_dir) if web_dir is not None else Path(__file__).resolve().parent / "web"
-    db_path = Path(data_dir) / "lumos-notes.sqlite3"
+    data_root = Path(data_dir)
+    db_path = data_root / "lumos-notes.sqlite3"
+    photo_root = data_root / "photos"
     db_path.parent.mkdir(parents=True, exist_ok=True)
+    photo_root.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(db_path) as db:
         db.execute(
             "CREATE TABLE IF NOT EXISTS notes("
             "id INTEGER PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL DEFAULT '')"
+        )
+        db.execute(
+            "CREATE TABLE IF NOT EXISTS note_photos("
+            "id INTEGER PRIMARY KEY, note_id INTEGER NOT NULL, filename TEXT NOT NULL UNIQUE,"
+            "mime_type TEXT NOT NULL, size_bytes INTEGER NOT NULL,"
+            "created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)"
         )
 
     class Handler(BaseHTTPRequestHandler):
@@ -67,6 +80,27 @@ def create_handler(data_dir, auth_state, web_dir=None):
             if parsed.path.startswith("/api/"):
                 if not self.require_api_auth():
                     return
+                photo_match = re.fullmatch(r"/api/photos/([0-9]+)", parsed.path)
+                if photo_match:
+                    with sqlite3.connect(db_path) as conn:
+                        photo = conn.execute(
+                            "SELECT filename,mime_type,size_bytes FROM note_photos WHERE id=?",
+                            (int(photo_match.group(1)),),
+                        ).fetchone()
+                    if photo is None:
+                        return self.reply({"error": "Photo not found"}, 404)
+                    target = photo_root / photo[0]
+                    if not target.is_file():
+                        return self.reply({"error": "Photo data missing"}, 404)
+                    body = target.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", photo[1])
+                    self.send_header("Content-Length", str(len(body)))
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Content-Type-Options", "nosniff")
+                    self.end_headers()
+                    self.wfile.write(body)
+                    return
                 if parsed.path != "/api/notes":
                     return self.send_error(404)
                 query = parse_qs(parsed.query).get("q", [""])[0]
@@ -76,7 +110,19 @@ def create_handler(data_dir, auth_state, web_dir=None):
                         "SELECT * FROM notes WHERE title LIKE ? OR body LIKE ? ORDER BY id DESC",
                         (f"%{query}%", f"%{query}%"),
                     ).fetchall()
-                return self.reply([dict(row) for row in rows])
+                    result = []
+                    for row in rows:
+                        item = dict(row)
+                        item["photos"] = [
+                            {"id": photo[0], "mime_type": photo[1], "size_bytes": photo[2]}
+                            for photo in conn.execute(
+                                "SELECT id,mime_type,size_bytes FROM note_photos "
+                                "WHERE note_id=? ORDER BY id",
+                                (item["id"],),
+                            ).fetchall()
+                        ]
+                        result.append(item)
+                return self.reply(result)
 
             relative = "index.html" if parsed.path == "/" else parsed.path.lstrip("/")
             target = (web_root_path / relative).resolve()
@@ -96,14 +142,64 @@ def create_handler(data_dir, auth_state, web_dir=None):
 
         def read_body(self):
             size = int(self.headers.get("Content-Length", "0"))
-            if size > 1_000_000:
+            if size < 0 or size > 8_000_000:
                 raise ValueError("Request too large")
             return json.loads(self.rfile.read(size) or b"{}")
 
         def do_POST(self):
             if not self.require_api_auth():
                 return
-            if urlparse(self.path).path != "/api/notes":
+            path = urlparse(self.path).path
+            photo_match = re.fullmatch(r"/api/notes/([0-9]+)/photos", path)
+            if photo_match:
+                try:
+                    item = self.read_body()
+                    mime_type = item.get("mime_type")
+                    encoded = item.get("data", "")
+                    allowed = {
+                        "image/jpeg": (".jpg", lambda b: b.startswith(b"\\xff\\xd8\\xff")),
+                        "image/png": (".png", lambda b: b.startswith(b"\\x89PNG\\r\\n\\x1a\\n")),
+                        "image/webp": (".webp", lambda b: len(b) >= 12 and b[:4] == b"RIFF" and b[8:12] == b"WEBP"),
+                    }
+                    if mime_type not in allowed or not isinstance(encoded, str):
+                        raise ValueError("Unsupported image type")
+                    try:
+                        image_bytes = base64.b64decode(encoded, validate=True)
+                    except (binascii.Error, ValueError) as exc:
+                        raise ValueError("Invalid image data") from exc
+                    if not image_bytes or len(image_bytes) > 5 * 1024 * 1024:
+                        raise ValueError("Photo must be between 1 byte and 5 MB")
+                    suffix, validator = allowed[mime_type]
+                    if not validator(image_bytes):
+                        raise ValueError("Image content does not match its MIME type")
+                    note_id = int(photo_match.group(1))
+                    with sqlite3.connect(db_path) as conn:
+                        exists = conn.execute(
+                            "SELECT 1 FROM notes WHERE id=?", (note_id,)
+                        ).fetchone()
+                    if not exists:
+                        return self.reply({"error": "Note not found"}, 404)
+                    filename = uuid.uuid4().hex + suffix
+                    target = photo_root / filename
+                    target.write_bytes(image_bytes)
+                    try:
+                        with sqlite3.connect(db_path) as conn:
+                            cur = conn.execute(
+                                "INSERT INTO note_photos(note_id,filename,mime_type,size_bytes) "
+                                "VALUES(?,?,?,?)",
+                                (note_id, filename, mime_type, len(image_bytes)),
+                            )
+                            photo_id = cur.lastrowid
+                    except Exception:
+                        target.unlink(missing_ok=True)
+                        raise
+                    return self.reply(
+                        {"id": photo_id, "note_id": note_id, "mime_type": mime_type,
+                         "size_bytes": len(image_bytes)}, 201
+                    )
+                except (ValueError, json.JSONDecodeError) as exc:
+                    return self.reply({"error": str(exc)}, 400)
+            if path != "/api/notes":
                 return self.send_error(404)
             try:
                 item = self.read_body()
@@ -126,8 +222,6 @@ def create_handler(data_dir, auth_state, web_dir=None):
         def do_PUT(self):
             if not self.require_api_auth():
                 return
-            import re
-
             match = re.fullmatch(r"/api/notes/([0-9]+)", urlparse(self.path).path)
             if not match:
                 return self.send_error(404)
@@ -156,15 +250,35 @@ def create_handler(data_dir, auth_state, web_dir=None):
         def do_DELETE(self):
             if not self.require_api_auth():
                 return
-            import re
-
-            match = re.fullmatch(r"/api/notes/([0-9]+)", urlparse(self.path).path)
+            path = urlparse(self.path).path
+            photo_match = re.fullmatch(r"/api/photos/([0-9]+)", path)
+            if photo_match:
+                with sqlite3.connect(db_path) as conn:
+                    photo = conn.execute(
+                        "SELECT filename FROM note_photos WHERE id=?",
+                        (int(photo_match.group(1)),),
+                    ).fetchone()
+                    if photo is None:
+                        return self.reply({"deleted": False})
+                    conn.execute(
+                        "DELETE FROM note_photos WHERE id=?", (int(photo_match.group(1)),)
+                    )
+                (photo_root / photo[0]).unlink(missing_ok=True)
+                return self.reply({"deleted": True})
+            match = re.fullmatch(r"/api/notes/([0-9]+)", path)
             if not match:
                 return self.send_error(404)
+            note_id = int(match.group(1))
             with sqlite3.connect(db_path) as conn:
-                cur = conn.execute(
-                    "DELETE FROM notes WHERE id=?", (int(match.group(1)),)
-                )
+                photos = conn.execute(
+                    "SELECT filename FROM note_photos WHERE note_id=?", (note_id,)
+                ).fetchall()
+                cur = conn.execute("DELETE FROM notes WHERE id=?", (note_id,))
+                if cur.rowcount:
+                    conn.execute("DELETE FROM note_photos WHERE note_id=?", (note_id,))
+            if cur.rowcount:
+                for photo in photos:
+                    (photo_root / photo[0]).unlink(missing_ok=True)
             return self.reply({"deleted": bool(cur.rowcount)})
 
         def log_message(self, *args):

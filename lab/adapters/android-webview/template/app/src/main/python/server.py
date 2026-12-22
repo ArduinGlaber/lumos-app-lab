@@ -18,8 +18,8 @@ _AUTH_STATE = None
 _LOCK = threading.Lock()
 
 
-def create_handler(data_dir, auth_state):
-    root = Path(__file__).resolve().parent
+def create_handler(data_dir, auth_state, web_dir=None):
+    web_root = Path(web_dir) if web_dir is not None else Path(__file__).resolve().parent / "web"
     db_path = Path(data_dir) / "lumos-notes.sqlite3"
     db_path.parent.mkdir(parents=True, exist_ok=True)
     with sqlite3.connect(db_path) as db:
@@ -78,8 +78,8 @@ def create_handler(data_dir, auth_state):
                 return self.reply([dict(row) for row in rows])
 
             relative = "index.html" if parsed.path == "/" else parsed.path.lstrip("/")
-            target = (root / "web" / relative).resolve()
-            web_root = (root / "web").resolve()
+            target = (web_root / relative).resolve()
+            web_root = web_root.resolve()
             if web_root not in target.parents or not target.is_file():
                 return self.send_error(404)
             body = target.read_bytes()

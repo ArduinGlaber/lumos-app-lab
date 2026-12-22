@@ -162,9 +162,9 @@ public final class WebViewNotesE2ETest {
         waitFor("window.__lumosAuthReady === true");
         UiDevice device = UiDevice.getInstance(
                 InstrumentationRegistry.getInstrumentation());
-        assertEquals("true", evaluate(
-                "document.querySelector('#photos').click(), true"));
-        assertTrue("The HTML photo input must launch Android's document picker",
+        // A real tap preserves Android's user-activation requirement for file chooser UI.
+        AndroidAccessibilityTestSupport.tapUniqueButton(device, "Choose photos", 10_000);
+        assertTrue("The accessible photo button must launch Android's document picker",
                 device.wait(Until.hasObject(By.pkg("com.google.android.documentsui")), 10_000));
         device.pressBack();
         waitFor("window.__lumosAuthReady === true");

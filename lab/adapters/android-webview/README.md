@@ -6,10 +6,10 @@ This adapter keeps business logic and local persistence in Python, and renders t
 - Android Gradle Plugin 9.5.0, Gradle 9.6.0, JDK 17.
 - minSdk 24; ABIs arm64-v8a and x86_64.
 - Python HTTP server binds only to 127.0.0.1; SQLite database is stored in app-private files.
-- Android creates a fresh 256-bit random session token for each Activity session. It passes the token directly to embedded Python and injects it into the trusted local WebView after page load. The token is not placed in a URL, persisted, or logged.
+- Android creates a fresh 256-bit random session token for each Activity session. It passes the token directly to embedded Python and injects it into the trusted local WebView after page load. The token is not placed in a URL or logged. Release builds do not persist it.
 - Every `/api/*` endpoint requires an exact Bearer token match using `hmac.compare_digest`. Static bundled web assets remain accessible to the WebView.
 
-The API now rejects missing and incorrect tokens with HTTP 401. Automated Python tests cover unauthenticated GET/POST/PUT/DELETE, incorrect tokens, authenticated CRUD, and public static frontend delivery. The emulator smoke test independently verifies that the app serves its UI while unauthenticated API requests are rejected.
+The API now rejects missing and incorrect tokens with HTTP 401. Automated Python tests cover unauthenticated GET/POST/PUT/DELETE, incorrect tokens, authenticated CRUD, and public static frontend delivery. The emulator smoke test independently verifies public UI delivery, HTTP 401 for missing/invalid credentials, and authenticated CRUD/search. For test access only, debug builds store the token in a private app-internal file readable by the CI harness through adb run-as; release builds never create that file.
 
 This remains a prototype, not a production security certification. Remaining work includes lifecycle shutdown/restart handling, Android UI instrumentation and end-to-end interaction tests, accessibility checks, dependency/version locking, a stronger readiness probe, and physical-device tests. Do not store real sensitive data or release this build until those gates and a broader security review are complete. Do not treat an emulator launch smoke test as functional acceptance.
 

@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -131,14 +132,25 @@ public final class WebViewNotesE2ETest {
         assertEquals("true", evaluate("window.__photoAttachmentProbe.ok"
                 + " && window.__photoAttachmentProbe.mime === 'image/png'"
                 + " && window.__photoAttachmentProbe.listed === 1"));
+        JSONObject photoProbe = new JSONObject(
+                evaluate("JSON.stringify(window.__photoAttachmentProbe)"));
+        int noteId = photoProbe.getInt("noteId");
+        int photoId = photoProbe.getInt("photoId");
+
+        // Recreating the Activity must not lose locally stored note/photo data.
+        scenario.recreate();
+        waitFor("window.__lumosAuthReady === true");
+        evaluate("(async function(){const rows=await api('/api/notes');"
+                + "const note=rows.find(item=>item.id===" + noteId + ");"
+                + "window.__photoPersisted=!!note && note.photos.length===1;})()");
+        waitFor("window.__photoPersisted === true");
 
         evaluate("(async function(){"
-                + "await api('/api/photos/'+window.__photoAttachmentProbe.photoId,{method:'DELETE'});"
+                + "await api('/api/photos/" + photoId + "',{method:'DELETE'});"
                 + "await refresh();"
                 + "window.__photoRemovalProbe=document.querySelectorAll('#notes img[data-photo]').length===0;"
-                + "const second=await api('/api/notes/'+window.__photoAttachmentProbe.noteId+'/photos',{method:'POST',body:JSON.stringify({mime_type:'image/png',data:'iVBORw0KGgp0ZXN0LWltYWdlLXBheWxvYWQ='})});"
-                + "window.__photoAttachmentProbe.secondPhotoId=second.id;"
-                + "await api('/api/notes/'+window.__photoAttachmentProbe.noteId,{method:'DELETE'});"
+                + "const second=await api('/api/notes/" + noteId + "/photos',{method:'POST',body:JSON.stringify({mime_type:'image/png',data:'iVBORw0KGgp0ZXN0LWltYWdlLXBheWxvYWQ='})});"
+                + "await api('/api/notes/" + noteId + "',{method:'DELETE'});"
                 + "const missing=await fetch('/api/photos/'+second.id,{headers:{Authorization:'Bearer '+authToken}});"
                 + "window.__photoCascadeProbe=missing.status===404;"
                 + "})()");

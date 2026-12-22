@@ -153,7 +153,7 @@ def generate(contract,out):
  out.mkdir(parents=True,exist_ok=True);(out/'web').mkdir();(out/'tests').mkdir()
  (out/'app.py').write_text(APP);(out/'web/index.html').write_text(HTML.replace('{{NAME}}',contract['project']['name']));(out/'web/style.css').write_text(CSS);(out/'web/app.js').write_text(JS)
  (out/'project-spec.json').write_text(json.dumps(contract,indent=2,ensure_ascii=False)+'\n')
- report={"status":"vertical_slice_generated","template":"local-notes-python-web","implemented_capabilities":["local note create/read/update/delete","local text search","SQLite persistence on device","private local photo attachments exposed through the local API","bundled offline HTML/CSS/JavaScript UI"],"deferred_requirements":[]}
+ report={"status":"vertical_slice_generated","template":"local-notes-python-web","implemented_capabilities":["local note create/read/update/delete","local text search","SQLite persistence on device","private local photo attachments exposed through the local API","user-initiated photo capture through the HTML capture input and Android system camera adapter","bundled offline HTML/CSS/JavaScript UI"],"deferred_requirements":[]}
  for requirement in contract["requirements"]:
   description=requirement["description"].lower()
   if any(word in description for word in ("photo","image","camera","attachment","attach")):

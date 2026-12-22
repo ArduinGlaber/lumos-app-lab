@@ -92,6 +92,5 @@ jobs:
             adb shell pidof org.lumos.generated
             adb forward tcp:8765 tcp:8765
             python3 "$GITHUB_WORKSPACE/lab/adapters/android-webview/smoke_test.py"
-            cd "$RUNNER_TEMP/android-app"
-            gradle --no-daemon --stacktrace :app:connectedDebugAndroidTest
+            gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon --stacktrace :app:connectedDebugAndroidTest
             adb logcat -d -t 3000 | grep -E "Python|Chaquopy|chromium|AndroidRuntime" | tail -80 || true

@@ -64,6 +64,7 @@ public final class MainActivity extends Activity {
             }
 
             webView = new WebView(this);
+            webView.setId(R.id.lumos_webview);
             webView.getSettings().setJavaScriptEnabled(true);
             webView.getSettings().setDomStorageEnabled(true);
             webView.getSettings().setAllowFileAccess(false);

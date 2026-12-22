@@ -157,8 +157,8 @@ def create_handler(data_dir, auth_state, web_dir=None):
                     mime_type = item.get("mime_type")
                     encoded = item.get("data", "")
                     allowed = {
-                        "image/jpeg": (".jpg", lambda b: b.startswith(b"\\xff\\xd8\\xff")),
-                        "image/png": (".png", lambda b: b.startswith(b"\\x89PNG\\r\\n\\x1a\\n")),
+                        "image/jpeg": (".jpg", lambda b: b.startswith(b"\xff\xd8\xff")),
+                        "image/png": (".png", lambda b: b.startswith(b"\x89PNG\r\n\x1a\n")),
                         "image/webp": (".webp", lambda b: len(b) >= 12 and b[:4] == b"RIFF" and b[8:12] == b"WEBP"),
                     }
                     if mime_type not in allowed or not isinstance(encoded, str):

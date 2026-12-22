@@ -260,6 +260,23 @@
         "PR #9 run 51137723561 instrumentation report: saveAndDeleteButtonsRespondToRealDeviceTaps hierarchy contained the Android system dialog 'Pixel Launcher isn't responding' with only 'Close app' and 'Wait' controls; camera logcat recorded frozen-process Binder transaction failures and DeadObjectException. The scrollIntoView retry did not make the test pass, so viewport visibility was not established as the cause."
       ],
       "regression": "On Android instrumentation failure, inspect XML/HTML hierarchy and per-test logcat. Emulator workflow uses 4 cores, 4096M RAM and 1024M heap; native UiDevice taps remain required for Save, Choose photos and Take photo."
+    },
+    {
+      "id": "CL-017",
+      "title": "Isolate instrumentation tests that share persistent app data",
+      "areas": [
+        "android",
+        "test-harness",
+        "database",
+        "storage",
+        "workflow"
+      ],
+      "status": "active",
+      "rule": "Android instrumentation tests that launch the same installed application share its persistent SQLite database and private files across ActivityScenario instances. Use unique fixture identifiers, scope assertions to the fixture under test, and delete created records/files during teardown or at the end of each test. Never assume a fresh database between test methods unless the harness explicitly clears app data.",
+      "evidence": [
+        "PR #9 run 51152267541: the native camera shutter and review confirmation returned a captured JPEG to the WebView, and the camera test saved it through the authenticated API; the following photoAttachmentsArePrivateReadableAndRemovedWithTheirNote test failed because it counted the camera test's still-persisted photo as its own."
+      ],
+      "regression": "The camera capture test deletes its own note after verifying the stored JPEG is readable; photo attachment tests assert against their own note IDs and the full connectedDebugAndroidTest suite passes without cross-test residue."
     }
   ]
 }

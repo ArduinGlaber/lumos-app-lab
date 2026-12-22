@@ -13,6 +13,8 @@ import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
 import org.json.JSONObject;
 import java.security.SecureRandom;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
 
 public final class MainActivity extends Activity {
     private WebView webView;
@@ -51,6 +53,15 @@ public final class MainActivity extends Activity {
             String url = server.callAttr(
                     "start_server", getFilesDir().getAbsolutePath(), apiToken
             ).toString();
+
+            // Debug-only private file for the emulator smoke-test harness; never persist release tokens.
+            if (BuildConfig.DEBUG) {
+                try (FileOutputStream output = openFileOutput("lumos-debug-token", MODE_PRIVATE)) {
+                    output.write(apiToken.getBytes(StandardCharsets.UTF_8));
+                }
+            } else {
+                deleteFile("lumos-debug-token");
+            }
 
             webView = new WebView(this);
             webView.getSettings().setJavaScriptEnabled(true);

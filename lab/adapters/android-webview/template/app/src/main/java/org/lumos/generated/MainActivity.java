@@ -1,10 +1,13 @@
 package org.lumos.generated;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.Intent;
 import android.os.Bundle;
 import android.net.Uri;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebChromeClient;
+import android.webkit.ValueCallback;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
@@ -19,6 +22,8 @@ import java.nio.charset.StandardCharsets;
 public final class MainActivity extends Activity {
     private WebView webView;
     private String apiToken;
+    private ValueCallback<Uri[]> pendingFileChooser;
+    private static final int PHOTO_PICKER_REQUEST = 4107;
 
     private static String createSessionToken() {
         byte[] bytes = new byte[32];
@@ -68,7 +73,8 @@ public final class MainActivity extends Activity {
             webView.getSettings().setJavaScriptEnabled(true);
             webView.getSettings().setDomStorageEnabled(true);
             webView.getSettings().setAllowFileAccess(false);
-            webView.getSettings().setAllowContentAccess(false);
+            // WebView needs content:// access to read URIs returned by the native photo picker.
+            webView.getSettings().setAllowContentAccess(true);
             webView.setWebViewClient(new WebViewClient() {
                 @Override public boolean shouldOverrideUrlLoading(
                         WebView view, WebResourceRequest request) {
@@ -84,7 +90,30 @@ public final class MainActivity extends Activity {
                     }
                 }
             });
-            webView.setWebChromeClient(new WebChromeClient());
+            webView.setWebChromeClient(new WebChromeClient() {
+                @Override public boolean onShowFileChooser(
+                        WebView view,
+                        ValueCallback<Uri[]> filePathCallback,
+                        FileChooserParams fileChooserParams) {
+                    if (pendingFileChooser != null) {
+                        pendingFileChooser.onReceiveValue(null);
+                    }
+                    pendingFileChooser = filePathCallback;
+                    Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.setType("image/*");
+                    picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                    picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    try {
+                        startActivityForResult(picker, PHOTO_PICKER_REQUEST);
+                    } catch (Exception error) {
+                        pendingFileChooser = null;
+                        filePathCallback.onReceiveValue(null);
+                        android.util.Log.e("Lumos", "Could not open photo picker", error);
+                    }
+                    return true;
+                }
+            });
             setContentView(webView);
             webView.loadUrl(url);
         } catch (Exception error) {
@@ -95,6 +124,30 @@ public final class MainActivity extends Activity {
             failure.setPadding(32, 32, 32, 32);
             setContentView(failure);
         }
+    }
+
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != PHOTO_PICKER_REQUEST) return;
+        ValueCallback<Uri[]> callback = pendingFileChooser;
+        pendingFileChooser = null;
+        if (callback == null) return;
+        if (resultCode != RESULT_OK || data == null) {
+            callback.onReceiveValue(null);
+            return;
+        }
+        ClipData clip = data.getClipData();
+        if (clip != null && clip.getItemCount() > 0) {
+            Uri[] selected = new Uri[clip.getItemCount()];
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                selected[i] = clip.getItemAt(i).getUri();
+            }
+            callback.onReceiveValue(selected);
+            return;
+        }
+        Uri selected = data.getData();
+        callback.onReceiveValue(selected == null ? null : new Uri[] { selected });
     }
 
     private void stopPythonServer() {
@@ -115,6 +168,10 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (pendingFileChooser != null) {
+            pendingFileChooser.onReceiveValue(null);
+            pendingFileChooser = null;
+        }
         stopPythonServer();
         if (webView != null) {
             webView.stopLoading();

@@ -114,3 +114,16 @@ Audit scope: 49 workflow runs in the repository (18 contract/generator runs and 
 ## Audit conclusion
 
 The initial CI runs did not automatically create or load lessons. This audit now seeds the catalog with reusable rules and evidence. New failures must be triaged into a root cause, layer, reusable rule and regression; a raw red/green status is not a lesson. The machine-readable catalog is `lab/knowledge/lessons.json`; this file remains the human-readable history.
+
+
+## CL-014 — Make nested unittest discovery imports explicit
+
+- **Date:** 2026-12-22
+- **Affected validation:** PR #8, learning-catalog tests in both workflows.
+- **Observed failure:** Runs 51042278143 and 51042277567 loaded the test file but failed with `ModuleNotFoundError: No module named 'load_lessons'`.
+- **Root cause:** `unittest discover -s lab/knowledge/tests` adds the discovery start directory to the import path; it does not automatically add the parent directory containing `load_lessons.py`.
+- **Responsible layer:** Python test harness / import-path configuration.
+- **Correction:** Explicitly add the knowledge module directory to `sys.path` in the test module before importing the loader.
+- **Regression:** Both workflows run the same `python -m unittest discover -s lab/knowledge/tests -v` command.
+- **General lesson:** Test discovery commands and Python import roots are separate concerns. A test must not rely on an assumed working-directory or parent-path side effect.
+- **Closure status:** Pending rerun of both CI workflows after the import-path correction.

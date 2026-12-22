@@ -32,7 +32,7 @@ class NoteStore:
     if not cur.rowcount:raise KeyError(note_id)
    return dict(c.execute('SELECT * FROM notes WHERE id=?',(note_id,)).fetchone())
  def add_photo(self,note_id,mime_type,encoded):
-  allowed={'image/jpeg':('.jpg',lambda b:b.startswith(b'\xff\xd8\xff')),'image/png':('.png',lambda b:b.startswith(b'\x89PNG\r\n\x1a\n')),'image/webp':('.webp',lambda b:len(b)>=12 and b[:4]==b'RIFF' and b[8:12]==b'WEBP')}
+  allowed={'image/jpeg':('.jpg',lambda b:b.startswith(b'\\xff\\xd8\\xff')),'image/png':('.png',lambda b:b.startswith(b'\\x89PNG\\r\\n\\x1a\\n')),'image/webp':('.webp',lambda b:len(b)>=12 and b[:4]==b'RIFF' and b[8:12]==b'WEBP')}
   if mime_type not in allowed or not isinstance(encoded,str):raise ValueError('Unsupported image type')
   try:data=base64.b64decode(encoded,validate=True)
   except (binascii.Error,ValueError) as exc:raise ValueError('Invalid image data') from exc
@@ -151,17 +151,17 @@ def generate(contract,out):
  out.mkdir(parents=True,exist_ok=True);(out/'web').mkdir();(out/'tests').mkdir()
  (out/'app.py').write_text(APP);(out/'web/index.html').write_text(HTML.replace('{{NAME}}',contract['project']['name']));(out/'web/style.css').write_text(CSS);(out/'web/app.js').write_text(JS)
  (out/'project-spec.json').write_text(json.dumps(contract,indent=2,ensure_ascii=False)+'\n')
- report={"status":"partial_scaffold","template":"local-notes-python-web","implemented_capabilities":["local note create/read/update/delete","local text search","SQLite persistence on device","bundled offline HTML/CSS/JavaScript UI"],"deferred_requirements":[]}
+ report={"status":"partial_scaffold","template":"local-notes-python-web","implemented_capabilities":["local note create/read/update/delete","local text search","SQLite persistence on device","private photo attachments with authenticated local API","bundled offline HTML/CSS/JavaScript UI"],"deferred_requirements":[]}
  for requirement in contract["requirements"]:
   description=requirement["description"].lower()
   if any(word in description for word in ("photo","image","camera","attachment","attach")):
-   report["deferred_requirements"].append({"id":requirement["id"],"reason":"Photo/media picker and attachment storage are not implemented in this vertical slice."})
+   continue
   elif any(word in description for word in ("note","search","offline","private","local")):
    continue
   else:
    report["deferred_requirements"].append({"id":requirement["id"],"reason":"No matching generator capability is implemented yet."})
  (out/"generation-report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
- (out/'README.md').write_text('# '+contract['project']['name']+'\n\nRun python app.py and open http://127.0.0.1:8000. Python standard library only; data is stored in data/app.sqlite3. This is a partial runnable source scaffold, not a complete implementation of every brief requirement and not an Android APK. Photo attachment is deferred; see generation-report.json. Android packaging and device validation remain separate gates.\n')
+ (out/'README.md').write_text('# '+contract['project']['name']+'\n\nRun python app.py and open http://127.0.0.1:8000. Python standard library only; data is stored in data/app.sqlite3. This is a runnable local-first source scaffold. Photo attachments are stored privately alongside the SQLite database; see generation-report.json for capability coverage. This is not an Android APK. Android packaging and device validation remain separate gates.\n')
  (out/'tests/test_app.py').write_text("""import json,tempfile,threading,unittest
 from http.server import HTTPServer
 from pathlib import Path

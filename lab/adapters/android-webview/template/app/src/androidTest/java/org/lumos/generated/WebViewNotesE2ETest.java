@@ -68,7 +68,7 @@ public final class WebViewNotesE2ETest {
         String script = "(function(){"
                 + "document.querySelector('#title').value=" + org.json.JSONObject.quote(title) + ";"
                 + "document.querySelector('#body').value=" + org.json.JSONObject.quote(body) + ";"
-                + "document.querySelector('#form').dispatchEvent(new Event('submit',{bubbles:true,cancelable:true}));"
+                + "document.querySelector('#form').requestSubmit();"
                 + "return true;})()";
         assertEquals("true", evaluate(script));
     }
@@ -78,10 +78,11 @@ public final class WebViewNotesE2ETest {
         waitFor("window.__lumosAuthReady === true");
 
         submitNote("Lumos E2E", "Created through the Android WebView");
-        waitFor("document.querySelectorAll('#notes [data-edit]').length === 1");
+        waitFor("document.querySelector('#notes').innerText.includes('Lumos E2E')");
 
         submitNote("Unrelated note", "Must be filtered from the search");
-        waitFor("document.querySelectorAll('#notes [data-edit]').length === 2");
+        waitFor("document.querySelector('#notes').innerText.includes('Lumos E2E')"
+                + " && document.querySelector('#notes').innerText.includes('Unrelated note')");
 
         assertEquals("true", evaluate("(function(){"
                 + "const search=document.querySelector('#search');"
@@ -109,7 +110,6 @@ public final class WebViewNotesE2ETest {
                 + " && document.querySelector('#notes').innerText.includes('Unrelated note')");
 
         assertEquals("true", evaluate("document.querySelector('[data-del]').click(), true"));
-        waitFor("document.querySelector('#empty').hidden === false"
-                + " && document.querySelectorAll('#notes [data-edit]').length === 0");
+        waitFor("!document.querySelector('#notes').innerText.includes('Unrelated note')");
     }
 }

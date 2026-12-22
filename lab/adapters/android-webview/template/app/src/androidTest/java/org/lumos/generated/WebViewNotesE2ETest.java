@@ -1,6 +1,8 @@
 package org.lumos.generated;
 
 import android.webkit.WebView;
+import android.content.Intent;
+import android.content.pm.ResolveInfo;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
@@ -163,6 +165,22 @@ public final class WebViewNotesE2ETest {
         assertEquals("true", evaluate("document.querySelector('#camera-photo').accept === 'image/*'"
                 + " && document.querySelector('#camera-photo').getAttribute('capture') === 'environment'"
                 + " && document.querySelector('#take-photo').getAttribute('aria-label') === 'Take photo'"));
+    }
+
+    @Test
+    public void takePhotoLaunchesTheNativeSystemCamera() throws Exception {
+        waitFor("window.__lumosAuthReady === true");
+        Intent intent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+        ResolveInfo camera = InstrumentationRegistry.getInstrumentation().getTargetContext()
+                .getPackageManager().resolveActivity(intent, 0);
+        assertNotNull("The Android test image must provide a camera activity", camera);
+        UiDevice device = UiDevice.getInstance(
+                InstrumentationRegistry.getInstrumentation());
+        AndroidAccessibilityTestSupport.tapUniqueButton(device, "Take photo", 10_000);
+        assertTrue("Take photo must open the system camera activity",
+                device.wait(Until.hasObject(By.pkg(camera.activityInfo.packageName)), 10_000));
+        device.pressBack();
+        waitFor("window.__lumosAuthReady === true");
     }
 
     @Test

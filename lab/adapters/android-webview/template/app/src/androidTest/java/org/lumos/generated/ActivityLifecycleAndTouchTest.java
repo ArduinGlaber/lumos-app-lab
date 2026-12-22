@@ -95,8 +95,10 @@ public final class ActivityLifecycleAndTouchTest {
 
             // The replacement Activity must still complete an authenticated API request.
             waitFor(scenario, "window.__lumosAuthReady === true");
-            evaluate(scenario, "window.__staleProbe = api('/api/notes').then(rows=>Array.isArray(rows)).catch(()=>false)");
-            waitFor(scenario, "window.__staleProbe === true");
+            evaluate(scenario, "api('/api/notes').then(rows=>{window.__staleProbe=Array.isArray(rows)}).catch(()=>{window.__staleProbe=false})");
+            waitFor(scenario, "window.__staleProbe !== undefined");
+            assertEquals("The replacement session must still authorize API reads", "true",
+                    evaluate(scenario, "window.__staleProbe === true"));
         }
     }
 
@@ -118,8 +120,20 @@ public final class ActivityLifecycleAndTouchTest {
             waitFor(scenario,
                     "document.querySelector('#notes').innerText.includes('UI Automator tap')");
 
-            assertTrue("Delete must be exposed to Android accessibility",
-                    device.wait(Until.hasObject(By.text("Delete")), 10_000));
+            // The saved note is below the initial viewport. Scroll the actual WebView
+            // accessibility tree until its Delete control is visible, then tap it.
+            boolean deleteVisible = false;
+            for (int attempt = 0; attempt < 6 && !deleteVisible; attempt++) {
+                deleteVisible = device.wait(Until.hasObject(By.text("Delete")), 1_000);
+                if (!deleteVisible) {
+                    device.swipe(device.getDisplayWidth() / 2,
+                            device.getDisplayHeight() * 3 / 4,
+                            device.getDisplayWidth() / 2,
+                            device.getDisplayHeight() / 4, 12);
+                }
+            }
+            assertTrue("Delete must be exposed to Android accessibility after scrolling",
+                    deleteVisible);
             device.findObject(By.text("Delete")).click();
             waitFor(scenario,
                     "document.querySelector('#notes [data-del]') === null"

@@ -215,12 +215,18 @@ public final class WebViewNotesE2ETest {
                 + "const photo=note && note.photos[0];"
                 + "const response=photo?await fetch('/api/photos/'+photo.id,{headers:{Authorization:'Bearer '+authToken}}):null;"
                 + "window.__cameraCaptureProbe={saved:!!photo,ok:!!response&&response.ok,"
-                + "mime:response&&response.headers.get('Content-Type'),size:photo&&photo.size_bytes};})()");
+                + "mime:response&&response.headers.get('Content-Type'),size:photo&&photo.size_bytes,"
+                + "noteId:note&&note.id};})()");
         waitFor("window.__cameraCaptureProbe !== undefined");
         assertEquals("true", evaluate("window.__cameraCaptureProbe.saved"
                 + " && window.__cameraCaptureProbe.ok"
                 + " && window.__cameraCaptureProbe.mime === 'image/jpeg'"
                 + " && window.__cameraCaptureProbe.size > 0"));
+        evaluate("(async function(){await api('/api/notes/'+window.__cameraCaptureProbe.noteId,"
+                + "{method:'DELETE'});await refresh();"
+                + "window.__cameraCaptureCleanup=!document.querySelector('#notes').innerText"
+                + ".includes('Camera capture E2E');})()");
+        waitFor("window.__cameraCaptureCleanup === true");
     }
 
     @Test

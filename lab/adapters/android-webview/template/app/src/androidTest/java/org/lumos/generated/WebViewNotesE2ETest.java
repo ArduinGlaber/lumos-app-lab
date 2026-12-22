@@ -133,7 +133,7 @@ public final class WebViewNotesE2ETest {
                 + " && window.__photoAttachmentProbe.mime === 'image/png'"
                 + " && window.__photoAttachmentProbe.listed === 1"));
         JSONObject photoProbe = new JSONObject(
-                evaluate("JSON.stringify(window.__photoAttachmentProbe)"));
+                evaluate("window.__photoAttachmentProbe"));
         int noteId = photoProbe.getInt("noteId");
         int photoId = photoProbe.getInt("photoId");
 

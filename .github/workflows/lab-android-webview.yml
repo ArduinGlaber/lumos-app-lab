@@ -92,12 +92,7 @@ jobs:
             adb shell pidof org.lumos.generated
             adb forward tcp:8765 tcp:8765
             python3 "$GITHUB_WORKSPACE/lab/adapters/android-webview/smoke_test.py"
-            if ! gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon --stacktrace :app:connectedDebugAndroidTest; then
-              echo "::group::Recent Android runtime logs"
-              adb logcat -d -t 5000 | grep -E "Python|Chaquopy|chromium|AndroidRuntime|Lumos|INSTRUMENTATION" | tail -200 || true
-              echo "::endgroup::"
-              exit 1
-            fi
+            gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon --stacktrace :app:connectedDebugAndroidTest
             adb logcat -d -t 3000 | grep -E "Python|Chaquopy|chromium|AndroidRuntime|Lumos" | tail -100 || true
       - name: Upload Android instrumentation reports
         if: always()

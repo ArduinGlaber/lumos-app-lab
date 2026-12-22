@@ -1,6 +1,10 @@
 package org.lumos.generated;
 
 import android.webkit.WebView;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.UiDevice;
+import androidx.test.uiautomator.Until;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import com.chaquo.python.PyObject;
@@ -91,8 +95,34 @@ public final class ActivityLifecycleAndTouchTest {
 
             // The replacement Activity must still complete an authenticated API request.
             waitFor(scenario, "window.__lumosAuthReady === true");
-            assertEquals("true", evaluate(scenario,
-                    "fetch('/api/notes').then(r=>r.ok).catch(()=>false)"));
+            evaluate(scenario, "window.__staleProbe = fetch('/api/notes').then(r=>r.ok).catch(()=>false)");
+            waitFor(scenario, "window.__staleProbe === true");
+        }
+    }
+    @Test
+    public void saveAndDeleteButtonsRespondToRealDeviceTaps() throws Exception {
+        try (ActivityScenario<MainActivity> scenario =
+                     ActivityScenario.launch(MainActivity.class)) {
+            waitFor(scenario, "window.__lumosAuthReady === true");
+            evaluate(scenario, "(function(){"
+                    + "document.querySelector('#title').value='UI Automator tap';"
+                    + "document.querySelector('#body').value='Saved with a device tap';"
+                    + "return true;})()");
+
+            UiDevice device = UiDevice.getInstance(
+                    InstrumentationRegistry.getInstrumentation());
+            assertTrue("Save note must be exposed to Android accessibility",
+                    device.wait(Until.hasObject(By.text("Save note")), 10_000));
+            device.findObject(By.text("Save note")).click();
+            waitFor(scenario,
+                    "document.querySelector('#notes').innerText.includes('UI Automator tap')");
+
+            assertTrue("Delete must be exposed to Android accessibility",
+                    device.wait(Until.hasObject(By.text("Delete")), 10_000));
+            device.findObject(By.text("Delete")).click();
+            waitFor(scenario,
+                    "document.querySelector('#notes [data-del]') === null"
+                    + " && document.querySelector('#empty').hidden === false");
         }
     }
 }

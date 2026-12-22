@@ -3,6 +3,7 @@ package org.lumos.generated;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.net.Uri;
 import android.webkit.WebResourceRequest;
@@ -11,11 +12,13 @@ import android.webkit.ValueCallback;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
+import androidx.core.content.FileProvider;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
 import org.json.JSONObject;
 import java.security.SecureRandom;
+import java.io.File;
 import java.io.FileOutputStream;
 import java.nio.charset.StandardCharsets;
 
@@ -24,6 +27,9 @@ public final class MainActivity extends Activity {
     private String apiToken;
     private ValueCallback<Uri[]> pendingFileChooser;
     private static final int PHOTO_PICKER_REQUEST = 4107;
+    private static final int CAMERA_CAPTURE_REQUEST = 4108;
+    private Uri pendingCameraUri;
+    private File pendingCameraFile;
 
     private static String createSessionToken() {
         byte[] bytes = new byte[32];
@@ -90,6 +96,7 @@ public final class MainActivity extends Activity {
                     }
                 }
             });
+            cleanExpiredCameraCaptures();
             webView.setWebChromeClient(new WebChromeClient() {
                 @Override public boolean onShowFileChooser(
                         WebView view,
@@ -99,6 +106,10 @@ public final class MainActivity extends Activity {
                         pendingFileChooser.onReceiveValue(null);
                     }
                     pendingFileChooser = filePathCallback;
+                    if (fileChooserParams.isCaptureEnabled()
+                            && launchCameraCapture()) {
+                        return true;
+                    }
                     Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                     picker.addCategory(Intent.CATEGORY_OPENABLE);
                     picker.setType("image/*");
@@ -129,6 +140,20 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == CAMERA_CAPTURE_REQUEST) {
+            ValueCallback<Uri[]> callback = pendingFileChooser;
+            pendingFileChooser = null;
+            if (callback != null && resultCode == RESULT_OK
+                    && pendingCameraUri != null && pendingCameraFile != null
+                    && pendingCameraFile.isFile() && pendingCameraFile.length() > 0) {
+                callback.onReceiveValue(new Uri[] { pendingCameraUri });
+            } else if (callback != null) {
+                callback.onReceiveValue(null);
+            }
+            pendingCameraUri = null;
+            pendingCameraFile = null;
+            return;
+        }
         if (requestCode != PHOTO_PICKER_REQUEST) return;
         ValueCallback<Uri[]> callback = pendingFileChooser;
         pendingFileChooser = null;
@@ -148,6 +173,41 @@ public final class MainActivity extends Activity {
         }
         Uri selected = data.getData();
         callback.onReceiveValue(selected == null ? null : new Uri[] { selected });
+    }
+
+    private boolean launchCameraCapture() {
+        Intent camera = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+        PackageManager manager = getPackageManager();
+        if (camera.resolveActivity(manager) == null) return false;
+        try {
+            File directory = new File(getCacheDir(), "camera-captures");
+            if (!directory.exists() && !directory.mkdirs()) return false;
+            pendingCameraFile = File.createTempFile("lumos-camera-", ".jpg", directory);
+            pendingCameraUri = FileProvider.getUriForFile(
+                    this, getPackageName() + ".fileprovider", pendingCameraFile);
+            camera.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, pendingCameraUri);
+            camera.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            camera.setClipData(ClipData.newUri(getContentResolver(), "Lumos camera output", pendingCameraUri));
+            startActivityForResult(camera, CAMERA_CAPTURE_REQUEST);
+            return true;
+        } catch (Exception error) {
+            if (pendingCameraFile != null) pendingCameraFile.delete();
+            pendingCameraFile = null;
+            pendingCameraUri = null;
+            android.util.Log.e("Lumos", "Could not launch camera capture", error);
+            return false;
+        }
+    }
+
+    private void cleanExpiredCameraCaptures() {
+        File directory = new File(getCacheDir(), "camera-captures");
+        File[] files = directory.listFiles();
+        if (files == null) return;
+        long cutoff = System.currentTimeMillis() - 24L * 60L * 60L * 1000L;
+        for (File file : files) {
+            if (file.isFile() && file.lastModified() < cutoff) file.delete();
+        }
     }
 
     private void stopPythonServer() {
@@ -171,6 +231,11 @@ public final class MainActivity extends Activity {
         if (pendingFileChooser != null) {
             pendingFileChooser.onReceiveValue(null);
             pendingFileChooser = null;
+        }
+        if (pendingCameraFile != null && pendingCameraFile.exists()) {
+            pendingCameraFile.delete();
+            pendingCameraFile = null;
+            pendingCameraUri = null;
         }
         stopPythonServer();
         if (webView != null) {

@@ -158,6 +158,14 @@ public final class WebViewNotesE2ETest {
     }
 
     @Test
+    public void cameraCaptureInputIsAvailableToTheFrontend() throws Exception {
+        waitFor("window.__lumosAuthReady === true");
+        assertEquals("true", evaluate("document.querySelector('#camera-photo').accept === 'image/*'"
+                + " && document.querySelector('#camera-photo').getAttribute('capture') === 'environment'"
+                + " && document.querySelector('#take-photo').getAttribute('aria-label') === 'Take photo'"));
+    }
+
+    @Test
     public void webViewPhotoInputOpensNativeAndroidDocumentPicker() throws Exception {
         waitFor("window.__lumosAuthReady === true");
         UiDevice device = UiDevice.getInstance(

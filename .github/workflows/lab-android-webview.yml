@@ -104,3 +104,18 @@ jobs:
             ${{ runner.temp }}/android-app/app/build/reports/androidTests/connected/
           if-no-files-found: warn
           retention-days: 7
+
+  notify:
+    name: Notify completion in GitHub
+    if: always()
+    needs: [build-and-smoke-test]
+    uses: ./.github/workflows/notify-action-completion.yml
+    with:
+      workflow_name: Android WebView
+      result: ${{ needs.build-and-smoke-test.result }}
+      pull_request_number: ${{ github.event.pull_request.number || 0 }}
+      notify_user: ${{ github.repository_owner }}
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write

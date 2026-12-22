@@ -176,11 +176,7 @@ public final class WebViewNotesE2ETest {
         assertNotNull("The Android test image must provide a camera activity", camera);
         UiDevice device = UiDevice.getInstance(
                 InstrumentationRegistry.getInstrumentation());
-        // The second action may be below the current WebView viewport on compact devices.
-        // Scroll it into view, then use UiDevice for the actual user tap (not DOM click).
-        assertEquals("true", evaluate(
-                "document.querySelector('#take-photo').scrollIntoView({block:'center'}), true"));
-        Thread.sleep(300);
+        // Keep this as a native tap; diagnostics must distinguish app controls from system UI.
         AndroidAccessibilityTestSupport.tapUniqueButton(device, "Take photo", 10_000);
         assertTrue("Take photo must open the system camera activity",
                 device.wait(Until.hasObject(By.pkg(camera.activityInfo.packageName)), 10_000));

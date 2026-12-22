@@ -11,9 +11,31 @@ import android.widget.TextView;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
+import java.security.SecureRandom;
 
 public final class MainActivity extends Activity {
     private WebView webView;
+    private String authToken;
+
+    private static String createSessionToken() {
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        char[] hex = "0123456789abcdef".toCharArray();
+        char[] encoded = new char[bytes.length * 2];
+        for (int i = 0; i < bytes.length; i++) {
+            int value = bytes[i] & 0xff;
+            encoded[i * 2] = hex[value >>> 4];
+            encoded[i * 2 + 1] = hex[value & 0x0f];
+        }
+        return new String(encoded);
+    }
+
+    private boolean isTrustedLocalUrl(String value) {
+        Uri uri = Uri.parse(value);
+        return "http".equals(uri.getScheme())
+                && "127.0.0.1".equals(uri.getHost())
+                && uri.getPort() == 8765;
+    }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -22,20 +44,31 @@ public final class MainActivity extends Activity {
         loading.setPadding(32, 32, 32, 32);
         setContentView(loading);
         try {
+            authToken = createSessionToken();
             if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
             PyObject server = Python.getInstance().getModule("server");
-            String url = server.callAttr("start_server", getFilesDir().getAbsolutePath()).toString();
+            String url = server.callAttr(
+                    "start_server", getFilesDir().getAbsolutePath(), authToken
+            ).toString();
+
             webView = new WebView(this);
             webView.getSettings().setJavaScriptEnabled(true);
             webView.getSettings().setDomStorageEnabled(true);
             webView.getSettings().setAllowFileAccess(false);
             webView.getSettings().setAllowContentAccess(false);
             webView.setWebViewClient(new WebViewClient() {
-                @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                    Uri uri = request.getUrl();
-                    boolean trustedLocalOrigin = "http".equals(uri.getScheme())
-                            && "127.0.0.1".equals(uri.getHost()) && uri.getPort() == 8765;
-                    return !trustedLocalOrigin;
+                @Override public boolean shouldOverrideUrlLoading(
+                        WebView view, WebResourceRequest request) {
+                    return !isTrustedLocalUrl(request.getUrl().toString());
+                }
+
+                @Override public void onPageFinished(WebView view, String pageUrl) {
+                    if (isTrustedLocalUrl(pageUrl) && authToken != null) {
+                        // The token is hex-only, remains in memory, and is never put in a URL.
+                        String script = "window.dispatchEvent(new CustomEvent("
+                                + "'lumos-auth-token',{detail:'" + authToken + "'}));";
+                        view.evaluateJavascript(script, null);
+                    }
                 }
             });
             webView.setWebChromeClient(new WebChromeClient());

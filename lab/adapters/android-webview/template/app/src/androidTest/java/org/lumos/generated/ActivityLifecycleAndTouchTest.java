@@ -95,10 +95,11 @@ public final class ActivityLifecycleAndTouchTest {
 
             // The replacement Activity must still complete an authenticated API request.
             waitFor(scenario, "window.__lumosAuthReady === true");
-            evaluate(scenario, "window.__staleProbe = fetch('/api/notes').then(r=>r.ok).catch(()=>false)");
+            evaluate(scenario, "window.__staleProbe = api('/api/notes').then(rows=>Array.isArray(rows)).catch(()=>false)");
             waitFor(scenario, "window.__staleProbe === true");
         }
     }
+
     @Test
     public void saveAndDeleteButtonsRespondToRealDeviceTaps() throws Exception {
         try (ActivityScenario<MainActivity> scenario =

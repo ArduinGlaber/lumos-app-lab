@@ -43,6 +43,8 @@ class GeneratorTests(unittest.TestCase):
             self.assertIn("Authorization:'Bearer '+authToken", frontend)
             self.assertIn("location.port==='8765'", frontend)
             self.assertIn('id="photos"', (output / "web" / "index.html").read_text())
+            self.assertIn('id="choose-photos"', (output / "web" / "index.html").read_text())
+            self.assertIn("choose-photos", frontend)
             self.assertIn("/api/photos/", frontend)
             report = __import__("json").loads((output / "generation-report.json").read_text())
             self.assertEqual(report["status"], "vertical_slice_generated")

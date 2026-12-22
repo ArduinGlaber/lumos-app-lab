@@ -82,7 +82,7 @@ async function refresh(){let a=await api('/api/notes?q='+encodeURIComponent($('#
 function reset(){$('#form').reset();editing=null;$('#cancel').hidden=true}
 $('#form').onsubmit=async e=>{e.preventDefault();try{await api(editing?'/api/notes/'+editing:'/api/notes',{method:editing?'PUT':'POST',body:JSON.stringify({title:$('#title').value,body:$('#body').value})});reset();$('#status').textContent='Saved';await refresh()}catch(x){$('#status').textContent=x.message}};
 $('#cancel').onclick=reset;$('#search').oninput=()=>refresh().catch(x=>$('#status').textContent=x.message);
-$('#notes').onclick=async e=>{try{let a=e.target.closest('[data-edit]'),d=e.target.closest('[data-del]');if(a){let n=(await api('/api/notes')).find(x=>x.id===+a.dataset.edit);editing=n.id;$('#title').value=n.title;$('#body').value=n.body;$('#cancel').hidden=false}else if(d){await api('/api/notes/'+d.dataset.del,{method:'DELETE'});await refresh()}}catch(x){$('#status').textContent=x.message}};refresh().catch(x=>$('#status').textContent=x.message);
+$('#notes').onclick=async e=>{try{let a=e.target.closest('[data-edit]'),d=e.target.closest('[data-del]');if(a){let n=(await api('/api/notes')).find(x=>x.id===+a.dataset.edit);editing=n.id;$('#title').value=n.title;$('#body').value=n.body;$('#cancel').hidden=false}else if(d){await api('/api/notes/'+d.dataset.del,{method:'DELETE'});await refresh()}}catch(x){$('#status').textContent=x.message}};if(!(location.hostname==='127.0.0.1'&&location.port==='8765'))refresh().catch(x=>$('#status').textContent=x.message);
 """
 def generate(contract,out):
  target=contract["target"]

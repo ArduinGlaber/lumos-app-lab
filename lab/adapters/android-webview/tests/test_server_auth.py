@@ -27,15 +27,12 @@ WRONG_TOKEN = "b" * 64
 class LoopbackApiAuthTests(unittest.TestCase):
     def setUp(self):
         self.temp_dir = tempfile.TemporaryDirectory()
-        web_dir = PYTHON_DIR / "web"
-        web_dir.mkdir(exist_ok=True)
-        self.index_path = web_dir / "index.html"
-        self.had_index = self.index_path.exists()
-        self.old_index = self.index_path.read_bytes() if self.had_index else None
-        self.index_path.write_text("<html>Field Notes</html>", encoding="utf-8")
+        self.web_dir = Path(self.temp_dir.name) / "web"
+        self.web_dir.mkdir()
+        (self.web_dir / "index.html").write_text("<html>Field Notes</html>", encoding="utf-8")
         self.auth_state = {"token": TOKEN}
         self.server = ThreadingHTTPServer(
-            ("127.0.0.1", 0), create_handler(self.temp_dir.name, self.auth_state)
+            ("127.0.0.1", 0), create_handler(self.temp_dir.name, self.auth_state, self.web_dir)
         )
         self.server.daemon_threads = True
         self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
@@ -46,10 +43,6 @@ class LoopbackApiAuthTests(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
         self.thread.join(timeout=5)
-        if self.had_index:
-            self.index_path.write_bytes(self.old_index)
-        else:
-            self.index_path.unlink(missing_ok=True)
         self.temp_dir.cleanup()
 
     def request(self, path, method="GET", payload=None, token=None):

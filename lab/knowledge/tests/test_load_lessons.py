@@ -1,8 +1,11 @@
 import json
 import tempfile
 import unittest
+import sys
 from pathlib import Path
 
+# unittest discover -s adds the start directory, not its parent, to sys.path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from load_lessons import load_lessons, render_summary, select_lessons
 
 

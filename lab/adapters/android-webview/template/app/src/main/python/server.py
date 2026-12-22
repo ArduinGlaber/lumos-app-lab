@@ -173,29 +173,97 @@ def create_handler(data_dir, auth_state, web_dir=None):
     return Handler
 
 
+class _ReadyThreadingHTTPServer(ThreadingHTTPServer):
+    """Expose a startup barrier so shutdown cannot race serve_forever startup."""
+
+    def __init__(self, *args, **kwargs):
+        self.ready = threading.Event()
+        super().__init__(*args, **kwargs)
+
+    def serve_forever(self, poll_interval=0.5):
+        # Mark the BaseServer shutdown event before releasing the startup barrier.
+        # If shutdown races the call to super(), its request remains set and the
+        # loop exits immediately after entering serve_forever.
+        self._BaseServer__is_shut_down.clear()
+        self.ready.set()
+        return super().serve_forever(poll_interval)
+
+
 def start_server(data_dir, auth_token):
-    """Start the loopback API and rotate its in-memory session token."""
+    """Start the loopback API or rotate the active Activity session token."""
     global _SERVER, _THREAD, _AUTH_STATE
     if not isinstance(auth_token, str) or len(auth_token) != 64:
         raise ValueError("A 256-bit hexadecimal session token is required")
 
     with _LOCK:
-        if _SERVER is not None:
+        if _SERVER is not None and _THREAD is not None and _THREAD.is_alive():
             _AUTH_STATE["token"] = auth_token
             return "http://127.0.0.1:8765/"
 
-        _AUTH_STATE = {"token": auth_token}
-        server = ThreadingHTTPServer(
-            ("127.0.0.1", 8765), create_handler(data_dir, _AUTH_STATE)
+        if _SERVER is not None:
+            _SERVER.server_close()
+            _SERVER = None
+            _THREAD = None
+            _AUTH_STATE = None
+
+        auth_state = {"token": auth_token}
+        server = _ReadyThreadingHTTPServer(
+            ("127.0.0.1", 8765), create_handler(data_dir, auth_state)
         )
-        server.daemon_threads = True
+        # Wait for request threads to finish during server_close().
+        server.daemon_threads = False
         _SERVER = server
-        _THREAD = threading.Thread(target=server.serve_forever, daemon=True)
+        _AUTH_STATE = auth_state
+        _THREAD = threading.Thread(
+            target=server.serve_forever,
+            name="LumosLoopbackHTTP",
+            daemon=True,
+        )
         _THREAD.start()
 
-        deadline = time.monotonic() + 5
-        while time.monotonic() < deadline:
-            if _THREAD.is_alive():
-                return "http://127.0.0.1:8765/"
-            time.sleep(0.05)
-        raise RuntimeError("Python HTTP server did not start")
+        if not server.ready.wait(5):
+            auth_state["token"] = ""
+            server.server_close()
+            _SERVER = None
+            _THREAD = None
+            _AUTH_STATE = None
+            raise RuntimeError("Python HTTP server did not become ready")
+        return "http://127.0.0.1:8765/"
+
+
+def stop_server(expected_token):
+    """Invalidate and stop the server only if the caller owns its active session.
+
+    Returns True when this call stopped the server, and False when it was already
+    stopped or the supplied Activity token no longer owns the active session.
+    """
+    global _SERVER, _THREAD, _AUTH_STATE
+    if not isinstance(expected_token, str) or len(expected_token) != 64:
+        return False
+
+    with _LOCK:
+        if _SERVER is None or _THREAD is None or _AUTH_STATE is None:
+            return False
+        if not hmac.compare_digest(_AUTH_STATE.get("token", ""), expected_token):
+            return False
+
+        server = _SERVER
+        thread = _THREAD
+        # Revoke credentials before stopping the listener so in-flight/new API
+        # requests fail closed as soon as shutdown begins.
+        _AUTH_STATE["token"] = ""
+
+        try:
+            server.shutdown()
+        finally:
+            server.server_close()
+            if thread is not threading.current_thread():
+                thread.join(timeout=5)
+
+            _SERVER = None
+            _THREAD = None
+            _AUTH_STATE = None
+
+        if thread.is_alive():
+            raise RuntimeError("Python HTTP server thread did not stop")
+        return True

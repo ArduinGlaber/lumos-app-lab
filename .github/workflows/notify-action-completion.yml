@@ -1,0 +1,72 @@
+name: Notify GitHub when a lab workflow completes
+
+on:
+  workflow_call:
+    inputs:
+      workflow_name:
+        description: Human-readable workflow name
+        required: true
+        type: string
+      result:
+        description: Result of the completed job
+        required: true
+        type: string
+      pull_request_number:
+        description: Associated pull request number, or zero
+        required: false
+        default: 0
+        type: number
+      notify_user:
+        description: GitHub account to mention
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  notify:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Publish completion notification
+        uses: actions/github-script@v7
+        env:
+          WORKFLOW_NAME: ${{ inputs.workflow_name }}
+          WORKFLOW_RESULT: ${{ inputs.result }}
+          PR_NUMBER: ${{ inputs.pull_request_number }}
+          NOTIFY_USER: ${{ inputs.notify_user }}
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const result = process.env.WORKFLOW_RESULT;
+            const label = result === 'success' ? 'SUCCESS' :
+              result === 'cancelled' ? 'CANCELLED' : 'FAILURE';
+            const runUrl = `${context.serverUrl}/${owner}/${repo}/actions/runs/${context.runId}`;
+            const sha = context.sha;
+            const body = [
+              `@${process.env.NOTIFY_USER} — **${label}: ${process.env.WORKFLOW_NAME}**`,
+              '',
+              `- Resultado: \`${result}\``,
+              `- Rama: \`${context.ref.replace('refs/heads/', '')}\``,
+              `- Commit: [\`${sha.slice(0, 7)}\`](${context.serverUrl}/${owner}/${repo}/commit/${sha})`,
+              `- Ejecución: [Ver logs y artefactos](${runUrl})`,
+              '',
+              'Notificación automática al finalizar GitHub Actions.'
+            ].join('\n');
+
+            const prNumber = Number(process.env.PR_NUMBER || 0);
+            if (prNumber > 0) {
+              await github.rest.issues.createComment({
+                owner, repo, issue_number: prNumber, body
+              });
+              core.info(`Completion notification posted to PR #${prNumber}.`);
+            } else {
+              const title = `[${label}] ${process.env.WORKFLOW_NAME} — run ${context.runNumber}`;
+              const issue = await github.rest.issues.create({
+                owner, repo, title, body
+              });
+              core.info(`Completion notification issue created: ${issue.data.html_url}`);
+            }

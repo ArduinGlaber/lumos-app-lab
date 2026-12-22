@@ -127,3 +127,16 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Regression:** Both workflows run the same `python -m unittest discover -s lab/knowledge/tests -v` command.
 - **General lesson:** Test discovery commands and Python import roots are separate concerns. A test must not rely on an assumed working-directory or parent-path side effect.
 - **Closure status:** Pending rerun of both CI workflows after the import-path correction.
+
+ 
+## CL-015 — Do not overconstrain WebView accessibility selectors to a native class
+
+- **Date:** 2026-12-22
+- **Affected validation:** Android WebView instrumentation, PR #8 / run 51042462171.
+- **Observed failure:** Four of five instrumentation tests passed. The native document-picker test failed before tapping because the helper could not find `Choose photos` using the combined selector `android.widget.Button` + exact text.
+- **Evidence from the generated UI:** The frontend declares a real HTML `button` with visible text and `aria-label="Choose photos"`; the photo API, persistence, Activity recreation and other interaction tests passed. The failing assertion therefore points first to the test locator's accessibility mapping, not to the photo storage path.
+- **Root-cause hypothesis:** The shared helper assumes WebView exposes this control specifically as `android.widget.Button` with its accessible name in the text field. WebView may expose the name as a content description or use a different native class mapping. This is an overconstraint in the Android test harness; the next emulator run must confirm the corrected locator.
+- **Responsible layer:** Android instrumentation / accessibility locator strategy.
+- **Correction:** Search for the exact accessible name as either clickable text or clickable content description, without assuming a native class. Continue to reject zero or multiple matches and perform a real `UiDevice` tap.
+- **Regression:** `webViewPhotoInputOpensNativeAndroidDocumentPicker` must find exactly one actionable `Choose photos` control, tap it, and verify that DocumentsUI opens. Keep the photo API/persistence test independent.
+- **Closure status:** Pending emulator rerun. Do not close this lesson until the native picker test passes.

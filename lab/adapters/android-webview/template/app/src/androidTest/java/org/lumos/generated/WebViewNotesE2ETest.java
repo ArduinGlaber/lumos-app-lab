@@ -184,8 +184,37 @@ public final class WebViewNotesE2ETest {
         AndroidAccessibilityTestSupport.tapUniqueButton(device, "Take photo", 10_000);
         assertTrue("Take photo must open the system camera activity",
                 device.wait(Until.hasObject(By.pkg(camera.activityInfo.packageName)), 10_000));
-        device.pressBack();
-        waitFor("window.__lumosAuthReady === true");
+
+        // Capture through the native camera UI, not by fabricating a WebView file input.
+        String cameraPackage = camera.activityInfo.packageName;
+        androidx.test.uiautomator.UiObject2 shutter = device.wait(
+                Until.findObject(By.res(cameraPackage, "shutter_button")), 10_000);
+        assertNotNull("The system camera must expose its shutter control", shutter);
+        shutter.click();
+        String appPackage = InstrumentationRegistry.getInstrumentation().getTargetContext()
+                .getPackageName();
+        assertTrue("The camera must return the captured image to Lumos",
+                device.wait(Until.hasObject(By.pkg(appPackage)), 20_000));
+        waitFor("document.querySelector('#camera-photo').files.length === 1");
+        assertEquals("true", evaluate("document.querySelector('#camera-photo').files[0].size > 0"
+                + " && document.querySelector('#camera-photo').files[0].type === 'image/jpeg'"));
+
+        evaluate("(function(){document.querySelector('#title').value='Camera capture E2E';"
+                + "document.querySelector('#body').value='Captured by Android system camera';"
+                + "document.querySelector('#form').requestSubmit();return true;})()");
+        waitFor("document.querySelector('#notes').innerText.includes('Camera capture E2E')");
+        waitFor("document.querySelectorAll('#notes [data-photo]').length === 1");
+        evaluate("(async function(){const rows=await api('/api/notes');"
+                + "const note=rows.find(item=>item.title==='Camera capture E2E');"
+                + "const photo=note && note.photos[0];"
+                + "const response=photo?await fetch('/api/photos/'+photo.id,{headers:{Authorization:'Bearer '+authToken}}):null;"
+                + "window.__cameraCaptureProbe={saved:!!photo,ok:!!response&&response.ok,"
+                + "mime:response&&response.headers.get('Content-Type'),size:photo&&photo.size_bytes};})()");
+        waitFor("window.__cameraCaptureProbe !== undefined");
+        assertEquals("true", evaluate("window.__cameraCaptureProbe.saved"
+                + " && window.__cameraCaptureProbe.ok"
+                + " && window.__cameraCaptureProbe.mime === 'image/jpeg'"
+                + " && window.__cameraCaptureProbe.size > 0"));
     }
 
     @Test

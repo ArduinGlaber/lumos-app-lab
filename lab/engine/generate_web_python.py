@@ -151,7 +151,7 @@ def generate(contract,out):
  out.mkdir(parents=True,exist_ok=True);(out/'web').mkdir();(out/'tests').mkdir()
  (out/'app.py').write_text(APP);(out/'web/index.html').write_text(HTML.replace('{{NAME}}',contract['project']['name']));(out/'web/style.css').write_text(CSS);(out/'web/app.js').write_text(JS)
  (out/'project-spec.json').write_text(json.dumps(contract,indent=2,ensure_ascii=False)+'\n')
- report={"status":"partial_scaffold","template":"local-notes-python-web","implemented_capabilities":["local note create/read/update/delete","local text search","SQLite persistence on device","private photo attachments with authenticated local API","bundled offline HTML/CSS/JavaScript UI"],"deferred_requirements":[]}
+ report={"status":"vertical_slice_generated","template":"local-notes-python-web","implemented_capabilities":["local note create/read/update/delete","local text search","SQLite persistence on device","private local photo attachments exposed through the local API","bundled offline HTML/CSS/JavaScript UI"],"deferred_requirements":[]}
  for requirement in contract["requirements"]:
   description=requirement["description"].lower()
   if any(word in description for word in ("photo","image","camera","attachment","attach")):
@@ -162,7 +162,7 @@ def generate(contract,out):
    report["deferred_requirements"].append({"id":requirement["id"],"reason":"No matching generator capability is implemented yet."})
  (out/"generation-report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n')
  (out/'README.md').write_text('# '+contract['project']['name']+'\n\nRun python app.py and open http://127.0.0.1:8000. Python standard library only; data is stored in data/app.sqlite3. This is a runnable local-first source scaffold. Photo attachments are stored privately alongside the SQLite database; see generation-report.json for capability coverage. This is not an Android APK. Android packaging and device validation remain separate gates.\n')
- (out/'tests/test_app.py').write_text("""import json,tempfile,threading,unittest
+ (out/'tests/test_app.py').write_text("""import base64,json,tempfile,threading,unittest
 from http.server import HTTPServer
 from pathlib import Path
 from urllib.request import Request,urlopen
@@ -188,6 +188,17 @@ class Tests(unittest.TestCase):
   self.call('/api/notes/'+str(item['id']),'DELETE');self.assertEqual(json.loads(self.call('/api/notes')[1]),[])
  def test_store_rejects_blank_title(self):
   with self.assertRaises(ValueError):self.store.save(' ')
+ def test_photo_attachment_http_api_and_note_cleanup(self):
+  status,body=self.call('/api/notes','POST',{'title':'Photo note'});self.assertEqual(status,201);note_id=json.loads(body)['id']
+  image=b'\\x89PNG\\r\\n\\x1a\\n'+b'test-image-payload'
+  encoded=base64.b64encode(image).decode('ascii')
+  status,body=self.call('/api/notes/'+str(note_id)+'/photos','POST',{'mime_type':'image/png','data':encoded});self.assertEqual(status,201);photo_id=json.loads(body)['id']
+  notes=json.loads(self.call('/api/notes')[1]);self.assertEqual(notes[0]['photos'][0]['id'],photo_id)
+  status,body=self.call('/api/photos/'+str(photo_id));self.assertEqual(status,200);self.assertEqual(body,image)
+  self.call('/api/notes/'+str(note_id),'DELETE')
+  with self.assertRaises(HTTPError):self.call('/api/photos/'+str(photo_id))
+  self.assertEqual(list((Path(self.tmp.name)/'photos').iterdir()),[])
+
 if __name__=='__main__':unittest.main()
 """)
 def main():

@@ -60,6 +60,7 @@ jobs:
           print("Generation report correctly identifies deferred photo attachment.")
           PY
           python -m compileall -q "$GENERATED_DIR"
+          node --check "$GENERATED_DIR/web/app.js"
           PYTHONPATH="$GENERATED_DIR" python -m unittest discover -s "$GENERATED_DIR/tests" -v
           python -m json.tool "$RUNNER_TEMP/build-plan.json" >/dev/null
       - name: Upload source scaffold and build plan

@@ -212,6 +212,21 @@
         "Instrumentation report artifacts are uploaded as lumos-android-instrumentation-reports"
       ],
       "regression": "Upload and inspect connected Android test reports for every failed instrumentation run"
+    },
+    {
+      "id": "CL-014",
+      "title": "Make unittest discovery import paths explicit",
+      "areas": [
+        "python",
+        "test-harness",
+        "workflow"
+      ],
+      "status": "active",
+      "rule": "When unittest discover is invoked with -s on a nested directory, do not assume its parent directory is importable. Use a stable package import or explicitly add the module root to sys.path; keep the same command in CI and local validation.",
+      "evidence": [
+        "PR #8 initial runs 51042278143 and 51042277567: ModuleNotFoundError: No module named 'load_lessons'"
+      ],
+      "regression": "lab/knowledge/tests/test_load_lessons.py must import load_lessons under the exact unittest discover command used by both workflows"
     }
   ]
 }

@@ -89,7 +89,7 @@ jobs:
           heap-size: 512M
           disk-size: 4G
           force-avd-creation: true
-          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none -no-metrics -show-kernel
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front none -no-metrics -show-kernel
           disable-animations: true
           script: |
             set -eu

@@ -11,7 +11,7 @@
         "test-harness"
       ],
       "status": "active",
-      "rule": "Locate actionable controls by accessibility class/role and exact accessible name; require exactly one match. Never rely on text-only or positional guesses.",
+      "rule": "Locate actionable controls by exact accessible name and clickability; require exactly one match. Do not assume WebView controls always expose a particular native Android class. Check exact text and content-description representations; never use ambiguous text-only or positional guesses.",
       "evidence": [
         "PR #5: runs 51033956684 and 51036367748",
         "PR #5 closure: run 51037762601"
@@ -227,6 +227,22 @@
         "PR #8 initial runs 51042278143 and 51042277567: ModuleNotFoundError: No module named 'load_lessons'"
       ],
       "regression": "lab/knowledge/tests/test_load_lessons.py must import load_lessons under the exact unittest discover command used by both workflows"
+    },
+    {
+      "id": "CL-015",
+      "title": "Do not overconstrain WebView accessibility selectors to a native class",
+      "areas": [
+        "android",
+        "ui",
+        "test-harness",
+        "accessibility"
+      ],
+      "status": "active",
+      "rule": "For HTML controls hosted in WebView, match the exact accessible name through clickable text or content-description selectors, and require exactly one actionable result. Native class names can differ across WebView/Android accessibility mappings; only constrain class after observing it on the target runtime.",
+      "evidence": [
+        "Run 51042462171: 4/5 instrumentation tests passed; webViewPhotoInputOpensNativeAndroidDocumentPicker failed because the exact 'Choose photos' control was not found by android.widget.Button + text, while the generated HTML exposes a button with aria-label='Choose photos'."
+      ],
+      "regression": "webViewPhotoInputOpensNativeAndroidDocumentPicker must locate the exact clickable accessible control, tap it with UiDevice, and verify DocumentsUI opens."
     }
   ]
 }

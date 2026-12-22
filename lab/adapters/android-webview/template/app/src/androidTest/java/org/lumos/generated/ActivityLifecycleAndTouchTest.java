@@ -2,9 +2,7 @@ package org.lumos.generated;
 
 import android.webkit.WebView;
 import androidx.test.platform.app.InstrumentationRegistry;
-import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.UiDevice;
-import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -117,11 +115,10 @@ public final class ActivityLifecycleAndTouchTest {
 
             UiDevice device = UiDevice.getInstance(
                     InstrumentationRegistry.getInstrumentation());
-            // Avoid matching the "Saved notes" heading: target the actionable button.
-            boolean saveVisible = device.wait(
-                    Until.hasObject(By.clazz("android.widget.Button")
-                            .textContains("Save")), 10_000);
-            if (!saveVisible) {
+            // Resolve by semantic control class and exact accessible name, never text alone.
+            try {
+                AndroidAccessibilityTestSupport.tapUniqueButton(device, "Save note", 10_000);
+            } catch (AssertionError error) {
                 File hierarchy = new File(
                         InstrumentationRegistry.getInstrumentation()
                                 .getTargetContext().getFilesDir(),
@@ -130,12 +127,9 @@ public final class ActivityLifecycleAndTouchTest {
                 String dump = new String(Files.readAllBytes(hierarchy.toPath()));
                 android.util.Log.e("LumosUiHierarchy", dump);
                 throw new AssertionError(
-                        "Save control not exposed to Android accessibility. Hierarchy: " + dump);
+                        "Save control not uniquely exposed to Android accessibility. "
+                                + "Hierarchy: " + dump, error);
             }
-            UiObject2 saveButton = device.findObject(
-                    By.clazz("android.widget.Button").textContains("Save"));
-            assertNotNull("Save must resolve to an actionable Android button", saveButton);
-            saveButton.click();
             waitFor(scenario,
                     "document.querySelector('#notes').innerText.includes('UI Automator tap')");
 
@@ -143,7 +137,7 @@ public final class ActivityLifecycleAndTouchTest {
             // accessibility tree until its Delete control is visible, then tap it.
             boolean deleteVisible = false;
             for (int attempt = 0; attempt < 6 && !deleteVisible; attempt++) {
-                deleteVisible = device.wait(Until.hasObject(By.text("Delete")), 1_000);
+                deleteVisible = device.wait(Until.hasObject(AndroidAccessibilityTestSupport.button("Delete")), 1_000);
                 if (!deleteVisible) {
                     device.swipe(device.getDisplayWidth() / 2,
                             device.getDisplayHeight() * 3 / 4,
@@ -153,7 +147,7 @@ public final class ActivityLifecycleAndTouchTest {
             }
             assertTrue("Delete must be exposed to Android accessibility after scrolling",
                     deleteVisible);
-            device.findObject(By.text("Delete")).click();
+            AndroidAccessibilityTestSupport.tapUniqueButton(device, "Delete", 1_000);
             waitFor(scenario,
                     "document.querySelector('#notes [data-del]') === null"
                     + " && document.querySelector('#empty').hidden === false");

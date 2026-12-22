@@ -243,6 +243,22 @@
         "Run 51042462171: 4/5 instrumentation tests passed; webViewPhotoInputOpensNativeAndroidDocumentPicker failed because the exact 'Choose photos' control was not found by android.widget.Button + text, while the generated HTML exposes a button with aria-label='Choose photos'."
       ],
       "regression": "webViewPhotoInputOpensNativeAndroidDocumentPicker must locate the exact clickable accessible control, tap it with UiDevice, and verify DocumentsUI opens."
+    },
+    {
+      "id": "CL-016",
+      "title": "Scroll WebView actions into the viewport before native accessibility taps",
+      "areas": [
+        "android",
+        "ui",
+        "test-harness",
+        "accessibility"
+      ],
+      "status": "active",
+      "rule": "A WebView control may exist in the DOM but remain outside the current visible viewport, so UiAutomator cannot find its accessible node. Scroll the intended element into view before querying it, then perform the action with UiDevice; do not replace the native tap with DOM click or evaluateJavascript.",
+      "evidence": [
+        "PR #9 Android run 51133683463: 6/7 instrumentation tests passed; takePhotoLaunchesTheNativeSystemCamera could not find the second action 'Take photo' until the viewport was considered."
+      ],
+      "regression": "takePhotoLaunchesTheNativeSystemCamera scrolls #take-photo into view and verifies that a real UiDevice tap opens the system camera."
     }
   ]
 }

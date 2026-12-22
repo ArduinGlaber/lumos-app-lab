@@ -246,19 +246,20 @@
     },
     {
       "id": "CL-016",
-      "title": "Scroll WebView actions into the viewport before native accessibility taps",
+      "title": "Distinguish emulator system UI stalls from WebView accessibility failures",
       "areas": [
         "android",
-        "ui",
+        "workflow",
         "test-harness",
+        "emulator",
         "accessibility"
       ],
       "status": "active",
-      "rule": "Before diagnosing a WebView accessibility-name or selector mismatch, check whether the target control is inside the current viewport. Scroll the intended element into view before querying it, then perform the action with UiDevice; DOM scrolling may position the control but must not replace the real native tap.",
+      "rule": "When UiAutomator cannot find an expected WebView control, inspect the full accessibility hierarchy and foreground package before changing HTML or selectors. If the hierarchy shows a system ANR dialog, a frozen process, Binder allocation failures, or another system surface instead of the app, classify it as emulator/runtime instability first. Preserve native-tap assertions; improve emulator resources or stability and rerun before changing application accessibility semantics.",
       "evidence": [
-        "PR #9 Android run 51133683463: instrumentation failed because UiAutomator found no clickable node named 'Take photo'; the follow-up regression scrolls the DOM element into view before checking whether this resolves the native accessibility lookup."
+        "PR #9 run 51137723561 instrumentation report: saveAndDeleteButtonsRespondToRealDeviceTaps hierarchy contained the Android system dialog 'Pixel Launcher isn't responding' with only 'Close app' and 'Wait' controls; camera logcat recorded frozen-process Binder transaction failures and DeadObjectException. The scrollIntoView retry did not make the test pass, so viewport visibility was not established as the cause."
       ],
-      "regression": "takePhotoLaunchesTheNativeSystemCamera scrolls #take-photo into view and verifies that a real UiDevice tap opens the system camera."
+      "regression": "On Android instrumentation failure, inspect XML/HTML hierarchy and per-test logcat. Emulator workflow uses 4 cores, 4096M RAM and 1024M heap; native UiDevice taps remain required for Save, Choose photos and Take photo."
     }
   ]
 }

@@ -12,12 +12,31 @@ import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
 import com.chaquo.python.android.AndroidPlatform;
 import org.json.JSONObject;
-import java.io.FileOutputStream;
-import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
 
 public final class MainActivity extends Activity {
     private WebView webView;
     private String apiToken;
+
+    private static String createSessionToken() {
+        byte[] bytes = new byte[32];
+        new SecureRandom().nextBytes(bytes);
+        char[] hex = "0123456789abcdef".toCharArray();
+        char[] encoded = new char[bytes.length * 2];
+        for (int i = 0; i < bytes.length; i++) {
+            int value = bytes[i] & 0xff;
+            encoded[i * 2] = hex[value >>> 4];
+            encoded[i * 2 + 1] = hex[value & 0x0f];
+        }
+        return new String(encoded);
+    }
+
+    private boolean isTrustedLocalUrl(String value) {
+        Uri uri = Uri.parse(value);
+        return "http".equals(uri.getScheme())
+                && "127.0.0.1".equals(uri.getHost())
+                && uri.getPort() == 8765;
+    }
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -26,20 +45,12 @@ public final class MainActivity extends Activity {
         loading.setPadding(32, 32, 32, 32);
         setContentView(loading);
         try {
+            apiToken = createSessionToken();
             if (!Python.isStarted()) Python.start(new AndroidPlatform(this));
             PyObject server = Python.getInstance().getModule("server");
-            PyObject serverInfo = server.callAttr("start_server", getFilesDir().getAbsolutePath());
-            String url = serverInfo.get("url").toString();
-            apiToken = serverInfo.get("token").toString();
-
-            // Debug-only access for the emulator smoke-test harness. Never persist release tokens.
-            if (BuildConfig.DEBUG) {
-                try (FileOutputStream output = openFileOutput("lumos-debug-token", MODE_PRIVATE)) {
-                    output.write(apiToken.getBytes(StandardCharsets.UTF_8));
-                }
-            } else {
-                deleteFile("lumos-debug-token");
-            }
+            String url = server.callAttr(
+                    "start_server", getFilesDir().getAbsolutePath(), apiToken
+            ).toString();
 
             webView = new WebView(this);
             webView.getSettings().setJavaScriptEnabled(true);
@@ -47,19 +58,15 @@ public final class MainActivity extends Activity {
             webView.getSettings().setAllowFileAccess(false);
             webView.getSettings().setAllowContentAccess(false);
             webView.setWebViewClient(new WebViewClient() {
-                @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                    Uri uri = request.getUrl();
-                    boolean trustedLocalOrigin = "http".equals(uri.getScheme())
-                            && "127.0.0.1".equals(uri.getHost()) && uri.getPort() == 8765;
-                    return !trustedLocalOrigin;
+                @Override public boolean shouldOverrideUrlLoading(
+                        WebView view, WebResourceRequest request) {
+                    return !isTrustedLocalUrl(request.getUrl().toString());
                 }
 
                 @Override public void onPageFinished(WebView view, String pageUrl) {
-                    Uri uri = Uri.parse(pageUrl);
-                    boolean trustedLocalOrigin = "http".equals(uri.getScheme())
-                            && "127.0.0.1".equals(uri.getHost()) && uri.getPort() == 8765;
-                    if (trustedLocalOrigin && apiToken != null) {
-                        String script = "window.dispatchEvent(new CustomEvent('lumos-auth-token',{detail:"
+                    if (isTrustedLocalUrl(pageUrl) && apiToken != null) {
+                        String script = "window.dispatchEvent(new CustomEvent("
+                                + "'lumos-auth-token',{detail:"
                                 + JSONObject.quote(apiToken) + "}));";
                         view.evaluateJavascript(script, null);
                     }

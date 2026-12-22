@@ -24,7 +24,7 @@ This log records defects and discoveries from application creation, modification
 - **Responsible layer:** Android UI instrumentation strategy and generated form affordance. The authenticated photo API, storage, and persistence tests passed.
 - **Correction:** The generated UI now exposes an explicit, accessibly named `Choose photos` button. Its direct click handler opens the hidden file input. UI Automator taps that button through the Android accessibility tree before asserting that DocumentsUI is foregrounded.
 - **Regression:** `webViewPhotoInputOpensNativeAndroidDocumentPicker` uses the shared semantic button selector and a real UiDevice tap. The photo API E2E separately verifies upload, retrieval, persistence across Activity recreation, individual deletion, and cascade cleanup.
-- **Evidence:** Initial run 51039529069 passed 4/5 instrumentation tests; the photo API/persistence test passed. The picker test failed because no DocumentsUI activity was launched after a JavaScript-only click. The corrected real-tap test requires a new emulator run before closure.
+- **Evidence:** Initial run 51039529069 passed 4/5 instrumentation tests; the photo API/persistence test passed. The picker test failed because no DocumentsUI activity was launched after a JavaScript-only click. Corrected runs 51040414712, 51040447848 and 51040469617 passed.
 - **General lesson:** Tests of system-owned UI (document pickers, permission prompts, share sheets, camera flows) must preserve real user activation and interact through Android UI automation. DOM events alone cannot prove native integration.
 - **Closure status:** Closed. Corrected Android runs 51040414712, 51040447848 and 51040469617 passed.
 
@@ -110,14 +110,6 @@ Audit scope: 49 workflow runs in the repository (18 contract/generator runs and 
 - **Observed:** Multiple PR #5 and PR #7 runs compiled and uploaded the APK but failed at `connectedDebugAndroidTest`; Gradle's final message only said that tests failed.
 - **Reusable rule:** Inspect XML/HTML test reports and identify the failing test/assertion before changing code. Ignore unrelated emulator boot/kernel warnings unless they correlate with a failed assertion or step.
 - **Evidence:** Runs 51021859654–51033956684 and report artifacts named `lumos-android-instrumentation-reports`.
-
-## CL-014 — Close the native photo-picker lesson only after corrected CI evidence
-
-- **Responsible layer:** Android UI activation / WebView-native integration.
-- **Observed:** Initial PR #7 run 51039529069 failed because a JavaScript-only input click did not launch DocumentsUI.
-- **Correction:** Add an accessible `Choose photos` control and tap it with UIAutomator, preserving real user activation.
-- **Regression/evidence:** Corrected Android runs 51040414712, 51040447848 and 51040469617 all passed.
-- **Closure status:** Closed; the earlier CL-002 entry is superseded by this evidence and is now closed.
 
 ## Audit conclusion
 

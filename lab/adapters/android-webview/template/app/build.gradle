@@ -4,6 +4,7 @@ plugins {
 }
 
 android {
+    buildFeatures { buildConfig true }
     namespace 'org.lumos.generated'
     compileSdk 36
 

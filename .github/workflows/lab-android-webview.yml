@@ -26,6 +26,8 @@ jobs:
     steps:
       - name: Checkout Lumos App Lab
         uses: actions/checkout@v4
+      - name: Test Android loopback API authentication
+        run: python3 -m unittest discover -s lab/adapters/android-webview/tests -v
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:

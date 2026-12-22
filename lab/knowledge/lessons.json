@@ -1,0 +1,217 @@
+{
+  "schema_version": 1,
+  "purpose": "Reusable, evidence-backed engineering lessons. This file is consumed by lab/knowledge/load_lessons.py and surfaced in GitHub Actions summaries.",
+  "lessons": [
+    {
+      "id": "CL-001",
+      "title": "Use semantic, exact Android UI Automator selectors",
+      "areas": [
+        "android",
+        "ui",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "Locate actionable controls by accessibility class/role and exact accessible name; require exactly one match. Never rely on text-only or positional guesses.",
+      "evidence": [
+        "PR #5: runs 51033956684 and 51036367748",
+        "PR #5 closure: run 51037762601"
+      ],
+      "regression": "saveAndDeleteButtonsRespondToRealDeviceTaps via AndroidAccessibilityTestSupport"
+    },
+    {
+      "id": "CL-002",
+      "title": "Native system UI requires real user activation",
+      "areas": [
+        "android",
+        "ui",
+        "test-harness"
+      ],
+      "status": "closed",
+      "rule": "For document pickers, permission prompts, share sheets and similar OS-owned UI, trigger through an actual UIAutomator/UiDevice tap on an accessible control. DOM click/evaluateJavascript is not proof of a user gesture.",
+      "evidence": [
+        "PR #7 initial failure: run 51039529069",
+        "Corrected Android runs: 51040414712, 51040447848, 51040469617"
+      ],
+      "regression": "webViewPhotoInputOpensNativeAndroidDocumentPicker"
+    },
+    {
+      "id": "CL-003",
+      "title": "Make Gradle bootstrap complete and explicit",
+      "areas": [
+        "android",
+        "build",
+        "dependencies"
+      ],
+      "status": "active",
+      "rule": "Before invoking Gradle, ensure the project root contains settings.gradle, root build.gradle and gradle.properties; pluginManagement must declare the repositories required by Android and Chaquopy plugins (Google, Maven Central and Gradle Plugin Portal as applicable). Do not diagnose unresolved plugins as application-code defects until repository configuration is checked.",
+      "evidence": [
+        "Initial Android runs 50927852088, 50928162439, 50928167622 failed during Gradle project/plugin resolution",
+        "Later Android builds passed, including 50932258119 and 50941459979"
+      ],
+      "regression": "Android workflow must assembleDebug and assembleDebugAndroidTest from the copied template"
+    },
+    {
+      "id": "CL-004",
+      "title": "Pass Gradle project directory explicitly across script boundaries",
+      "areas": [
+        "android",
+        "build",
+        "workflow"
+      ],
+      "status": "active",
+      "rule": "When Gradle is invoked from a nested action script or a different shell process, pass --project-dir with an absolute path. Do not assume a cd in a previous shell step changes the working directory.",
+      "evidence": [
+        "Run 50940871380: Gradle reported the workspace did not contain a Gradle build",
+        "Corrected run 50941459979 passed"
+      ],
+      "regression": "connectedDebugAndroidTest invoked with --project-dir \"$RUNNER_TEMP/android-app\""
+    },
+    {
+      "id": "CL-005",
+      "title": "Keep non-trivial smoke tests in standalone source files",
+      "areas": [
+        "android",
+        "workflow",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "Do not split a Python heredoc across YAML/action shell boundaries. Put reusable smoke tests in checked-in .py files and invoke them with python3.",
+      "evidence": [
+        "Run 50928173991: /usr/bin/sh: import: not found",
+        "PR #1 and run 50932258119 passed after extraction"
+      ],
+      "regression": "lab/adapters/android-webview/smoke_test.py is executed by the emulator workflow"
+    },
+    {
+      "id": "CL-006",
+      "title": "Initialize server paths before serving any route",
+      "areas": [
+        "python",
+        "server",
+        "security",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "Resolve and initialize the static web root before request routing; every route branch must have access to the same initialized root. Keep a regression test proving static frontend access remains available without API credentials.",
+      "evidence": [
+        "Run 50939955451: UnboundLocalError for web_root in server.py during test_static_frontend_remains_available_without_token"
+      ],
+      "regression": "test_static_frontend_remains_available_without_token"
+    },
+    {
+      "id": "CL-007",
+      "title": "Make Android server shutdown session-owned and idempotent",
+      "areas": [
+        "android",
+        "lifecycle",
+        "server"
+      ],
+      "status": "active",
+      "rule": "A stale Activity must not stop a server owned by a newer session. Bind shutdown to the expected session token, revoke credentials before shutdown, wait for server termination, and make repeated shutdown safe.",
+      "evidence": [
+        "PR #4 lifecycle implementation and Android run 50942692212"
+      ],
+      "regression": "test_activity_session_rotation_and_idempotent_server_shutdown plus Activity recreation instrumentation"
+    },
+    {
+      "id": "CL-008",
+      "title": "Keep loopback API authentication scoped to an Activity session",
+      "areas": [
+        "android",
+        "security",
+        "server"
+      ],
+      "status": "active",
+      "rule": "Use a cryptographically random per-session token; keep it out of URLs, persistent release storage and logs; require Bearer auth for every /api route and compare secrets in constant time. Test absent, invalid, rotated and valid tokens.",
+      "evidence": [
+        "PR #2 Android runs 50940102005 and 50940195005",
+        "PR #4 lifecycle run 50942692212"
+      ],
+      "regression": "test_server_auth suite and authenticated WebView E2E"
+    },
+    {
+      "id": "CL-009",
+      "title": "Name the test layer precisely",
+      "areas": [
+        "android",
+        "ui",
+        "test-harness",
+        "documentation"
+      ],
+      "status": "active",
+      "rule": "Distinguish backend HTTP/SQLite smoke tests, JavaScript/WebView E2E, Activity instrumentation, and real Android UIAutomator taps. DOM .click() proves DOM behavior only; it does not prove physical input dispatch, native UI or accessibility.",
+      "evidence": [
+        "PR #3 run 50941459979 validates WebView/JS/API/SQLite",
+        "PR #5 runs 51037762601 and 51037725437 validate UIAutomator taps"
+      ],
+      "regression": "Test reports and PR descriptions state exactly which layer each test exercises"
+    },
+    {
+      "id": "CL-010",
+      "title": "Classify dependency throttling as infrastructure before changing code",
+      "areas": [
+        "android",
+        "build",
+        "dependencies",
+        "workflow"
+      ],
+      "status": "active",
+      "rule": "When Maven/Gradle dependency resolution returns HTTP 429, capture the failing dependency and response, classify it as external throttling unless contrary evidence appears, and retry only the failed job after a bounded wait. Do not rewrite application code or rerun successful jobs for a transient registry response.",
+      "evidence": [
+        "PR #4 run 50942692212 attempt 1 encountered Maven Central HTTP 429; attempt 2 passed"
+      ],
+      "regression": "Workflow retains dependency-resolution logs and supports rerunning only the failed job"
+    },
+    {
+      "id": "CL-011",
+      "title": "Preserve build artifacts even when later validation fails",
+      "areas": [
+        "android",
+        "build",
+        "artifacts",
+        "workflow"
+      ],
+      "status": "active",
+      "rule": "Upload APKs, checksums and instrumentation reports with if: always() after their production point. A failing emulator test does not imply the APK was not built; report build and test outcomes separately.",
+      "evidence": [
+        "Runs 50928173991 and 51039529069 uploaded APKs although the final Android job failed",
+        "Runs 51040386402 and 51040364631 also preserved APK and instrumentation reports"
+      ],
+      "regression": "Failed Android runs expose APK/checksum and test-report artifacts when those steps were reached"
+    },
+    {
+      "id": "CL-012",
+      "title": "Treat successful runs as capability evidence",
+      "areas": [
+        "all",
+        "documentation",
+        "release"
+      ],
+      "status": "active",
+      "rule": "Record what a green run actually proved, including commit, workflow, test layer, artifact hash and limitations. Do not infer production readiness or physical-device validation from an emulator pass.",
+      "evidence": [
+        "Contract runs 50927851962 and 50941459889",
+        "Android/WebView run 50941459979",
+        "Lifecycle run 50942692212",
+        "PR #5 run 51037762601"
+      ],
+      "regression": "Every closure entry links a run and states the scope and limits of the evidence"
+    },
+    {
+      "id": "CL-013",
+      "title": "Keep failure diagnosis tied to the failing step and report",
+      "areas": [
+        "android",
+        "workflow",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "When instrumentation fails, inspect the test XML/HTML report and identify the failing test and assertion before editing code. Do not infer a root cause from Gradle's generic 'There were failing tests' message or noisy emulator kernel warnings.",
+      "evidence": [
+        "Android runs 51021859654 through 51033956684 repeatedly failed at connectedDebugAndroidTest while compilation and APK upload passed",
+        "Instrumentation report artifacts are uploaded as lumos-android-instrumentation-reports"
+      ],
+      "regression": "Upload and inspect connected Android test reports for every failed instrumentation run"
+    }
+  ]
+}

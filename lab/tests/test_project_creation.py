@@ -27,6 +27,7 @@ class ProjectCreationToolTests(unittest.TestCase):
         self.contract["project"]["name"] = "Inventory Manager"
         self.contract["project"]["domain"] = "inventory"
         self.contract["brief"]["user_goal"] = "Create an inventory management application."
+        self.contract["target"]["stack"] = "auto"
 
     def tearDown(self):
         self.temp.cleanup()

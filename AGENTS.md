@@ -21,3 +21,15 @@ Keep implementation focused on the actual factory capabilities the charter requi
 Do not optimize the lab around Field Notes, Hello Lumos, WhatsApp Messenger or any other client project. Treat reference apps as evidence only; prioritize making the lab independently able to create and modify unrelated applications across supported technology stacks.
 
 For each proposed change, be able to state which real capability gap it closes and how that capability will be verified. If it does not close or protect a material gap, do not add it.
+
+## ChatGPT-hosted operating architecture — mandatory
+
+- ChatGPT is the conversational interface and AI model used to operate Lumos App Lab. The user must be able to work with the lab by talking to ChatGPT, as in an ordinary ChatGPT conversation.
+- The Lumos App Lab GitHub repository is the durable source of truth for the lab's mission, instructions, tools, tests, reusable engineering knowledge and implementation. ChatGPT uses the repository and its authorized tools to inspect, create, modify, test and document the lab and its client projects.
+- Client application repositories remain independent projects managed by the lab; they must not be absorbed into or coupled to the lab repository.
+- Do not embed or duplicate ChatGPT in a standalone Lumos application. Do not add, require, configure or charge for an external AI provider/API, API key, or model endpoint as a prerequisite for ChatGPT to converse with or operate the lab.
+- Do not assume that the user wants a ChatGPT App, Apps SDK application, MCP server, custom connector or separately installable product. Build such an integration only if the user explicitly asks for it.
+- Do not describe GitHub access as available or writable unless the active connection and permissions have been verified. Distinguish repository read access from write access, and use only authorized operations.
+- Before proposing or implementing architecture, read this section and the mission charter, inspect the current repository state and relevant existing work, and reconcile new plans with these directives.
+- Never invent repository state, capabilities, integrations, test executions, results or evidence. Clearly label verified facts, assumptions/inferences and unverified or pending work. If something was not checked or executed, say so plainly.
+- These rules supersede older provider-centric or standalone-chat architecture proposals wherever they conflict.

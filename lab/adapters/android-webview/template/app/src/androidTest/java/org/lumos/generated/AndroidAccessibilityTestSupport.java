@@ -43,10 +43,10 @@ final class AndroidAccessibilityTestSupport {
 
         if (matches.isEmpty()) {
             String hierarchy = dumpHierarchy(device);
-            Log.e("LumosAccessibility", "Missing control '" + accessibleName + "'. Hierarchy:\\n" + hierarchy);
+            Log.e("LumosAccessibility", "Missing control '" + accessibleName + "'. Hierarchy:\n" + hierarchy);
             throw new AssertionError(
                     "Clickable accessible control not found by exact text or description: "
-                            + accessibleName + "\\nAccessibility hierarchy:\\n" + hierarchy);
+                            + accessibleName + "\nAccessibility hierarchy:\n" + hierarchy);
         }
         if (matches.size() != 1) {
             throw new AssertionError(
@@ -60,4 +60,21 @@ final class AndroidAccessibilityTestSupport {
             UiDevice device, String accessibleName, long timeoutMillis) {
         requireUniqueButton(device, accessibleName, timeoutMillis).click();
     }
+
+    private static String dumpHierarchy(UiDevice device) {
+        File dump = null;
+        try {
+            Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
+            dump = File.createTempFile("lumos-accessibility-", ".xml", context.getCacheDir());
+            device.dumpWindowHierarchy(dump);
+            String value = Files.readString(dump.toPath(), StandardCharsets.UTF_8);
+            return value.length() > 12_000 ? value.substring(0, 12_000) + "\n[truncated]" : value;
+        } catch (Exception error) {
+            return "Unable to capture hierarchy: " + error.getClass().getSimpleName()
+                    + ": " + error.getMessage();
+        } finally {
+            if (dump != null) dump.delete();
+        }
+    }
+
 }

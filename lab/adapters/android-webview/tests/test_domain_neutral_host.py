@@ -84,6 +84,7 @@ class DomainNeutralHostTests(unittest.TestCase):
             )
             self.assertEqual(status, 401)
             self.assertEqual(headers.get("Cache-Control"), "no-store")
+            self.assertEqual(headers.get("WWW-Authenticate"), "Bearer")
 
     def test_domain_dispatcher_receives_method_path_query_and_json(self):
         status, _, body = self.request("/api/health?probe=ci", token=TOKEN)

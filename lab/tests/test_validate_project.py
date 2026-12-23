@@ -78,6 +78,23 @@ class ProjectContractTests(unittest.TestCase):
         self.assertFalse(plan["source_generation_ready"])
         self.assertNotIn("generate_python_web_source", plan["planned_stages"])
 
+    def test_general_mobile_resolves_to_domain_neutral_webview_starter(self):
+        project_path = ROOT / "examples" / "hello-lumos.project.json"
+        project = validate_project.validate(project_path, SCHEMA)
+        plan = validate_project.build_plan(project)
+        self.assertEqual(plan["resolved_adapter"], "python-webview-starter")
+        self.assertEqual(plan["adapter_status"], "implemented")
+        self.assertTrue(plan["source_generation_ready"])
+        self.assertIn("generate_domain_neutral_webview_scaffold", plan["planned_stages"])
+        self.assertNotIn("generate_python_web_source", plan["planned_stages"])
+
+    def test_adapter_registry_declares_generic_webview_starter_as_implemented(self):
+        registry = validate_project.load_adapter_registry()
+        adapter = next(item for item in registry["adapters"] if item["id"] == "python-webview-starter")
+        self.assertEqual(adapter["status"], "implemented")
+        self.assertEqual(adapter["domains"], ["general-mobile"])
+        self.assertEqual(adapter["generator"], "lab/engine/generate_webview_starter.py")
+
     def test_adapter_registry_declares_kotlin_as_planned(self):
         registry = validate_project.load_adapter_registry()
         kotlin = next(item for item in registry["adapters"] if item["id"] == "kotlin-compose")

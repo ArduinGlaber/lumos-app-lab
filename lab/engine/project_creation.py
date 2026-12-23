@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,6 +22,30 @@ if str(ENGINE_ROOT) not in sys.path:
 from project_store import ProjectStore, ProjectStoreError  # noqa: E402
 from validate_project import build_plan, load_json, validate_data  # noqa: E402
 from generate_webview_starter import generate as generate_webview_starter  # noqa: E402
+
+
+SECRET_PATTERNS = (
+    re.compile(r"(?i)\\b(?:api[_-]?key|password|secret|access[_-]?token|refresh[_-]?token)\\s*[:=]\\s*['\\"]?[A-Za-z0-9/+=_.-]{16,}"),
+    re.compile(r"\\bsk-[A-Za-z0-9_-]{20,}\\b"),
+    re.compile(r"\\bgh[pousr]_[A-Za-z0-9_]{20,}\\b"),
+    re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"),
+    re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
+    re.compile(r"(?i)\\bBearer\\s+[A-Za-z0-9._~+/-]{20,}"),
+)
+
+
+def _reject_embedded_secrets(value: Any, location: str = "$") -> None:
+    if isinstance(value, dict):
+        for key, child in value.items():
+            _reject_embedded_secrets(child, f"{location}.{key}")
+    elif isinstance(value, list):
+        for index, child in enumerate(value):
+            _reject_embedded_secrets(child, f"{location}[{index}]")
+    elif isinstance(value, str) and any(pattern.search(value) for pattern in SECRET_PATTERNS):
+        raise ValueError(
+            f"Possible credential detected in project contract at {location}; "
+            "use a server-side environment variable or secret reference instead."
+        )
 
 
 def create_project_tool_definition() -> list[dict[str, Any]]:
@@ -121,6 +146,7 @@ def create_project_from_spec(
     application code is never run by this operation; only syntax checks are performed.
     """
     contract = validate_data(project_spec, SCHEMA_PATH)
+    _reject_embedded_secrets(contract)
     if contract["brief"].get("mode") != "create":
         raise ValueError("The create-project tool accepts only contracts with brief.mode='create'.")
 

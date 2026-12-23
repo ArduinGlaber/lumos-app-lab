@@ -42,6 +42,18 @@ class RegisterProjectTests(unittest.TestCase):
             "project_created", "contract_registered"
         ])
 
+    def test_registers_hello_lumos_with_generic_python_webview_starter(self):
+        hello_spec = ROOT / "examples" / "hello-lumos.project.json"
+        state = register_module.register_project(hello_spec, self.database)
+        self.assertEqual(state["project"]["project_id"], "hello-lumos")
+        self.assertEqual(state["project"]["adapter_id"], "python-webview-starter")
+        self.assertEqual(state["project"]["status"], "planning")
+        self.assertEqual(state["project"]["next_action"], "generate_domain_neutral_webview_scaffold")
+        self.assertEqual(
+            [event["event_type"] for event in state["events"]],
+            ["project_created", "contract_registered"],
+        )
+
     def test_registers_whatsapp_bulk_kotlin_compose_contract_as_blocked_without_python_fallback(self):
         wbs_spec = ROOT / "examples" / "whatsapp-bulk.project.json"
         state = register_module.register_project(wbs_spec, self.database)

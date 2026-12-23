@@ -23,10 +23,12 @@ from project_store import ProjectStore, ProjectStoreError  # noqa: E402
 from validate_project import build_plan, load_json, validate_data  # noqa: E402
 from generate_webview_starter import generate as generate_webview_starter  # noqa: E402
 from generate_python_web_starter import generate as generate_python_web_starter  # noqa: E402
+from generate_kotlin_compose_starter import generate as generate_kotlin_compose_starter  # noqa: E402
 
 GENERIC_GENERATORS = {
     "python-webview-starter": generate_webview_starter,
     "python-web-starter": generate_python_web_starter,
+    "kotlin-compose": generate_kotlin_compose_starter,
 }
 
 
@@ -68,7 +70,7 @@ def create_project_tool_definition() -> list[dict[str, Any]]:
             "description": (
                 "Create a new application project only after the user explicitly asks to create it. "
                 "Supply a complete Lumos project contract. The current generic source generator supports "
-                "Android Python/WebView and web Python/HTML/CSS/JS/SQLite projects across application domains; unsupported targets "
+                "Android Python/WebView, native Kotlin/Compose Android, and web Python/HTML/CSS/JS/SQLite projects across application domains; unsupported targets "
                 "are recorded as blocked and no source is generated."
             ),
             "parameters": {
@@ -202,16 +204,28 @@ def create_project_from_spec(
             )
             report = generator(contract_path, output_dir)
 
-        checks = ["project_contract_validation", "python_source_compilation"]
+        checks = ["project_contract_validation"]
         skipped: list[str] = []
+        python_sources = sorted(output_dir.rglob("*.py"))
+        if python_sources:
+            for source_file in python_sources:
+                compile(source_file.read_text(encoding="utf-8"), str(source_file), "exec")
+            checks.append("python_source_compilation")
+        else:
+            skipped.append("python_source_compilation: not applicable to this adapter")
+        javascript_file = output_dir / "web" / "app.js"
         node = shutil.which("node")
         node_version = None
-        if node:
-            _run([node, "--check", str(output_dir / "web" / "app.js")], output_dir)
+        if javascript_file.is_file() and node:
+            _run([node, "--check", str(javascript_file)], output_dir)
             node_version = _run([node, "--version"], output_dir)
             checks.append("javascript_syntax")
-        else:
+        elif javascript_file.is_file():
             skipped.append("javascript_syntax: Node.js is not installed on the Lab host")
+        else:
+            skipped.append("javascript_syntax: not applicable to this adapter")
+        if adapter_id == "kotlin-compose":
+            skipped.append("android_gradle_build: run by the Kotlin adapter CI, not by chat creation")
 
         if not shutil.which("git"):
             raise RuntimeError("Git is required to version the generated project locally.")

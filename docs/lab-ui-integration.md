@@ -42,14 +42,18 @@ The API key remains server-side. Remote provider URLs must use HTTPS; HTTP is ac
 
 ## Not implemented yet
 
-The chat now reaches a real configured AI provider, but this first increment is conversational only: it has no tool execution and cannot yet create source files, modify repositories, build or test projects. Do not describe a chat response as completed project work. Conversation history is held in the current browser page and is not yet durable. Live GitHub/repository synchronization, job queue and user authentication are also not connected. The SQLite registry and activity/evidence API remain local-only and are not a multi-user or remote service.
+The assistant now has one narrowly scoped tool: create a project from a validated contract using the domain-neutral Python/WebView starter. On an explicit create request it validates the contract, generates the scaffold outside the Lab source repository, performs Python compilation and JavaScript syntax checks when Node.js is available, initializes a local Git repository and records the commit, events and evidence in SQLite. Unsupported stacks are registered as blocked; they are never routed into an unrelated generator.
+
+This is a real creation vertical slice, not a universal generator. The starter currently targets Android + Python/WebView across application domains, and produces a scaffold rather than domain-specific business workflows. It does not build an APK, publish a remote repository, or implement the app's full acceptance criteria. Modification tools, GitHub/repository synchronization, general build/test orchestration, job queue and user authentication remain unimplemented. Conversation history is held in the current browser page and is not yet durable. The SQLite registry and activity/evidence API remain local-only and are not a multi-user or remote service.
+
+Generated projects are stored outside the Lab source repository. Configure `LUMOS_PROJECTS_DIR` to select the local workspace root; otherwise the server uses `~/.local/share/lumos-app-lab/projects`. The assistant tool never executes generated application code.
 
 ## Next integration increments
 
-1. Add safe assistant tools that turn a user-approved brief into a validated project contract, register it, and invoke only the selected trusted adapter.
-2. Add repository discovery and isolated modification workflows with explicit approval gates and evidence capture.
-3. Extend adapter coverage and build/test orchestration beyond the current Python/WebView scaffold.
-4. Add browser-level interaction tests for chat, project resume and activity filtering.
+1. Add safe inspection and reviewed modification tools for existing repositories, reusing isolated worktrees and preserving approval gates.
+2. Add build/test orchestration that invokes the checks declared by each trusted adapter and records artifacts and evidence.
+3. Implement additional genuinely independent adapters, starting with a native Kotlin/Compose path rather than forcing it through Python/WebView.
+4. Make conversation and project context resumable across sessions.
 
 ## Validation boundaries
 

@@ -51,9 +51,12 @@ def create_handler(
             self.send_response(response.status)
             self.send_header("Content-Type", response.content_type)
             self.send_header("Content-Length", str(len(response.body)))
-            self.send_header("Cache-Control", "no-store")
-            self.send_header("X-Content-Type-Options", "nosniff")
-            for name, value in (response.headers or {}).items():
+            response_headers = response.headers or {}
+            if not any(name.lower() == "cache-control" for name in response_headers):
+                self.send_header("Cache-Control", "no-store")
+            if not any(name.lower() == "x-content-type-options" for name in response_headers):
+                self.send_header("X-Content-Type-Options", "nosniff")
+            for name, value in response_headers.items():
                 self.send_header(name, value)
             self.end_headers()
             self.wfile.write(response.body)

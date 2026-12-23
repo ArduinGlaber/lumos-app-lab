@@ -16,7 +16,15 @@ LAB_ROOT = WEB_ROOT.parent
 ENGINE_ROOT = LAB_ROOT / "engine"
 if str(ENGINE_ROOT) not in sys.path:
     sys.path.insert(0, str(ENGINE_ROOT))
+if str(WEB_ROOT) not in sys.path:
+    sys.path.insert(0, str(WEB_ROOT))
 
+from ai_provider import (  # noqa: E402
+    AIProviderError,
+    AIProviderNotConfigured,
+    complete as complete_ai_chat,
+    public_provider_status,
+)
 from project_store import ProjectConflictError, ProjectStore, ProjectStoreError  # noqa: E402
 from register_project import register_project_data  # noqa: E402
 
@@ -127,6 +135,11 @@ class LabUIHandler(SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/healthz":
             return self._json_response({"status": "ok", "service": "lumos-lab-ui"})
+        if path == "/api/ai/status":
+            try:
+                return self._json_response(public_provider_status())
+            except AIProviderError as error:
+                return self._json_response({"configured": False, "error": str(error)}, 503)
         if path == "/api/projects":
             return self._json_response(self._store().list_projects())
         if path == "/api/activity":
@@ -147,6 +160,22 @@ class LabUIHandler(SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         try:
             payload = self._read_json()
+            if path == "/api/chat":
+                mission_path = Path(__file__).resolve().parents[2] / "docs" / "mission-charter.md"
+                mission = mission_path.read_text(encoding="utf-8") if mission_path.is_file() else (
+                    "Lumos App Lab is a general-purpose application factory. "
+                    "Do not invent capabilities or claim actions that were not executed."
+                )
+                system_prompt = (
+                    "You are the conversational development assistant for Lumos App Lab. "
+                    "Follow this governing mission charter:\n\n" + mission + "\n\n"
+                    "Be concise and practical. Distinguish plans from completed work. "
+                    "This chat endpoint currently has no project-execution tools: do not claim to create, "
+                    "edit, build, test, commit or publish anything. "
+                    "Help clarify requirements and explain the next executable step honestly."
+                )
+                answer = complete_ai_chat(payload.get("messages"), system_prompt)
+                return self._json_response({"reply": answer})
             if path == "/api/projects/register":
                 state = register_project_data(payload, self._store().database_path)
                 return self._json_response(state, 201)
@@ -167,6 +196,10 @@ class LabUIHandler(SimpleHTTPRequestHandler):
                 evidence_id = self._store().record_evidence(match.group(1), payload)
                 return self._json_response({"evidence_id": evidence_id}, 201)
             return self._json_response({"error": "API route not found."}, 404)
+        except AIProviderNotConfigured as error:
+            return self._json_response({"error": str(error)}, 503)
+        except AIProviderError as error:
+            return self._json_response({"error": str(error)}, 502)
         except (ProjectStoreError, ValueError) as error:
             return self._api_error(error)
 

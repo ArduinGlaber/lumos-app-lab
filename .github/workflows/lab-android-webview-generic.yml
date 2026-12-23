@@ -22,7 +22,7 @@ jobs:
       - name: Checkout Lumos App Lab
         uses: actions/checkout@v4
       - name: Test domain-neutral host contract
-        run: python3 -m unittest lab.adapters.android_webview.tests.test_domain_neutral_host -v
+        run: python3 -m unittest discover -s lab/adapters/android-webview/tests -p 'test_domain_neutral_host.py' -v
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:

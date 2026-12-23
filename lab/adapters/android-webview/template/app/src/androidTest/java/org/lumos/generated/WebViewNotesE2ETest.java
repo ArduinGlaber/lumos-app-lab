@@ -71,6 +71,39 @@ public final class WebViewNotesE2ETest {
         fail("Timed out waiting for WebView condition: " + condition + " (last=" + last + ")");
     }
 
+    private void prepareNativeButton(String selector) throws Exception {
+        String quoted = JSONObject.quote(selector);
+        assertEquals("true", evaluate("(function(){"
+                + "const element=document.querySelector(" + quoted + ");"
+                + "if(!element)return false;"
+                + "element.scrollIntoView({block:'center',inline:'nearest'});"
+                + "element.focus();"
+                + "return true;})()"));
+        waitFor("(function(){const element=document.querySelector(" + quoted + ");"
+                + "if(!element)return false;"
+                + "const rect=element.getBoundingClientRect();"
+                + "return rect.width>0 && rect.height>0 && rect.bottom>0"
+                + " && rect.top<window.innerHeight && document.activeElement===element;})()");
+    }
+
+    private void tapNativeButton(UiDevice device, String selector, String accessibleName)
+            throws Exception {
+        String domState = evaluate("(function(){const element=document.querySelector("
+                + JSONObject.quote(selector) + ");if(!element)return 'missing';"
+                + "const rect=element.getBoundingClientRect();const style=getComputedStyle(element);"
+                + "return JSON.stringify({text:element.textContent,aria:element.getAttribute('aria-label'),"
+                + "hidden:element.hidden,display:style.display,visibility:style.visibility,"
+                + "opacity:style.opacity,focused:document.activeElement===element,"
+                + "rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height},"
+                + "scrollY:window.scrollY,viewport:window.innerHeight});})()");
+        try {
+            try { device.waitForIdle(1_000); } catch (Exception ignored) { }
+            AndroidAccessibilityTestSupport.tapUniqueButton(device, accessibleName, 10_000);
+        } catch (AssertionError error) {
+            throw new AssertionError("DOM state for " + selector + ": " + domState, error);
+        }
+    }
+
     private void submitNote(String title, String body) throws Exception {
         String script = "(function(){"
                 + "document.querySelector('#title').value=" + org.json.JSONObject.quote(title) + ";"
@@ -176,12 +209,10 @@ public final class WebViewNotesE2ETest {
         assertNotNull("The Android test image must provide a camera activity", camera);
         UiDevice device = UiDevice.getInstance(
                 InstrumentationRegistry.getInstrumentation());
-        // WebView accessibility may expose only controls intersecting its current viewport.
-        // Scroll the actual camera action into view, then retain the native UiAutomator tap.
-        evaluate("document.querySelector('#take-photo').scrollIntoView({block:'center',inline:'nearest'}); true");
-        waitFor("(function(){const r=document.querySelector('#take-photo').getBoundingClientRect();"
-                + "return r.width>0 && r.height>0 && r.bottom>0 && r.top<window.innerHeight;})()");
-        AndroidAccessibilityTestSupport.tapUniqueButton(device, "Take photo", 10_000);
+        // Scroll and focus the actual button so WebView can refresh its native accessibility node.
+        // The activation itself remains a real UiAutomator tap.
+        prepareNativeButton("#take-photo");
+        tapNativeButton(device, "#take-photo", "Take photo");
         assertTrue("Take photo must open the system camera activity",
                 device.wait(Until.hasObject(By.pkg(camera.activityInfo.packageName)), 10_000));
 
@@ -234,12 +265,10 @@ public final class WebViewNotesE2ETest {
         waitFor("window.__lumosAuthReady === true");
         UiDevice device = UiDevice.getInstance(
                 InstrumentationRegistry.getInstrumentation());
-        // Bring the visible file-picker action into the WebView viewport before a native tap.
-        evaluate("document.querySelector('#choose-photos').scrollIntoView({block:'center',inline:'nearest'}); true");
-        waitFor("(function(){const r=document.querySelector('#choose-photos').getBoundingClientRect();"
-                + "return r.width>0 && r.height>0 && r.bottom>0 && r.top<window.innerHeight;})()");
+        // Scroll and focus the actual button so WebView can refresh its native accessibility node.
         // A real tap preserves Android's user-activation requirement for file chooser UI.
-        AndroidAccessibilityTestSupport.tapUniqueButton(device, "Choose photos", 10_000);
+        prepareNativeButton("#choose-photos");
+        tapNativeButton(device, "#choose-photos", "Choose photos");
         assertTrue("The accessible photo button must launch Android's document picker",
                 device.wait(Until.hasObject(By.pkg("com.google.android.documentsui")), 10_000));
         device.pressBack();

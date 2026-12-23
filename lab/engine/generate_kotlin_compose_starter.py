@@ -41,9 +41,13 @@ def _package_name(project_id: str) -> str:
     return "org.lumos.generated." + suffix
 
 
+def _kotlin_string(value: str) -> str:
+    return json.dumps(value, ensure_ascii=False).replace("$", r"\\$")
+
+
 def _kotlin_source(project: dict[str, Any], package_name: str) -> str:
-    title = json.dumps(project["project"]["name"], ensure_ascii=False)
-    goal = json.dumps(project["brief"]["user_goal"], ensure_ascii=False)
+    title = _kotlin_string(project["project"]["name"])
+    goal = _kotlin_string(project["brief"]["user_goal"])
     return f'''package {package_name}
 
 import android.os.Bundle

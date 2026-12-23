@@ -140,3 +140,16 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Correction:** Search for the exact accessible name as either clickable text or clickable content description, without assuming a native class. Continue to reject zero or multiple matches and perform a real `UiDevice` tap.
 - **Regression:** `webViewPhotoInputOpensNativeAndroidDocumentPicker` must find exactly one actionable `Choose photos` control, tap it, and verify that DocumentsUI opens. Keep the photo API/persistence test independent.
 - **Closure status:** Pending emulator rerun. Do not close this lesson until the native picker test passes.
+
+## CL-019 — Keep the Lab product UI separate from generated application interfaces
+
+- **Date:** 2026-12-23
+- **Affected area:** Product UI architecture and regression strategy.
+- **Discovery:** The repository contained the generated-notes frontend and the Android WebView app shell, but no interface for Lumos App Lab itself. Reusing either existing frontend would couple two products with different users, data and lifecycles.
+- **Root cause:** The initial repository architecture described the generation engine and platform adapters but did not yet define a first-party workspace UI boundary.
+- **Responsible layer:** Product architecture / UI separation.
+- **Correction:** Add the Lab workspace independently under `lab/ui/`, with its own static server and explicit integration boundary. Leave generator templates and the Android app shell unchanged.
+- **Regression:** `LabUITests.test_ui_assets_keep_the_three_approved_sections` verifies the Chat, Projects and Activity contract; `LabUITests.test_local_server_serves_ui_health_and_explicit_api_boundary` verifies the local server and that unimplemented APIs do not pretend to return project data.
+- **Evidence:** Initial implementation on branch `feat/lumos-lab-mobile-ui`; CI result pending.
+- **General lesson:** A product's own workspace UI must remain separate from the UI generated for applications built by that product.
+- **Closure status:** Active until the new regression tests pass in GitHub Actions.

@@ -59,7 +59,7 @@ function renderLiveProjects(rows){
   const button=addText(card,"button","Continuar proyecto →",state==="done"?"secondary full":"primary full");button.dataset.action="continue";button.dataset.project=id;
   list.append(card);
  });
- $("#notice-copy").textContent=rows.length?"Proyectos cargados desde SQLite local. La conexión de IA y la sincronización GitHub aún no están conectadas.":"Base SQLite conectada; todavía no hay proyectos guardados.";
+ $("#notice-copy").textContent=aiConfigured?"Chat conectado. La ejecución de cambios de proyecto todavía no está integrada.":"El registro local está disponible; configura el proveedor de IA para activar el chat.";
  filterProjects();
 }
 function renderLiveActivity(items){

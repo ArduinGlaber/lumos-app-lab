@@ -98,14 +98,14 @@ async function loadWorkspaceData(){
   $("#connection-label").textContent=aiConfigured?"IA configurada":"IA pendiente de configuración";
   $("#chat-hint").textContent=aiConfigured?"Chat conectado al proveedor configurado en el servidor.":"Configura LUMOS_AI_API_KEY y LUMOS_AI_MODEL en el entorno del servidor para activar el chat.";
   if(!Array.isArray(projectRows)||!Array.isArray(activityRows))throw new Error("Workspace API returned an invalid response");
-  // An empty live registry is authoritative: clear sample fixtures instead of
-  // presenting demonstration projects or activity as if they were persisted.
+  // The SQLite registry is authoritative; never show client-project fixtures as lab data.
   renderLiveProjects(projectRows);
   renderLiveActivity(activityRows);
  }catch(_){
   $("#connection-label").textContent="API local no disponible";
   $(".connection i").style.background="#e8b95c";
   $("#notice-copy").textContent="No se pudo acceder al registro local. No se muestran proyectos de ejemplo.";
+  renderLiveProjects([]);renderLiveActivity([]);
  }
 }
 function summary(id){const item=projects[id];if(!item)return;activeProject=id;$("#dialog-title").textContent=item.title;const root=$("#dialog-content");root.replaceChildren();const add=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;root.append(node);return node;};add("p",item.description);add("p","Estado: "+item.status);add("h3","Punto actual");add("p",item.current);add("h3","Siguiente paso");add("p",item.next);add("h3","Decisiones y datos registrados");const list=add("ul","");item.decisions.forEach(text=>{const li=document.createElement("li");li.textContent=text;list.append(li);});add("h3","Alcance de esta vista");add("p",item.limits);$("#summary-dialog").showModal();}
@@ -134,9 +134,9 @@ async function continueProject(id){
     "Primero confirma qué contexto y evidencias son suficientes; después propone el siguiente paso."].join("\n\n");
   }catch(_){notify("No se pudo recuperar el proyecto desde SQLite.");}
  }
- navigate("chat");$("#message").value=message;$("#message").focus();notify(item.live?"Estado persistido recuperado como borrador; aún no se ha enviado a IA.":"Contexto de ejemplo preparado. La recuperación automática se conectará al backend.");
+ navigate("chat");$("#message").value=message;$("#message").focus();notify("Contexto del proyecto cargado. Pulsa Enviar para continuar la conversación.");
 }
-function filterProjects(){const filter=$("[data-project-filter].selected")?.dataset.projectFilter||"all",query=$("#project-search").value.trim().toLocaleLowerCase("es");let count=0;$$("[data-project-card]").forEach(card=>{const state=filter==="all"||(filter==="active"&&card.dataset.state==="active")||(filter==="review"&&card.dataset.state==="review")||(filter==="done"&&card.dataset.state==="done");const text=((card.dataset.search||"")+" "+card.textContent).toLocaleLowerCase("es").includes(query);card.hidden=!(state&&text);if(state&&text)count++;});$("#project-count").textContent=count+(count===1?" proyecto"+(liveProjects?"":" de ejemplo"):" proyectos"+(liveProjects?"":" de ejemplo"));$("#projects-empty").hidden=count!==0;}
+function filterProjects(){const filter=$("[data-project-filter].selected")?.dataset.projectFilter||"all",query=$("#project-search").value.trim().toLocaleLowerCase("es");let count=0;$("[data-project-card]").forEach(card=>{const state=filter==="all"||(filter==="active"&&card.dataset.state==="active")||(filter==="review"&&card.dataset.state==="review")||(filter==="done"&&card.dataset.state==="done");const text=((card.dataset.search||"")+" "+card.textContent).toLocaleLowerCase("es").includes(query);card.hidden=!(state&&text);if(state&&text)count++;});$("#project-count").textContent=count+(count===1?" proyecto":" proyectos");$("#projects-empty").hidden=count!==0;}
 function filterActivity(kind){let count=0;$$("[data-activity-item]").forEach(item=>{const visible=kind==="all"||item.dataset.kind===kind;item.hidden=!visible;if(visible)count++;});if(!count)notify("No hay actividades para este filtro.");}
 $$("[data-nav]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.nav)));
 $$("[data-prompt]").forEach(button=>button.addEventListener("click",()=>prompt(button.dataset.prompt)));

@@ -60,7 +60,7 @@ function renderLiveProjects(rows){
   const button=addText(card,"button","Continuar proyecto →",state==="done"?"secondary full":"primary full");button.dataset.action="continue";button.dataset.project=id;
   list.append(card);
  });
- $("#notice-copy").textContent=aiConfigured?"Chat conectado. Creación de scaffolds Python/WebView, Kotlin/Compose y web habilitada; modificación y compilación desde el chat aún pendientes.":"El registro local está disponible; configura el proveedor de IA para activar el chat.";
+ $("#notice-copy").textContent=aiConfigured?"Chat conectado. Creación de scaffolds Android Python/WebView, Android Kotlin/Compose y web Python habilitada; modificación y compilación desde el chat aún pendientes.":"El registro local está disponible; configura el proveedor de IA para activar el chat.";
  filterProjects();
 }
 function renderLiveActivity(items){

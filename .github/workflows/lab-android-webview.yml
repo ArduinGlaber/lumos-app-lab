@@ -70,6 +70,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/android-app"
           cp -a lab/adapters/android-webview/template/. "$RUNNER_TEMP/android-app/"
           mkdir -p "$RUNNER_TEMP/android-app/app/src/main/python/web"
+          cp lab/adapters/android-webview/runtime/loopback_host.py "$RUNNER_TEMP/android-app/app/src/main/python/loopback_host.py"
           cp -a "$RUNNER_TEMP/generated/web/." "$RUNNER_TEMP/android-app/app/src/main/python/web/"
           cd "$RUNNER_TEMP/android-app"
           gradle --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest

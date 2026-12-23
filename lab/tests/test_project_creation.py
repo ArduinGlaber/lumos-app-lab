@@ -39,6 +39,7 @@ class ProjectCreationToolTests(unittest.TestCase):
         self.assertEqual(function["name"], "create_project_from_spec")
         self.assertIn("project_spec", function["parameters"]["properties"])
         self.assertEqual(function["parameters"]["required"], ["project_spec"])
+        self.assertEqual(function["parameters"]["properties"]["project_spec"]["properties"]["brief"]["properties"]["mode"], {"const": "create"})
 
     def test_creates_and_versions_a_project_for_an_unrelated_domain(self):
         result = create_project_from_spec(self.contract, self.database, self.workspace)

@@ -88,7 +88,8 @@ class ProjectContractTests(unittest.TestCase):
         }
         plan = validate_project.build_plan(project)
         self.assertEqual(plan["status"], "local_patch_execution_available")
-        self.assertTrue(plan["execution_ready"])
+        self.assertFalse(plan["execution_ready"])
+        self.assertTrue(plan["patch_execution_ready"])
         self.assertEqual(plan["execution_mode"], "local_git_worktree_patch_only")
         self.assertEqual(plan["patch_executor"], "lab/engine/git_patch_executor.py")
         self.assertIn("create_isolated_local_git_worktree", plan["planned_stages"])
@@ -111,6 +112,7 @@ class ProjectContractTests(unittest.TestCase):
         plan = validate_project.build_plan(project)
         self.assertEqual(plan["adapter_status"], "planned")
         self.assertFalse(plan["execution_ready"])
+        self.assertFalse(plan["patch_execution_ready"])
         self.assertEqual(plan["execution_mode"], "blocked")
         self.assertIsNone(plan["patch_executor"])
 

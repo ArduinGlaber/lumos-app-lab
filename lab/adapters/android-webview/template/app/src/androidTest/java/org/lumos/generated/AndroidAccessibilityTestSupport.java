@@ -43,11 +43,14 @@ final class AndroidAccessibilityTestSupport {
         }
 
         if (matches.isEmpty()) {
+            String currentPackage = device.getCurrentPackageName();
             String hierarchy = dumpHierarchy(device);
-            Log.e("LumosAccessibility", "Missing control '" + accessibleName + "'. Hierarchy:\n" + hierarchy);
+            Log.e("LumosAccessibility", "Missing control '" + accessibleName
+                    + "'. Current package: " + currentPackage + "\nHierarchy:\n" + hierarchy);
             throw new AssertionError(
                     "Clickable accessible control not found by exact text or description: "
-                            + accessibleName + "\nAccessibility hierarchy:\n" + hierarchy);
+                            + accessibleName + "\nCurrent package: " + currentPackage
+                            + "\nAccessibility hierarchy:\n" + hierarchy);
         }
         if (matches.size() != 1) {
             throw new AssertionError(

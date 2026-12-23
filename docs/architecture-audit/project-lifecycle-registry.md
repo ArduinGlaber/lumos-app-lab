@@ -35,3 +35,13 @@
 
 ## CI result
 Run `51398597624` completed successfully. The generic contract workflow ran the learning catalog tests and all 20 Lab tests, including the five new ProjectStore tests. This validates the file-backed SQLite persistence service's tested operations; it does not establish UI integration or multi-process stress behavior.
+
+
+## Contract registration
+A CLI bridge now validates a project contract, resolves its adapter plan and registers the resulting project state:
+
+```bash
+python lab/engine/register_project.py path/to/project.project.json
+```
+
+Use `--database` or `LUMOS_PROJECT_DB` to select the SQLite file. The command records project identity, repository/branch where applicable, adapter, current task, next action, plan blockers and a `contract_registered` event. It does not generate source or modify repositories.

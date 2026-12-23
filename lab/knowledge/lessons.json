@@ -324,12 +324,14 @@
         "test-harness"
       ],
       "status": "active",
-      "rule": "During Activity teardown, stop WebView loading, remove the WebView from its parent ViewGroup, and only then call WebView.destroy(). Do not destroy an attached WebView; inspect runtime logs and preserve the real native UIAutomator assertions.",
+      "rule": "During Activity teardown, stop WebView loading, remove the WebView from its parent ViewGroup, and only then call WebView.destroy(). This removes the attached-view teardown warning. Treat intermittent camera/accessibility failures separately unless a fresh report establishes a causal link; preserve native UIAutomator assertions.",
       "evidence": [
-        "PR #12 Android run 51395763019: instrumentation XML showed 3 failures; per-test logs repeatedly emitted 'WebView.destroy() called while WebView is still attached to window' and renderer teardown warnings.",
-        "PR #14 Android run 51397467449: after detaching before destroy, connectedDebugAndroidTest passed 7/7; the instrumentation XML had zero failures/errors, and captured logs contained no attached-WebView warning or Pixel Launcher ANR."
+        "PR #12 Android run 51395763019: instrumentation XML showed 3 failures; per-test logs repeatedly emitted 'WebView.destroy() called while WebView is still attached to window'.",
+        "PR #13 run 51397752729 with the old teardown code: 6/7 tests passed; takePhotoLaunchesTheNativeSystemCamera failed to find its accessible control, and attached-WebView warnings remained.",
+        "PR #13 run 51397961424 with the old teardown code: 7/7 tests passed, but the captured logcats still contained 9 attached-WebView warnings. This demonstrates that the earlier instrumentation failure was intermittent and does not prove the warning caused every failure.",
+        "PR #14 run 51397467449 after detaching before destroy: 7/7 tests passed; the captured reports contained no attached-WebView warning or Pixel Launcher ANR. Chromium renderer termination messages remained."
       ],
-      "regression": "Android instrumentation suite (7 tests) must pass; inspect per-test logcat for absence of 'WebView.destroy() called while WebView is still attached to window'."
+      "regression": "Android instrumentation suite (7 tests) must pass; inspect per-test logcat for absence of 'WebView.destroy() called while WebView is still attached to window'. Track camera selector failures separately from teardown warnings."
     }
   ]
 }

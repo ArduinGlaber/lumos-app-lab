@@ -75,10 +75,11 @@ def _blocked_project(
     contract: dict[str, Any],
     plan: dict[str, Any],
     store: ProjectStore,
+    reason: str | None = None,
 ) -> dict[str, Any]:
     project = contract["project"]
     project_id = project["id"]
-    blocker = (
+    blocker = reason or (
         plan.get("blocked_on") or
         ["No generic source generator is available for the selected platform, domain and stack."]
     )[0]
@@ -135,11 +136,15 @@ def create_project_from_spec(
         raise ValueError(f"Project '{project_id}' is already registered.")
 
     plan = build_plan(contract)
-    if (
-        not plan.get("source_generation_ready")
-        or plan.get("resolved_adapter") != "python-webview-starter"
-    ):
+    if not plan.get("source_generation_ready"):
         return _blocked_project(contract, plan, store)
+    if plan.get("resolved_adapter") != "python-webview-starter":
+        return _blocked_project(
+            contract,
+            plan,
+            store,
+            "The selected adapter is product-specific; conversational creation only invokes the domain-neutral python-webview-starter.",
+        )
 
     configured_root = workspace_root or os.environ.get("LUMOS_PROJECTS_DIR")
     root = Path(configured_root).expanduser().resolve() if configured_root else (

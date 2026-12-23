@@ -54,11 +54,12 @@ class LabUITests(unittest.TestCase):
         self.assertIn("todavía no se envía", html)
 
     def test_local_server_serves_ui_health_and_empty_project_registry(self):
-        status, body, headers = self.request_json("/")
-        self.assertEqual(status, 200)
-        self.assertIn(b"Lumos App Lab", body if isinstance(body, bytes) else (UI / "index.html").read_bytes())
-        self.assertEqual(headers.get("X-Content-Type-Options"), "nosniff")
-        self.assertIn("default-src 'self'", headers.get("Content-Security-Policy", ""))
+        with urlopen(self.base + "/", timeout=3) as response:
+            body = response.read()
+            self.assertEqual(response.status, 200)
+            self.assertIn(b"Lumos App Lab", body)
+            self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
+            self.assertIn("default-src 'self'", response.headers.get("Content-Security-Policy", ""))
 
         status, health, _ = self.request_json("/healthz")
         self.assertEqual(status, 200)
@@ -122,12 +123,12 @@ class LabUITests(unittest.TestCase):
         status, resumed, _ = self.request_json("/api/projects/sample-mobile")
         self.assertEqual(status, 200)
         self.assertEqual(resumed["project"]["status"], "blocked")
-        self.assertEqual(len(resumed["events"]), 3)
+        self.assertEqual(len(resumed["events"]), 4)
         self.assertEqual(len(resumed["evidence"]), 1)
 
         status, activity, _ = self.request_json("/api/activity")
         self.assertEqual(status, 200)
-        self.assertEqual(len(activity), 4)
+        self.assertEqual(len(activity), 5)
         self.assertTrue(all(item["project_id"] == "sample-mobile" for item in activity))
 
     def test_api_rejects_credentials_and_reports_conflicts(self):

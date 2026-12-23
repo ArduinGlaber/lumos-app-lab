@@ -28,6 +28,8 @@ def create_project_tool_definition() -> list[dict[str, Any]]:
     schema = load_json(SCHEMA_PATH)
     schema.pop("$schema", None)
     schema.pop("$id", None)
+    schema.pop("allOf", None)
+    schema["properties"]["brief"]["properties"]["mode"] = {"const": "create"}
     return [{
         "type": "function",
         "function": {

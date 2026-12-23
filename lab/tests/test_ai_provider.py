@@ -215,10 +215,39 @@ class ChatEndpointTests(unittest.TestCase):
             return response.status, json.loads(response.read())
 
     def test_chat_endpoint_uses_server_provider_and_returns_assistant_reply(self):
-        with patch.object(self.server_module, "complete_ai_chat", return_value="Hola desde Lumos"):
+        with patch.object(self.server_module, "complete_ai_message", return_value={"content": "Hola desde Lumos", "tool_calls": []}):
             status, result = self.post("/api/chat", {"messages": [{"role": "user", "content": "Hola"}]})
         self.assertEqual(status, 200)
         self.assertEqual(result, {"reply": "Hola desde Lumos"})
+
+    def test_chat_endpoint_executes_only_the_registered_project_creation_tool(self):
+        contract_path = ROOT / "examples" / "hello-lumos.project.json"
+        contract = json.loads(contract_path.read_text(encoding="utf-8"))
+        contract["project"]["id"] = "chat-created"
+        contract["project"]["name"] = "Chat Created"
+        contract["project"]["domain"] = "inventory"
+        contract["brief"]["user_goal"] = "Create an inventory application."
+        arguments = json.dumps({"project_spec": contract})
+        tool_response = {
+            "content": "",
+            "tool_calls": [{
+                "id": "call-create",
+                "type": "function",
+                "function": {"name": "create_project_from_spec", "arguments": arguments},
+            }],
+        }
+        workspace = Path(self.temp.name) / "generated"
+        with patch.dict(os.environ, {"LUMOS_PROJECTS_DIR": str(workspace)}):
+            with patch.object(self.server_module, "complete_ai_message", return_value=tool_response):
+                status, result = self.post(
+                    "/api/chat", {"messages": [{"role": "user", "content": "Crea la aplicación"}]}
+                )
+        self.assertEqual(status, 200)
+        self.assertEqual(result["project"]["status"], "created")
+        self.assertEqual(result["project"]["project_id"], "chat-created")
+        self.assertTrue((workspace / "chat-created" / "generation-report.json").is_file())
+        saved = self.server_module.ProjectStore(Path(self.temp.name) / "projects.sqlite3").get_project("chat-created")
+        self.assertEqual(saved["adapter_id"], "python-webview-starter")
 
     def test_chat_endpoint_rejects_invalid_history(self):
         with self.assertRaises(HTTPError) as error:

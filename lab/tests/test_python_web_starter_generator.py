@@ -3,10 +3,16 @@ from __future__ import annotations
 import copy
 import importlib.util
 import json
+import os
 import sys
+import threading
 import tempfile
 import unittest
+from http.server import ThreadingHTTPServer
 from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = ROOT / "engine"
@@ -61,6 +67,49 @@ class PythonWebStarterGeneratorTests(unittest.TestCase):
         saved = json.loads((self.output / "project.json").read_text(encoding="utf-8"))
         self.assertEqual(saved["project"]["domain"], "inventory")
         self.assertEqual(saved["target"]["platform"], "web")
+
+    def test_generated_web_server_serves_static_content_and_persists_sqlite_records(self):
+        generator.generate(self.contract_path, self.output)
+        data_dir = Path(self.temp.name) / "runtime-data"
+        with patch.dict(os.environ, {"LUMOS_DATA_DIR": str(data_dir)}):
+            spec = importlib.util.spec_from_file_location(
+                "generated_inventory_server", self.output / "server.py"
+            )
+            module = importlib.util.module_from_spec(spec)
+            assert spec.loader is not None
+            spec.loader.exec_module(module)
+            server = ThreadingHTTPServer(("127.0.0.1", 0), module.Handler)
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base = f"http://127.0.0.1:{server.server_port}"
+            try:
+                with urlopen(base + "/api/health", timeout=3) as response:
+                    health = json.loads(response.read())
+                    self.assertEqual(response.status, 200)
+                    self.assertTrue(health["ok"])
+                with urlopen(base + "/", timeout=3) as response:
+                    self.assertIn(b"LUMOS GENERATED WEB STARTER", response.read())
+                request = Request(
+                    base + "/api/records",
+                    data=json.dumps({"label": "one record"}).encode(),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                with urlopen(request, timeout=3) as response:
+                    created = json.loads(response.read())
+                    self.assertEqual(response.status, 201)
+                with urlopen(base + "/api/records", timeout=3) as response:
+                    records = json.loads(response.read())
+                self.assertEqual(records[0]["id"], created["id"])
+                self.assertEqual(records[0]["payload"]["label"], "one record")
+                self.assertTrue((data_dir / "app.sqlite3").is_file())
+                with self.assertRaises(HTTPError) as error:
+                    urlopen(base + "/%2e%2e/server.py", timeout=3)
+                self.assertEqual(error.exception.code, 404)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=2)
 
     def test_html_escapes_user_supplied_project_text(self):
         project = copy.deepcopy(self.project)

@@ -148,7 +148,7 @@ def create_project_from_spec(
 ) -> dict[str, Any]:
     """Validate, generate, verify and locally version a new project scaffold.
 
-    Only the domain-neutral python-webview-starter generator is executed. Generated
+    Only registered domain-neutral starter generators are executed. Generated
     application code is never run by this operation; only syntax checks are performed.
     """
     contract = validate_data(project_spec, SCHEMA_PATH)

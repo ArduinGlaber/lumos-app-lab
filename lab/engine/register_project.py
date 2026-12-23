@@ -18,7 +18,7 @@ def _register_validated_contract(contract: dict[str, Any], database_path: Path) 
     source = contract.get("source", {})
 
     if mode == "modify":
-        execution_ready = bool(plan.get("execution_ready"))
+        execution_ready = bool(plan.get("patch_execution_ready"))
         status = "planning" if execution_ready else "blocked"
         if execution_ready:
             stages = plan.get("planned_stages", [])

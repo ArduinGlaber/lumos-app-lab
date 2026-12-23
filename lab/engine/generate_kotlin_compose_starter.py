@@ -42,7 +42,7 @@ def _package_name(project_id: str) -> str:
 
 
 def _kotlin_string(value: str) -> str:
-    return json.dumps(value, ensure_ascii=False).replace("$", r"\\$")
+    return json.dumps(value, ensure_ascii=False).replace("$", r"\$")
 
 
 def _kotlin_source(project: dict[str, Any], package_name: str) -> str:

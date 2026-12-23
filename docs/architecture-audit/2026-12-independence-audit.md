@@ -88,3 +88,6 @@ A new isolated vertical smoke sample is being added:
 - A second job in the existing Android workflow builds and launches this sample, checks authenticated/unauthenticated API behavior through the emulator, and runs a WebView DOM/API instrumentation test.
 
 Acceptance boundary: this proves the host can serve a second domain through the same Android shell. It does not yet prove arbitrary project generation, nor does it remove the duplicate Notes API in the current Field Notes server. Next, migrate the Field Notes API to the shared host without changing its contract, then add a third independently generated sample to demonstrate that the boundary is not tailored to Hello Lumos.
+
+
+Validation evidence: run `51406353279` passed all six generic host contract tests, assembled the independent Hello Lumos APK, launched it on the Android emulator, passed the authenticated/unauthenticated API smoke probe, and completed the `GenericWebViewSmokeTest` instrumentation task successfully. The workflow retains the instrumentation report artifact. This is the first end-to-end proof that the same Android Activity/Chaquopy/WebView shell can host a second, unrelated application domain.

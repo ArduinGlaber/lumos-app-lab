@@ -215,3 +215,13 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Corrección:** The frontend now sets window.__lumosAuthReady only after receiving lumos-auth-token; instrumentation waits for that flag before calling authenticated routes.
 - **Estado:** Fix added; awaiting the next Android instrumentation run.
 - **Prueba de regresión:** The generic WebView instrumentation test must wait for token readiness and then read /api/health; the emulator smoke script continues to assert unauthenticated HTTP 401.
+
+
+## 2026-12-23 — Explicitly refresh WebView accessibility snapshot before native taps
+
+- **Síntoma:** Run 51409491103 passed 5/7 Field Notes instrumentation tests. Both Choose photos and Take photo were visible/focused in the DOM and inside the viewport, but missing from the UIAutomator hierarchy.
+- **Evidencia:** The first missing-control failure had no renderer crash; the second followed Chromium renderer process 4591 crashing and a replacement process starting. The foreground app remained active and there was no Pixel Launcher ANR.
+- **Capa responsable:** WebView accessibility provider / Android UIAutomator synchronization; renderer restart is one contributing mode, not the only mode.
+- **Corrección de prueba:** After scrolling/focusing the DOM button, the test now requests WebView layout, invalidates the view and sends TYPE_WINDOW_CONTENT_CHANGED before searching for the real native accessibility node. It still requires a real UIAutomator tap; no DOM click fallback is introduced.
+- **Estado:** Mitigation added; awaiting a complete Android CI run.
+- **Prueba de regresión:** The seven-test Field Notes suite must expose and activate both native photo controls after the explicit accessibility refresh.

@@ -33,35 +33,69 @@ def validate(project_path: Path, schema_path: Path) -> dict[str, Any]:
             raise ValueError(f"{collection} contains duplicate IDs.")
     return project
 
-def build_plan(project: dict[str, Any]) -> dict[str, Any]:
+def load_adapter_registry(registry_path: Path | None = None) -> dict[str, Any]:
+    path = registry_path or Path(__file__).resolve().parents[1] / "adapters" / "registry.json"
+    registry = load_json(path)
+    if registry.get("registry_version") != 1 or not isinstance(registry.get("adapters"), list):
+        raise ValueError(f"Invalid adapter registry: {path}")
+    ids = [item.get("id") for item in registry["adapters"]]
+    if any(not isinstance(value, str) or not value for value in ids) or len(ids) != len(set(ids)):
+        raise ValueError("Adapter registry contains missing or duplicate adapter IDs.")
+    return registry
+
+def resolve_adapter(project: dict[str, Any], registry: dict[str, Any]) -> dict[str, Any] | None:
     target = project["target"]
     requested_stack = target.get("stack", "auto")
-    if requested_stack == "auto":
-        resolved_adapter = "python-webview" if target["platform"] == "android" else "python-web-source"
+    domain = project["project"].get("domain")
+    candidates = []
+    for adapter in registry["adapters"]:
+        if requested_stack != "auto" and adapter.get("stack") != requested_stack:
+            continue
+        if target["platform"] not in adapter.get("platforms", []):
+            continue
+        if domain not in adapter.get("domains", []):
+            continue
+        if target.get("frontend", "html-css-js") not in adapter.get("frontends", []):
+            continue
+        if target.get("backend", "python") not in adapter.get("backends", []):
+            continue
+        candidates.append(adapter)
+    if not candidates:
+        return None
+    candidates.sort(key=lambda item: item.get("status") != "implemented")
+    return candidates[0]
+
+def build_plan(project: dict[str, Any], registry_path: Path | None = None) -> dict[str, Any]:
+    target = project["target"]
+    requested_stack = target.get("stack", "auto")
+    registry = load_adapter_registry(registry_path)
+    adapter = resolve_adapter(project, registry)
+    blockers: list[str] = []
+    stages = ["validate_project_contract", "resolve_stack_and_dependencies"]
+    source_generation_ready = bool(adapter and adapter.get("status") == "implemented" and adapter.get("generator"))
+    if adapter is None:
+        blockers.append("No registered adapter matches this project's platform, stack, domain, frontend and backend. Generation and build are not planned.")
+        resolved_adapter = None
+        adapter_status = "unsupported"
     else:
-        resolved_adapter = requested_stack
-    android_target = target["platform"] == "android"
-    stages = [
-        "resolve_stack_and_dependencies",
-        "generate_python_web_source",
-        "run_unit_and_static_checks",
-    ]
-    blockers = []
-    if android_target:
-        stages.extend(["build_debug_apk", "run_android_emulator_tests"])
-        blockers.extend([
-            "Android Python/WebView adapter is a prototype and must pass reproducible build and emulator validation.",
-            "Functional UI tests and physical-device acceptance remain mandatory for Android delivery."
-        ])
-    else:
-        stages.append("package_web_source_archive")
-        blockers.append("A dedicated deployment/desktop packaging adapter is not implemented yet.")
+        resolved_adapter = adapter["id"]
+        adapter_status = adapter["status"]
+        if source_generation_ready:
+            stages.extend(adapter.get("generation_stages", []))
+            stages.extend(adapter.get("verification_stages", []))
+        else:
+            blockers.append(f"Adapter '{adapter['id']}' is registered as {adapter_status} but has no executable generator/build pipeline.")
+    if target["platform"] == "android" and source_generation_ready:
+        stages.extend(adapter.get("platform_stages", []))
+        blockers.extend(adapter.get("platform_blockers", []))
+    elif target["platform"] != "android" and source_generation_ready:
+        stages.extend(adapter.get("platform_stages", []))
     stages.append("publish_source_and_evidence")
     return {
-        "plan_version": 1,
-        "status": "source_generation_available",
+        "plan_version": 2,
+        "status": "source_generation_available" if source_generation_ready else "adapter_unavailable",
         "generation_ready": False,
-        "source_generation_ready": True,
+        "source_generation_ready": source_generation_ready,
         "project_id": project["project"]["id"],
         "project_name": project["project"]["name"],
         "goal": project["brief"]["user_goal"],
@@ -71,6 +105,7 @@ def build_plan(project: dict[str, Any]) -> dict[str, Any]:
         "privacy": project["privacy"],
         "requested_stack": requested_stack,
         "resolved_adapter": resolved_adapter,
+        "adapter_status": adapter_status,
         "ui_strategy": target.get("frontend", "html-css-js"),
         "logic_language": target.get("backend", "python"),
         "planned_stages": stages,

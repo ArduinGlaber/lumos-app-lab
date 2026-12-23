@@ -126,7 +126,16 @@ def execute_patch(
     patch_path: Path,
 ) -> dict[str, Any]:
     prepared = prepare_worktree(repository_path, base_ref, working_branch, worktree_path)
-    applied = apply_reviewed_patch(worktree_path, patch_path)
+    try:
+        applied = apply_reviewed_patch(worktree_path, patch_path)
+    except Exception:
+        # A failed patch must not strand an empty/partially modified worktree
+        # or reserve the requested branch name for a later retry.
+        repository = Path(prepared["repository"])
+        worktree = Path(prepared["worktree"])
+        _git(repository, "worktree", "remove", "--force", str(worktree), check=False)
+        _git(repository, "branch", "-D", working_branch, check=False)
+        raise
     return {**prepared, **applied}
 
 

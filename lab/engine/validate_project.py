@@ -44,7 +44,7 @@ def load_adapter_registry(registry_path: Path | None = None) -> dict[str, Any]:
         for error in errors:
             location = ".".join(str(part) for part in error.absolute_path) or "$"
             details.append(f"{location}: {error.message}")
-        raise ValueError("Adapter registry is invalid:\\n- " + "\\n- ".join(details))
+        raise ValueError("Adapter registry is invalid:\n- " + "\n- ".join(details))
     ids = [item.get("id") for item in registry["adapters"]]
     if any(not isinstance(value, str) or not value for value in ids) or len(ids) != len(set(ids)):
         raise ValueError("Adapter registry contains missing or duplicate adapter IDs.")

@@ -39,3 +39,6 @@ Run the host contract tests with:
 ```bash
 python3 -m unittest discover -s lab/adapters/android-webview/tests -p 'test_domain_neutral_host.py' -v
 ```
+
+
+Latest CI evidence: run `51406353279` passed the six generic host contract tests, Android APK assembly, emulator HTTP smoke check, and `GenericWebViewSmokeTest` through `connectedDebugAndroidTest`. The emulator probe reported `PASS: independent Hello Lumos Android WebView + authenticated generic API`. The workflow now retains the generic instrumentation reports as an artifact.

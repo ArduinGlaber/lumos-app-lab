@@ -67,15 +67,16 @@ class ProjectContractTests(unittest.TestCase):
         self.assertNotIn("generate_python_web_source", plan["planned_stages"])
         self.assertTrue(any("no executable generator" in item for item in plan["blocked_on"]))
 
-    def test_unknown_domain_does_not_fall_back_to_field_notes(self):
+    def test_unknown_domain_uses_the_domain_neutral_starter_not_field_notes(self):
         project = copy.deepcopy(self.project)
-        project["project"]["id"] = "unknown-domain"
+        project["project"]["id"] = "inventory-manager"
         project["project"]["domain"] = "inventory"
         project["brief"]["user_goal"] = "Create an inventory management application."
         plan = validate_project.build_plan(project)
-        self.assertIsNone(plan["resolved_adapter"])
-        self.assertEqual(plan["adapter_status"], "unsupported")
-        self.assertFalse(plan["source_generation_ready"])
+        self.assertEqual(plan["resolved_adapter"], "python-webview-starter")
+        self.assertEqual(plan["adapter_status"], "implemented")
+        self.assertTrue(plan["source_generation_ready"])
+        self.assertIn("generate_domain_neutral_webview_scaffold", plan["planned_stages"])
         self.assertNotIn("generate_python_web_source", plan["planned_stages"])
 
     def test_python_modify_plan_exposes_only_local_reviewed_patch_execution(self):
@@ -130,7 +131,7 @@ class ProjectContractTests(unittest.TestCase):
         registry = validate_project.load_adapter_registry()
         adapter = next(item for item in registry["adapters"] if item["id"] == "python-webview-starter")
         self.assertEqual(adapter["status"], "implemented")
-        self.assertEqual(adapter["domains"], ["general-mobile"])
+        self.assertEqual(adapter["domains"], ["*"])
         self.assertEqual(adapter["generator"], "lab/engine/generate_webview_starter.py")
 
     def test_adapter_registry_declares_kotlin_as_planned(self):

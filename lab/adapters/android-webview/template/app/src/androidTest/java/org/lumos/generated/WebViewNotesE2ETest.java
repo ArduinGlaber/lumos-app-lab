@@ -97,7 +97,7 @@ public final class WebViewNotesE2ETest {
                 + "rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height},"
                 + "scrollY:window.scrollY,viewport:window.innerHeight});})()");
         try {
-            device.waitForIdle(1_000);
+            try { device.waitForIdle(1_000); } catch (Exception ignored) { }
             AndroidAccessibilityTestSupport.tapUniqueButton(device, accessibleName, 10_000);
         } catch (AssertionError error) {
             throw new AssertionError("DOM state for " + selector + ": " + domState, error);

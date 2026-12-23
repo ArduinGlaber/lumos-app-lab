@@ -1,10 +1,16 @@
 package org.lumos.generated;
 
+import android.content.Context;
+import android.util.Log;
+import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
 import androidx.test.uiautomator.BySelector;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.util.List;
 
 /**
@@ -36,9 +42,11 @@ final class AndroidAccessibilityTestSupport {
         }
 
         if (matches.isEmpty()) {
+            String hierarchy = dumpHierarchy(device);
+            Log.e("LumosAccessibility", "Missing control '" + accessibleName + "'. Hierarchy:\\n" + hierarchy);
             throw new AssertionError(
                     "Clickable accessible control not found by exact text or description: "
-                            + accessibleName);
+                            + accessibleName + "\\nAccessibility hierarchy:\\n" + hierarchy);
         }
         if (matches.size() != 1) {
             throw new AssertionError(

@@ -8,9 +8,10 @@ import androidx.test.uiautomator.BySelector;
 import androidx.test.uiautomator.UiDevice;
 import androidx.test.uiautomator.UiObject2;
 import androidx.test.uiautomator.Until;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.util.List;
 
 /**
@@ -67,7 +68,15 @@ final class AndroidAccessibilityTestSupport {
             Context context = InstrumentationRegistry.getInstrumentation().getTargetContext();
             dump = File.createTempFile("lumos-accessibility-", ".xml", context.getCacheDir());
             device.dumpWindowHierarchy(dump);
-            String value = Files.readString(dump.toPath(), StandardCharsets.UTF_8);
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            try (FileInputStream input = new FileInputStream(dump)) {
+                byte[] buffer = new byte[4096];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                }
+            }
+            String value = new String(output.toByteArray(), StandardCharsets.UTF_8);
             return value.length() > 12_000 ? value.substring(0, 12_000) + "\n[truncated]" : value;
         } catch (Exception error) {
             return "Unable to capture hierarchy: " + error.getClass().getSimpleName()

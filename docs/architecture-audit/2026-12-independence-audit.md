@@ -140,7 +140,7 @@ These results validate the Python planner/registry tests and Field Notes generat
 | Kotlin + Jetpack Compose generation | Not implemented | Registry status is planned; no Lumos generator or build adapter exists. |
 | Existing-project modification | Contract/plan only | PR #11 does not execute checkout, edits, commits or target-repository tests. |
 | Lumos workspace UI | Prototype | Static fixtures; prompts are local session drafts; project/activity API returns 404. |
-| Durable project registry and resume | Not implemented | No persistent project database or event/evidence store is connected to the UI. |
+| Durable project registry and resume | Partial engine service implemented | SQLite project store, append-only events/evidence metadata and revision checks pass five new tests (run 51398597624); the UI is still fixture-driven and not connected to the store. |
 | APK inspection/recovery | Not implemented | No executable inspection/reconstruction workflow demonstrated. |
 | Security/provenance | Partial | Android session token, FileProvider and checksum exist; artifact provenance, toolchain pinning and multi-project privacy evidence remain incomplete. |
 | WhatsApp Bulk as independent target | Partial external reference | Separate Kotlin/Compose repo and build workflow; app functionality and Room persistence are still planned. |

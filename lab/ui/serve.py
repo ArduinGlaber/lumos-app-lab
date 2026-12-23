@@ -38,10 +38,10 @@ class LabUIHandler(SimpleHTTPRequestHandler):
     def parse_request(self):
         if not super().parse_request():
             return False
-        host_header = self.headers.get("Host", "")
-        request_host = urlsplit("//" + host_header).hostname
+        host_headers = self.headers.get_all("Host", [])
+        request_host = urlsplit("//" + host_headers[0]).hostname if len(host_headers) == 1 else None
         if request_host not in LOOPBACK_HOSTS:
-            self.send_error(421, "This local service only accepts loopback Host headers.")
+            self.send_error(421, "This local service only accepts one loopback Host header.")
             return False
         return True
 

@@ -51,6 +51,33 @@ class ProjectContractTests(unittest.TestCase):
         finally:
             temp.unlink(missing_ok=True)
 
+    def test_kotlin_compose_is_not_routed_to_python_notes_generator(self):
+        project = copy.deepcopy(self.project)
+        project["project"]["id"] = "sample-messenger"
+        project["project"]["name"] = "Sample Messenger"
+        project["project"]["domain"] = "messaging"
+        project["brief"]["user_goal"] = "Create an Android messaging application."
+        project["target"]["stack"] = "kotlin-compose"
+        project["target"]["frontend"] = "native"
+        project["target"]["backend"] = "none"
+        plan = validate_project.build_plan(project)
+        self.assertEqual(plan["resolved_adapter"], "kotlin-compose")
+        self.assertEqual(plan["adapter_status"], "planned")
+        self.assertFalse(plan["source_generation_ready"])
+        self.assertNotIn("generate_python_web_source", plan["planned_stages"])
+        self.assertTrue(any("no executable generator" in item for item in plan["blocked_on"]))
+
+    def test_unknown_domain_does_not_fall_back_to_field_notes(self):
+        project = copy.deepcopy(self.project)
+        project["project"]["id"] = "unknown-domain"
+        project["project"]["domain"] = "inventory"
+        project["brief"]["user_goal"] = "Create an inventory management application."
+        plan = validate_project.build_plan(project)
+        self.assertIsNone(plan["resolved_adapter"])
+        self.assertEqual(plan["adapter_status"], "unsupported")
+        self.assertFalse(plan["source_generation_ready"])
+        self.assertNotIn("generate_python_web_source", plan["planned_stages"])
+
     def test_unknown_target_stack_is_rejected(self):
         project = copy.deepcopy(self.project)
         project["target"]["stack"] = "unknown-framework"

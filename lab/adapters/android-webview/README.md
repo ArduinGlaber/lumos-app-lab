@@ -60,3 +60,22 @@ The Android workflow now generates Hello Lumos from its contract, copies the gen
 The Android Field Notes template now uses the same `runtime/loopback_host.py` transport as the generic starter. Its domain routes and SQLite/photo behavior live in `template/app/src/main/python/notes_api.py`; `server.py` is now a thin composition wrapper. Authentication, loopback binding, static asset containment, JSON limits and server lifecycle are no longer duplicated in the Android Notes server.
 
 The existing authentication/CRUD/photo tests still exercise the compatibility `create_handler` entry point and the real `start_server` lifecycle. The generic starter and Field Notes therefore share transport but retain separate domain logic. The standalone desktop/web output from `generate_web_python.py` remains a separate specialized implementation and is the next remaining duplication to assess.
+
+
+## Existing-project patch executor (limited)
+
+Python/WebView adapters now declare `lab/engine/git_patch_executor.py` for a narrow safe modification stage. Given an existing local Git clone, base ref, new `lumos/*` branch, isolated worktree path and a reviewed unified diff, it checks/applies the patch and reports changed files plus SHA-256. It never commits, pushes, opens a PR or runs the destination repository's tests. Remote cloning and AI-generated change proposals are outside this executor.
+
+Example:
+
+```bash
+python lab/engine/git_patch_executor.py \
+  --repository /path/to/local/clone \
+  --base-ref main \
+  --branch lumos/reviewed-change \
+  --worktree /tmp/lumos-worktrees/reviewed-change \
+  --patch /path/to/reviewed.patch \
+  --report-out /tmp/lumos-worktrees/reviewed-change-report.json
+```
+
+The Kotlin/Compose adapter remains planned and cannot use this executor until its own native adapter and verification pipeline are implemented.

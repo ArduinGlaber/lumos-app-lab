@@ -152,6 +152,17 @@ class LabUITests(unittest.TestCase):
             ["project_created", "contract_registered"],
         )
 
+        hello_lumos = json.loads(
+            (ROOT / "examples" / "hello-lumos.project.json").read_text(encoding="utf-8")
+        )
+        status, hello_state, _ = self.request_json(
+            "/api/projects/register", hello_lumos, "POST"
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(hello_state["project"]["project_id"], "hello-lumos")
+        self.assertEqual(hello_state["project"]["adapter_id"], "python-webview-starter")
+        self.assertEqual(hello_state["project"]["status"], "planning")
+
         whatsapp_bulk = json.loads(
             (ROOT / "examples" / "whatsapp-bulk.project.json").read_text(encoding="utf-8")
         )

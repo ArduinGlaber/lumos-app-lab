@@ -313,6 +313,23 @@
         "Initial Lab UI implementation on feat/lumos-lab-mobile-ui; CI regression evidence pending."
       ],
       "regression": "LabUITests.test_ui_assets_keep_the_three_approved_sections and LabUITests.test_local_server_serves_ui_health_and_explicit_api_boundary"
+    },
+    {
+      "id": "CL-020",
+      "title": "Detach WebView from its parent before destroying an Activity",
+      "areas": [
+        "android",
+        "lifecycle",
+        "webview",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "During Activity teardown, stop WebView loading, remove the WebView from its parent ViewGroup, and only then call WebView.destroy(). Do not destroy an attached WebView; inspect runtime logs and preserve the real native UIAutomator assertions.",
+      "evidence": [
+        "PR #12 Android run 51395763019: instrumentation XML showed 3 failures; per-test logs repeatedly emitted 'WebView.destroy() called while WebView is still attached to window' and renderer teardown warnings.",
+        "PR #14 Android run 51397467449: after detaching before destroy, connectedDebugAndroidTest passed 7/7; the instrumentation XML had zero failures/errors, and captured logs contained no attached-WebView warning or Pixel Launcher ANR."
+      ],
+      "regression": "Android instrumentation suite (7 tests) must pass; inspect per-test logcat for absence of 'WebView.destroy() called while WebView is still attached to window'."
     }
   ]
 }

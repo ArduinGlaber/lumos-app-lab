@@ -141,7 +141,7 @@ These results validate the Python planner/registry tests and Field Notes generat
 | Existing-project modification | Adapter-aware plan only | Modify mode now uses the shared adapter registry and blocks Kotlin/Compose; no checkout/edit/commit executor or target-repository test runner exists. |
 | Lumos workspace UI | Partially integrated | Projects and Activity load persisted API records with sample fallback; Continue restores state/evidence into a prompt draft. Chat still saves locally; no AI provider or repository executor. |
 | Durable project registry and resume | Partial engine service integrated for reads | SQLite project store, append-only events/evidence metadata and revision checks pass five tests (run 51398597624); Projects/Activity and Continue now read it through the API. |\n| Loopback project API | Implemented, tested | Projects, resume, activity and evidence endpoints; loopback binding/Host validation; included in 24 passing Lab tests (run 51399681397). |
-| APK inspection/recovery | Not implemented | No executable inspection/reconstruction workflow demonstrated. |
+| APK inspection/recovery | Partial structural inspector | Standard-library inspector inventories DEX, ABIs, native libs, assets and nested Chaquopy payloads; original source reconstruction, binary manifest parsing and signature verification remain unsupported without Android SDK tools. |
 | Security/provenance | Partial | Android session token, FileProvider and checksum exist; artifact provenance, toolchain pinning and multi-project privacy evidence remain incomplete. |
 | WhatsApp Bulk as independent target | Partial external reference | Separate Kotlin/Compose repo and build workflow; app functionality and Room persistence are still planned. |
 
@@ -157,3 +157,6 @@ Branch `feat/adapter-aware-modify-plans` ports the useful modify-mode contract i
 
 
 Modification-plan validation: run `51401282071` passed all 27 Lab tests, including required modify-source metadata, adapter-aware Field Notes planning, and Kotlin/Compose blocking. The plan remains non-executable by design.
+
+
+APK inspection evidence: the Field Notes debug APK from run `51400610211` was structurally inspected; web assets are recoverable, Python and Android logic are present as bytecode, and exact original source recovery is not guaranteed. See `docs/architecture-audit/apk-inspection.md`.

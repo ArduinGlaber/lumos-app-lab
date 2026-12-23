@@ -263,3 +263,14 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Regression:** `test_creates_and_versions_a_project_for_an_unrelated_domain`, `test_unsupported_native_stack_is_registered_as_blocked_without_source`, `test_existing_output_is_never_overwritten` and `test_embedded_credentials_are_rejected_before_any_files_are_created`.
 - **Evidence:** Implementation commits `321c549`, `dcba096`, `3e3d081`, `55c3aad` and `58eaaaa` on `feat/project-creation-tools`.
 - **Status:** Active; CI validation pending.
+
+## CL-027 — Keep browser web projects independent from Android WebView
+
+- **Date:** 2026-12-23
+- **Affected capability:** Multi-stack project creation for browser-based applications.
+- **Observed discovery:** The first generic starter covered Android WebView only. Treating browser applications as another mode of the Android adapter would preserve the same platform coupling the mission charter prohibits.
+- **Responsible layer:** Project target contract, adapter registry, generic generator and project creation dispatch.
+- **Correction:** Added a separate domain-neutral `python-web-starter` for browser projects using Python's standard library, SQLite and HTML/CSS/JavaScript. It binds to loopback, bounds JSON request bodies, prevents static-file path traversal, ignores runtime data and environment files in Git, and explicitly excludes production hosting/authentication claims.
+- **Regression:** `test_web_python_stack_resolves_to_generic_web_adapter`, `test_generates_domain_neutral_python_sqlite_web_scaffold` and `test_creates_a_python_web_sqlite_project_for_an_unrelated_domain`.
+- **Evidence:** Implementation commits `d3759e6`, `53097c7`, `ce2def7` and `db5e95d` on `feat/python-web-starter`.
+- **Status:** Active; CI validation pending.

@@ -351,6 +351,23 @@
         "Run 51398756154: with the detach fix still present, the camera accessible-control lookup failed again (6/7); no attached-WebView warning or Pixel Launcher ANR was present, while Chromium renderer termination messages remained."
       ],
       "regression": "On any missing native WebView control, include the accessibility hierarchy in the failure output. Repeat the full instrumentation suite and classify selector, renderer, ANR and lifecycle warnings separately."
+    },
+    {
+      "id": "CL-022",
+      "title": "Compile Android instrumentation against Android platform APIs, not JDK availability alone",
+      "areas": [
+        "android",
+        "java",
+        "instrumentation",
+        "build"
+      ],
+      "status": "active",
+      "rule": "Before using a Java SE method in Android app or instrumentation sources, verify that the Android platform stubs for the configured compileSdk expose it. A method present in the CI JDK is not necessarily available to Android compilation; prefer APIs supported by the app's minSdk/compileSdk contract.",
+      "evidence": [
+        "PR #14 follow-up run 51400019214 failed at compileDebugAndroidTestJavaWithJavac: android.jar did not expose java.nio.file.Files.readString(Path, Charset), despite the runner using JDK 17.",
+        "The hierarchy diagnostic was changed to FileInputStream + ByteArrayOutputStream + StandardCharsets.UTF_8, APIs supported by the Android target."
+      ],
+      "regression": "The Android workflow must compile the androidTest source set before connectedDebugAndroidTest; retain a CI compile check after changes to test helpers."
     }
   ]
 }

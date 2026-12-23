@@ -22,3 +22,13 @@ Destroying an attached WebView may contribute to renderer teardown instability a
 - All 7 instrumentation tests pass in the same CI environment.
 - If failures persist, inspect fresh XML/logcat and continue distinguishing emulator ANR, renderer crashes and accessibility/viewport state.
 - Physical-device behavior remains a separate evidence layer.
+
+
+## Follow-up evidence: camera selector remains intermittent
+
+- Run 51397467449 with the detach correction passed 7/7; no attached-WebView warning and no Pixel Launcher ANR were present.
+- Control run 51397961424 with the old teardown code also passed 7/7, but emitted nine attached-WebView warnings.
+- Run 51397752729 with the old teardown code failed only `takePhotoLaunchesTheNativeSystemCamera` (6/7).
+- Follow-up run 51398756154 with the detach correction failed the same accessible `Take photo` lookup (6/7). It had no attached-WebView warning and no Pixel Launcher ANR; Chromium renderer termination messages remained.
+
+Conclusion: detaching before destroy fixes the concrete attached-view lifecycle warning and has a 7/7 passing run, but it does not fix the independent intermittent camera accessibility lookup. A diagnostic update now includes the native accessibility hierarchy in the failure output (CL-021). The selector issue remains open until that evidence identifies the failing layer.

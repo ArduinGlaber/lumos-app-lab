@@ -104,6 +104,7 @@
         "stack": {
           "enum": [
             "auto",
+            "python-web",
             "python-webview",
             "python-kivy",
             "python-beeware",

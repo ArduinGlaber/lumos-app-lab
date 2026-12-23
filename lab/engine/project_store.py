@@ -6,7 +6,6 @@ It stores project state and verifiable evidence without storing credentials.
 """
 from __future__ import annotations
 
-import hashlib
 import json
 import re
 import sqlite3
@@ -22,6 +21,7 @@ PROJECT_FIELDS = {
     "approvals", "known_failures",
 }
 EVIDENCE_KINDS = {"test", "build", "artifact", "device"}
+PROJECT_STATUSES = {"planning", "active", "blocked", "paused", "completed", "archived"}
 SECRET_FIELD_NAMES = {
     "token", "password", "secret", "authorization", "api_key",
     "apikey", "private_key", "credential", "credentials",
@@ -48,7 +48,9 @@ def _reject_secret_fields(value: Any, location: str = "$") -> None:
     if isinstance(value, dict):
         for key, child in value.items():
             normalized = str(key).casefold().replace("-", "_")
-            if normalized in SECRET_FIELD_NAMES:
+            if normalized in SECRET_FIELD_NAMES or any(
+                marker in normalized for marker in ("token", "password", "secret", "authorization", "api_key", "apikey", "private_key", "credential")
+            ):
                 raise ProjectStoreError(f"Credential-like field is not allowed at {location}.{key}.")
             _reject_secret_fields(child, f"{location}.{key}")
     elif isinstance(value, list):
@@ -140,6 +142,9 @@ class ProjectStore:
         commit_sha = record.get("commit_sha")
         if commit_sha is not None and (not isinstance(commit_sha, str) or not re.fullmatch(r"[a-fA-F0-9]{7,64}", commit_sha)):
             raise ProjectStoreError("commit_sha must be a hexadecimal Git commit identifier.")
+        status = record.get("status", "planning")
+        if status not in PROJECT_STATUSES:
+            raise ProjectStoreError(f"status must be one of: {', '.join(sorted(PROJECT_STATUSES))}.")
         approvals = record.get("approvals", [])
         failures = record.get("known_failures", [])
         if not isinstance(approvals, list) or not isinstance(failures, list):
@@ -153,7 +158,7 @@ class ProjectStore:
             "commit_sha": commit_sha,
             "contract_version": contract_version,
             "adapter_id": record.get("adapter_id"),
-            "status": record.get("status", "planning"),
+            "status": status,
             "current_task": record.get("current_task"),
             "next_action": record.get("next_action"),
             "approvals_json": _json(approvals),
@@ -200,6 +205,8 @@ class ProjectStore:
             not isinstance(changes["contract_version"], int) or changes["contract_version"] < 1
         ):
             raise ProjectStoreError("contract_version must be a positive integer.")
+        if "status" in changes and changes["status"] not in PROJECT_STATUSES:
+            raise ProjectStoreError(f"status must be one of: {', '.join(sorted(PROJECT_STATUSES))}.")
         if "commit_sha" in changes and changes["commit_sha"] is not None and not re.fullmatch(
             r"[a-fA-F0-9]{7,64}", str(changes["commit_sha"])
         ):
@@ -249,6 +256,13 @@ class ProjectStore:
 
     def record_evidence(self, project_id: str, evidence: dict[str, Any]) -> int:
         _reject_secret_fields(evidence)
+        allowed_fields = {
+            "kind", "status", "source_commit", "environment", "toolchain",
+            "report_uri", "artifact_sha256", "details",
+        }
+        unknown = set(evidence) - allowed_fields
+        if unknown:
+            raise ProjectStoreError(f"Unsupported evidence fields: {', '.join(sorted(unknown))}.")
         kind = evidence.get("kind")
         if kind not in EVIDENCE_KINDS:
             raise ProjectStoreError(f"Evidence kind must be one of: {', '.join(sorted(EVIDENCE_KINDS))}.")

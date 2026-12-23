@@ -108,12 +108,27 @@ public final class WebViewNotesE2ETest {
                 + "opacity:style.opacity,focused:document.activeElement===element,"
                 + "rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height},"
                 + "scrollY:window.scrollY,viewport:window.innerHeight});})()");
-        try {
+        AssertionError lastAccessibilityFailure = null;
+        // A Chromium renderer restart can leave WebView's native accessibility snapshot
+        // temporarily incomplete even after the DOM has recovered. Retry only the
+        // accessibility refresh/lookup; activation remains a real UiAutomator tap.
+        for (int attempt = 1; attempt <= 4; attempt++) {
             refreshWebViewAccessibilityTree(device);
-            AndroidAccessibilityTestSupport.tapUniqueButton(device, accessibleName, 10_000);
-        } catch (AssertionError error) {
-            throw new AssertionError("DOM state for " + selector + ": " + domState, error);
+            try {
+                AndroidAccessibilityTestSupport.tapUniqueButton(
+                        device, accessibleName, attempt == 1 ? 2_000 : 1_500);
+                return;
+            } catch (AssertionError error) {
+                lastAccessibilityFailure = error;
+                if (attempt < 4) {
+                    Thread.sleep(750L * attempt);
+                }
+            }
         }
+        throw new AssertionError(
+                "DOM state for " + selector
+                        + " after four native accessibility refresh attempts: " + domState,
+                lastAccessibilityFailure);
     }
 
     private void submitNote(String title, String body) throws Exception {

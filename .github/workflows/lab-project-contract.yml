@@ -1,4 +1,4 @@
-name: Lumos Lab - validate and generate Python web starter
+name: Lumos Lab - generic contract validation and Field Notes generator regression
 
 on:
   workflow_dispatch:
@@ -31,7 +31,8 @@ permissions:
   contents: read
 
 jobs:
-  validate-and-generate:
+  validate-contract:
+    name: Validate project contract independently of application domain
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -47,50 +48,73 @@ jobs:
         run: python -m pip install --disable-pip-version-check 'jsonschema>=4.23,<5'
       - name: Run learning catalog tests
         run: python -m unittest discover -s lab/knowledge/tests -v
-      - name: Run contract and UI tests
+      - name: Run laboratory contract and UI tests
         run: python -m unittest discover -s lab/tests -v
       - name: Check Lumos App Lab UI JavaScript syntax
         run: node --check lab/ui/app.js
-      - name: Validate, generate and test application source
+      - name: Validate selected contract and emit plan only
         shell: bash
         env:
           PROJECT_SPEC: ${{ inputs.project_spec || 'lab/examples/simple-field-notes.project.json' }}
-          GENERATED_DIR: ${{ runner.temp }}/lumos-generated-app
         run: |
           set -euo pipefail
           python lab/engine/validate_project.py "$PROJECT_SPEC" --plan-out "$RUNNER_TEMP/build-plan.json"
-          python lab/engine/generate_web_python.py "$PROJECT_SPEC" --out "$GENERATED_DIR"
+          python -m json.tool "$RUNNER_TEMP/build-plan.json" >/dev/null
+      - name: Upload validated contract plan
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumos-project-contract-plan
+          path: ${{ runner.temp }}/build-plan.json
+          if-no-files-found: error
+          retention-days: 7
+
+  field-notes-generator-regression:
+    name: Field Notes specialized generator regression
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Lumos App Lab
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install generator dependency
+        run: python -m pip install --disable-pip-version-check 'jsonschema>=4.23,<5'
+      - name: Generate the dedicated Field Notes fixture
+        run: python lab/engine/generate_web_python.py lab/examples/simple-field-notes.project.json --out "$RUNNER_TEMP/field-notes"
+      - name: Test generated Field Notes source
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m compileall -q "$RUNNER_TEMP/field-notes"
+          node --check "$RUNNER_TEMP/field-notes/web/app.js"
+          PYTHONPATH="$RUNNER_TEMP/field-notes" python -m unittest discover -s "$RUNNER_TEMP/field-notes/tests" -v
           python - <<'PY'
-          import json, os
+          import json
           from pathlib import Path
-          report = json.loads((Path(os.environ["GENERATED_DIR"]) / "generation-report.json").read_text())
+          report = json.loads((Path(__import__("os").environ["RUNNER_TEMP"]) / "field-notes" / "generation-report.json").read_text())
           assert report["status"] == "vertical_slice_generated"
           assert not any(item["id"] == "PHOTO-ATTACH" for item in report["deferred_requirements"])
           assert "private local photo attachments exposed through the local API" in report["implemented_capabilities"]
-          print("Generation report confirms photo attachment support.")
+          print("PASS: Field Notes generator regression and photo attachment capability.")
           PY
-          python -m compileall -q "$GENERATED_DIR"
-          node --check "$GENERATED_DIR/web/app.js"
-          PYTHONPATH="$GENERATED_DIR" python -m unittest discover -s "$GENERATED_DIR/tests" -v
-          python -m json.tool "$RUNNER_TEMP/build-plan.json" >/dev/null
-      - name: Upload source scaffold and build plan
+      - name: Upload Field Notes generator output
         uses: actions/upload-artifact@v4
         with:
-          name: lumos-lab-generated-source
-          path: |
-            ${{ runner.temp }}/lumos-generated-app
-            ${{ runner.temp }}/build-plan.json
+          name: lumos-field-notes-generator-regression
+          path: ${{ runner.temp }}/field-notes
           if-no-files-found: error
           retention-days: 7
 
   notify:
     name: Notify completion in GitHub
     if: always()
-    needs: [validate-and-generate]
+    needs: [validate-contract, field-notes-generator-regression]
     uses: ./.github/workflows/notify-action-completion.yml
     with:
-      workflow_name: Contract validation and generation
-      result: ${{ needs.validate-and-generate.result }}
+      workflow_name: Contract validation and Field Notes generator regression
+      result: ${{ needs.validate-contract.result == 'success' && needs.field-notes-generator-regression.result == 'success' && 'success' || 'failure' }}
       pull_request_number: ${{ github.event.pull_request.number || 0 }}
       notify_user: ${{ github.repository_owner }}
     permissions:

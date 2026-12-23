@@ -71,4 +71,4 @@ Generated projects are stored outside the Lab source repository. Configure `LUMO
 
 ## Validation boundaries
 
-The Python tests verify the static server and presence of the UI contract. They do not prove browser rendering, touch interaction on Android, WebView behavior or backend integration. Those remain separate validation gates.
+The Python tests exercise the generated web server HTTP/SQLite endpoints and static-file boundary. They do not prove real browser rendering, Android touch interaction, WebView behavior, production hosting or production security. Those remain separate validation gates.

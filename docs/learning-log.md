@@ -167,3 +167,15 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Evidence:** PR #13 run 51397752729 with the old teardown code passed 6/7; the camera test failed to find its accessible control and attached-WebView warnings remained. Another old-code run, 51397961424, passed 7/7 but still emitted nine attached-WebView warnings, proving that the selector failure is intermittent and that green status alone does not clear the teardown defect. PR #14 run 51397467449, after detaching before destroy, passed all seven tests (XML: 0 failures, 0 errors); its reports contained no attached-WebView warning or Pixel Launcher ANR. Chromium renderer termination messages remained but did not fail tests.
 - **General lesson:** Android views with their own rendering process must be detached from the view hierarchy before destruction. Preserve native interaction assertions and classify remaining emulator/runtime messages separately from test outcomes.
 - **Closure status:** The teardown warning correction is validated in the CI emulator. It does not prove the sole cause of the intermittent camera selector failure. Physical-device validation remains a separate acceptance layer.
+
+
+## CL-021 — Capture the native accessibility hierarchy when a WebView control lookup flakes
+
+- **Date:** 2026-12-23
+- **Affected validation:** `takePhotoLaunchesTheNativeSystemCamera` in Android WebView instrumentation.
+- **Observed:** Run 51397752729 failed to find the accessible `Take photo` control (6/7). Run 51397961424 passed 7/7 with the old teardown code. Run 51397467449 passed 7/7 after the detach-before-destroy correction. However, follow-up run 51398756154 failed the same camera control lookup (6/7) even with the lifecycle correction.
+- **Evidence boundary:** The follow-up failure had no attached-WebView warning and no Pixel Launcher ANR; Chromium renderer termination messages remained. This separates the intermittent selector failure from the fixed teardown warning, but does not yet identify its root cause.
+- **Responsible layer:** Under investigation — WebView accessibility tree / UI Automator synchronization / renderer lifecycle.
+- **Diagnostic correction:** When an exact clickable control is missing, dump the native accessibility hierarchy into the assertion and logcat. Correlate it with the DOM-ready flag, viewport geometry and renderer logs before changing selectors or application markup.
+- **Regression:** Repeat the full seven-test instrumentation suite; preserve the hierarchy for every failed attempt and classify selector, renderer, ANR and lifecycle messages independently.
+- **Closure status:** Active. Do not claim the camera selector flake is fixed until repeated runs provide stable evidence and its failure layer is understood.

@@ -127,3 +127,22 @@ Integration requirement: before any modification executor is built, the modify p
 These results validate the Python planner/registry tests and Field Notes generator path only.
 - Follow-up run `51397961346` completed successfully for both generic contract validation and Field Notes generator regression after the workflow path-filter correction, including the adapter registry and its schema.
  They do not validate a Kotlin/Compose generator or complete a non-notes application.
+
+
+## Capability matrix — current evidence
+
+| Capability | Classification | Evidence / limit |
+|---|---|---|
+| Generic project contract validation | Implemented, tested | CI run 51397961346 passed contract, Lab UI and registry tests. |
+| Adapter registry and create-plan routing | Implemented, tested for current cases | Python/WebView resolves only for local-notes; Kotlin/Compose and unknown-domain regression tests pass. |
+| Python + WebView source generation | Implemented, specialized | Field Notes fixture generation and generated tests pass; not a general-purpose app generator. |
+| Android WebView packaging | Implemented for reference app | APK builds; instrumentation is still under investigation and physical-device evidence is separate. |
+| Kotlin + Jetpack Compose generation | Not implemented | Registry status is planned; no Lumos generator or build adapter exists. |
+| Existing-project modification | Contract/plan only | PR #11 does not execute checkout, edits, commits or target-repository tests. |
+| Lumos workspace UI | Prototype | Static fixtures; prompts are local session drafts; project/activity API returns 404. |
+| Durable project registry and resume | Not implemented | No persistent project database or event/evidence store is connected to the UI. |
+| APK inspection/recovery | Not implemented | No executable inspection/reconstruction workflow demonstrated. |
+| Security/provenance | Partial | Android session token, FileProvider and checksum exist; artifact provenance, toolchain pinning and multi-project privacy evidence remain incomplete. |
+| WhatsApp Bulk as independent target | Partial external reference | Separate Kotlin/Compose repo and build workflow; app functionality and Room persistence are still planned. |
+
+The lab is therefore not yet an end-to-end multi-project factory. The validated boundary is contract validation + adapter selection for the current Field Notes reference case; other stacks must remain blocked until their adapter pipelines are implemented and tested.

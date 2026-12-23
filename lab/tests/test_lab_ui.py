@@ -52,6 +52,10 @@ class LabUITests(unittest.TestCase):
         self.assertIn("prefers-reduced-motion", css)
         self.assertIn("sessionStorage", js)
         self.assertIn("lumos-ui-drafts", js)
+        self.assertIn('fetch("/api/projects"', js)
+        self.assertIn('fetch("/api/activity"', js)
+        self.assertIn("renderLiveProjects", js)
+        self.assertIn("Estado persistido recuperado como borrador", js)
         self.assertIn("todavía no se envía", html)
 
     def test_local_server_serves_ui_health_and_empty_project_registry(self):

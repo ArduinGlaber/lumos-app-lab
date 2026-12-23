@@ -138,7 +138,7 @@ These results validate the Python planner/registry tests and Field Notes generat
 | Python + WebView source generation | Implemented, specialized | Field Notes fixture generation and generated tests pass; not a general-purpose app generator. |
 | Android WebView packaging | Implemented for reference app | APK builds; instrumentation is still under investigation and physical-device evidence is separate. |
 | Kotlin + Jetpack Compose generation | Not implemented | Registry status is planned; no Lumos generator or build adapter exists. |
-| Existing-project modification | Contract/plan only | PR #11 does not execute checkout, edits, commits or target-repository tests. |
+| Existing-project modification | Adapter-aware plan only | Modify mode now uses the shared adapter registry and blocks Kotlin/Compose; no checkout/edit/commit executor or target-repository test runner exists. |
 | Lumos workspace UI | Partially integrated | Projects and Activity load persisted API records with sample fallback; Continue restores state/evidence into a prompt draft. Chat still saves locally; no AI provider or repository executor. |
 | Durable project registry and resume | Partial engine service integrated for reads | SQLite project store, append-only events/evidence metadata and revision checks pass five tests (run 51398597624); Projects/Activity and Continue now read it through the API. |\n| Loopback project API | Implemented, tested | Projects, resume, activity and evidence endpoints; loopback binding/Host validation; included in 24 passing Lab tests (run 51399681397). |
 | APK inspection/recovery | Not implemented | No executable inspection/reconstruction workflow demonstrated. |
@@ -149,3 +149,8 @@ The lab is therefore not yet an end-to-end multi-project factory. The validated 
 
 
 UI/API integration evidence: PR #17 run `51400413243` passed all 24 Lab tests, including API persistence/security and live workspace wiring. This remains local state retrieval and prompt preparation, not AI-driven project creation or modification.
+
+
+## Modification-plan integration update
+
+Branch `feat/adapter-aware-modify-plans` ports the useful modify-mode contract into the same schema/planner path as create mode. It removes the earlier architectural bypass where PR #11's plan could accept a raw stack without registry resolution. Tests cover required source metadata, an implemented Field Notes plan-only case, and Kotlin/Compose blocking. Execution remains explicitly unavailable.

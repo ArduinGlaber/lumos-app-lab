@@ -66,7 +66,7 @@ jobs:
       - name: Validate selected contract and emit plan only
         shell: bash
         env:
-          PROJECT_SPEC: ${{ inputs.project_spec || 'lab/examples/simple-field-notes.project.json' }}
+          PROJECT_SPEC: ${{ inputs.project_spec || 'lab/examples/hello-lumos.project.json' }}
         run: |
           set -euo pipefail
           python lab/engine/validate_project.py "$PROJECT_SPEC" --plan-out "$RUNNER_TEMP/build-plan.json"

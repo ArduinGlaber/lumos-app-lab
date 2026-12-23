@@ -80,7 +80,7 @@
         "android"
       ],
       "domains": [
-        "general-mobile"
+        "*"
       ],
       "frontends": [
         "html-css-js"

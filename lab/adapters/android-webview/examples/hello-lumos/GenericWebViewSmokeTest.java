@@ -36,12 +36,16 @@ public final class GenericWebViewSmokeTest {
             String result = null;
             for (int attempt = 0; attempt < 20; attempt++) {
                 result = evaluate(scenario,
-                        "(async function(){"
-                        + "if(!window.lumosSmokeApi)return 'waiting';"
-                        + "const health=await window.lumosSmokeApi('/api/health');"
-                        + "return JSON.stringify({title:document.title,"
-                        + "heading:document.querySelector('h1')?.textContent,"
-                        + "health:health});})()");
+                        "(function(){"
+                        + "if(window.__lumosSmokeResult)return window.__lumosSmokeResult;"
+                        + "if(!window.__lumosSmokeStarted && window.lumosSmokeApi){"
+                        + "window.__lumosSmokeStarted=true;"
+                        + "window.lumosSmokeApi('/api/health').then(function(health){"
+                        + "window.__lumosSmokeResult=JSON.stringify({title:document.title,"
+                        + "heading:document.querySelector('h1')?.textContent,health:health});"
+                        + "}).catch(function(error){window.__lumosSmokeResult=JSON.stringify({error:String(error)});});"
+                        + "}"
+                        + "return 'waiting';})()");
                 if (result != null && result.startsWith("{")) break;
                 Thread.sleep(250);
             }

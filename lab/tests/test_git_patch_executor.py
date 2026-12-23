@@ -70,6 +70,27 @@ class GitPatchExecutorTests(unittest.TestCase):
         )
         self.assertIn("README.md", git(self.worktree, "status", "--porcelain"))
 
+    def test_failed_execute_patch_removes_temporary_worktree_and_branch(self):
+        self.patch.write_text(
+            "diff --git a/README.md b/README.md\\n"
+            "--- a/README.md\\n"
+            "+++ b/README.md\\n"
+            "@@ -20 +20 @@\\n"
+            "-not present\\n"
+            "+bad patch\\n",
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "git apply --check"):
+            executor.execute_patch(
+                self.repository, "main", "lumos/retryable-change",
+                self.worktree, self.patch
+            )
+        self.assertFalse(self.worktree.exists())
+        self.assertEqual(
+            git(self.repository, "branch", "--list", "lumos/retryable-change"), ""
+        )
+        self.assertEqual(git(self.repository, "branch", "--show-current"), "main")
+
     def test_rejects_branch_names_outside_lumos_namespace(self):
         with self.assertRaisesRegex(ValueError, "lumos/"):
             executor.prepare_worktree(

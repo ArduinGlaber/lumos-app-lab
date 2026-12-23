@@ -84,6 +84,8 @@ def build_plan(project: dict[str, Any], registry_path: Path | None = None) -> di
     mode = project["brief"].get("mode", "create")
     if mode == "modify":
         source_ready = bool(adapter and adapter.get("status") == "implemented" and adapter.get("generator"))
+        patch_executor = adapter.get("patch_executor") if adapter else None
+        patch_ready = bool(source_ready and patch_executor)
         resolved_adapter = adapter["id"] if adapter else None
         adapter_status = adapter["status"] if adapter else "unsupported"
         blockers = []
@@ -95,13 +97,22 @@ def build_plan(project: dict[str, Any], registry_path: Path | None = None) -> di
                 "analyze_change_impact",
                 "preserve_existing_tests",
                 "prepare_minimal_change_proposal",
+            ])
+            if patch_ready:
+                stages.extend(adapter.get("modification_stages", []))
+                blockers.append(
+                    "Patch execution requires an existing local clone and a reviewed unified diff; this executor does not generate changes, run repository tests, commit, push or open a pull request."
+                )
+                status = "local_patch_execution_available"
+            else:
+                blockers.append(
+                    "Lumos has no isolated patch executor for this adapter; this is a reviewable modification plan only."
+                )
+                status = "modification_plan_available"
+            stages.extend([
                 "delegate_validation_to_repository_native_workflow",
                 "publish_source_and_evidence",
             ])
-            blockers.append(
-                "Lumos has no repository checkout/edit/commit executor yet; this is a reviewable modification plan only."
-            )
-            status = "modification_plan_available"
         else:
             blockers.append(
                 f"No executable modification adapter is available for this target (adapter status: {adapter_status})."
@@ -109,14 +120,15 @@ def build_plan(project: dict[str, Any], registry_path: Path | None = None) -> di
             stages.append("publish_blocked_plan")
             status = "adapter_unavailable"
         return {
-            "plan_version": 3,
+            "plan_version": 4,
             "mode": "modify",
             "status": status,
             "generation_ready": False,
             "source_generation_ready": False,
             "modification_plan_ready": source_ready,
-            "execution_ready": False,
-            "execution_mode": "repository_native_workflow_with_review" if source_ready else "blocked",
+            "execution_ready": patch_ready,
+            "execution_mode": "local_git_worktree_patch_only" if patch_ready else "blocked",
+            "patch_executor": patch_executor,
             "project_id": project["project"]["id"],
             "project_name": project["project"]["name"],
             "goal": project["brief"]["user_goal"],

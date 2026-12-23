@@ -28,7 +28,7 @@ def request(path, method="GET", payload=None, token=TOKEN):
 
 
 status, page = request("/")
-assert status == 200 and b"Hello, Lumos." in page
+assert status == 200 and b"Hello Lumos" in page
 status, _ = request("/api/health", token=None)
 assert status == 401
 status, body = request("/api/health")

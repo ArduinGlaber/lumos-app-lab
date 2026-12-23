@@ -124,4 +124,6 @@ Integration requirement: before any modification executor is built, the modify p
 - Android reference-app runs `51397752729` and `51397961424` were still running at the time of this update. Their outcome is not yet counted as pass/fail.
 - The WebView teardown fix is being evaluated separately in PR #14; its Android instrumentation run `51397467449` had not completed yet.
 
-These results validate the Python planner/registry tests and Field Notes generator path only. They do not validate a Kotlin/Compose generator or complete a non-notes application.
+These results validate the Python planner/registry tests and Field Notes generator path only.
+- Follow-up run `51397961346` completed successfully for both generic contract validation and Field Notes generator regression after the workflow path-filter correction, including the adapter registry and its schema.
+ They do not validate a Kotlin/Compose generator or complete a non-notes application.

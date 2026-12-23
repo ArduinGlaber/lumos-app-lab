@@ -142,6 +142,31 @@ class ProjectContractTests(unittest.TestCase):
         self.assertEqual(adapter["domains"], ["*"])
         self.assertEqual(adapter["generator"], "lab/engine/generate_webview_starter.py")
 
+    def test_web_python_stack_resolves_to_generic_web_adapter(self):
+        project = copy.deepcopy(self.project)
+        project["project"]["id"] = "inventory-web"
+        project["project"]["domain"] = "inventory"
+        project["target"].update({
+            "platform": "web",
+            "application_type": "web",
+            "stack": "python-web",
+            "frontend": "html-css-js",
+            "backend": "python",
+        })
+        plan = validate_project.build_plan(project)
+        self.assertEqual(plan["resolved_adapter"], "python-web-starter")
+        self.assertEqual(plan["adapter_status"], "implemented")
+        self.assertTrue(plan["source_generation_ready"])
+        self.assertIn("generate_domain_neutral_python_web_scaffold", plan["planned_stages"])
+
+    def test_python_web_adapter_is_registered_as_domain_neutral(self):
+        registry = validate_project.load_adapter_registry()
+        adapter = next(item for item in registry["adapters"] if item["id"] == "python-web-starter")
+        self.assertEqual(adapter["status"], "implemented")
+        self.assertEqual(adapter["domains"], ["*"])
+        self.assertEqual(adapter["platforms"], ["web"])
+        self.assertEqual(adapter["generator"], "lab/engine/generate_python_web_starter.py")
+
     def test_adapter_registry_declares_kotlin_as_planned(self):
         registry = validate_project.load_adapter_registry()
         kotlin = next(item for item in registry["adapters"] if item["id"] == "kotlin-compose")

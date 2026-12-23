@@ -41,8 +41,12 @@ function renderLiveProjects(rows){
  filterProjects();
 }
 function renderLiveActivity(items){
- if(!items.length)return;
  const list=$("#activity-list");list.replaceChildren();
+ if(!items.length){
+  addText(list,"p","Aún no hay actividad registrada en SQLite local.","empty");
+  $("#activity-note").textContent="Sin actividad registrada.";
+  return;
+ }
  items.forEach(item=>{
   const isEvidence=Object.prototype.hasOwnProperty.call(item,"evidence_id");
   const kind=isEvidence?(["test","device"].includes(item.kind)?"test":"change"):(/lesson|learning/i.test(item.event_type||"")?"lesson":/test|build/i.test(item.event_type||"")?"test":"change");
@@ -68,9 +72,11 @@ async function loadWorkspaceData(){
   const [projectResponse,activityResponse]=await Promise.all([fetch("/api/projects",{headers:{Accept:"application/json"}}),fetch("/api/activity",{headers:{Accept:"application/json"}})]);
   if(!projectResponse.ok||!activityResponse.ok)throw new Error("Workspace API unavailable");
   const projectRows=await projectResponse.json(),activityRows=await activityResponse.json();
-  if(Array.isArray(projectRows)&&projectRows.length)renderLiveProjects(projectRows);
-  else $("#notice-copy").textContent="Base SQLite conectada; se muestran proyectos de ejemplo hasta que registres uno.";
-  if(Array.isArray(activityRows)&&activityRows.length)renderLiveActivity(activityRows);
+  if(!Array.isArray(projectRows)||!Array.isArray(activityRows))throw new Error("Workspace API returned an invalid response");
+  // An empty live registry is authoritative: clear sample fixtures instead of
+  // presenting demonstration projects or activity as if they were persisted.
+  renderLiveProjects(projectRows);
+  renderLiveActivity(activityRows);
  }catch(_){
   $("#connection-label").textContent="Interfaz local";
   $(".connection i").style.background="#e8b95c";

@@ -41,6 +41,48 @@ def build_plan(project: dict[str, Any]) -> dict[str, Any]:
     else:
         resolved_adapter = requested_stack
     android_target = target["platform"] == "android"
+    mode = project["brief"]["mode"]
+
+    if mode == "modify":
+        stages = [
+            "inspect_existing_repository",
+            "map_architecture_and_dependencies",
+            "analyze_change_impact",
+            "preserve_existing_tests",
+            "apply_minimal_approved_changes",
+            "run_targeted_and_regression_tests",
+        ]
+        if android_target:
+            stages.extend(["run_static_analysis", "build_debug_apk", "validate_apk_artifact"])
+        else:
+            stages.append("validate_target_platform_artifact")
+        stages.append("publish_source_and_evidence")
+        return {
+            "plan_version": 1,
+            "mode": "modify",
+            "status": "existing_project_modification_plan",
+            "generation_ready": False,
+            "source_generation_ready": False,
+            "modification_plan_ready": True,
+            "execution_mode": "repository_native_workflow_with_review",
+            "project_id": project["project"]["id"],
+            "project_name": project["project"]["name"],
+            "goal": project["brief"]["user_goal"],
+            "source": project["source"],
+            "target": target,
+            "requirements": project["requirements"],
+            "acceptance": project["acceptance"],
+            "privacy": project["privacy"],
+            "requested_stack": requested_stack,
+            "resolved_adapter": resolved_adapter,
+            "ui_strategy": target.get("frontend", "html-css-js"),
+            "logic_language": target.get("backend", "python"),
+            "planned_stages": stages,
+            "blocked_on": [
+                "Lumos provides the modification contract and plan; repository edits and platform builds run in the target repository workflow and require review."
+            ]
+        }
+
     stages = [
         "resolve_stack_and_dependencies",
         "generate_python_web_source",
@@ -59,6 +101,7 @@ def build_plan(project: dict[str, Any]) -> dict[str, Any]:
     stages.append("publish_source_and_evidence")
     return {
         "plan_version": 1,
+        "mode": "create",
         "status": "source_generation_available",
         "generation_ready": False,
         "source_generation_ready": True,

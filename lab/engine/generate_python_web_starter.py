@@ -170,7 +170,7 @@ def main():
     connection = connect()
     connection.close()
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"{PROJECT['project']['name']} available at http://127.0.0.1:{port}")
+    print(f"{{PROJECT['project']['name']}} available at http://127.0.0.1:{{port}}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:

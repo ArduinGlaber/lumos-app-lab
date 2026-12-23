@@ -7,6 +7,7 @@ It stores project state and verifiable evidence without storing credentials.
 from __future__ import annotations
 
 import json
+from contextlib import contextmanager
 import re
 import sqlite3
 from datetime import datetime, timezone
@@ -74,8 +75,17 @@ class ProjectStore:
         connection.execute("PRAGMA busy_timeout = 10000")
         return connection
 
+    @contextmanager
+    def _session(self):
+        connection = self._connect()
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
+
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        with self._session() as connection:
             connection.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS projects (
@@ -126,6 +136,8 @@ class ProjectStore:
             )
 
     def create_project(self, record: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(record, dict):
+            raise ProjectStoreError("Project record must be an object.")
         _reject_secret_fields(record)
         project_id = record.get("project_id")
         if not isinstance(project_id, str) or not PROJECT_ID.fullmatch(project_id):
@@ -143,7 +155,7 @@ class ProjectStore:
         if commit_sha is not None and (not isinstance(commit_sha, str) or not re.fullmatch(r"[a-fA-F0-9]{7,64}", commit_sha)):
             raise ProjectStoreError("commit_sha must be a hexadecimal Git commit identifier.")
         status = record.get("status", "planning")
-        if status not in PROJECT_STATUSES:
+        if not isinstance(status, str) or status not in PROJECT_STATUSES:
             raise ProjectStoreError(f"status must be one of: {', '.join(sorted(PROJECT_STATUSES))}.")
         approvals = record.get("approvals", [])
         failures = record.get("known_failures", [])
@@ -167,7 +179,7 @@ class ProjectStore:
             "updated_at": now,
             "revision": 1,
         }
-        with self._connect() as connection:
+        with self._session() as connection:
             try:
                 connection.execute(
                     """INSERT INTO projects (
@@ -189,6 +201,8 @@ class ProjectStore:
     def update_project(
         self, project_id: str, changes: dict[str, Any], expected_revision: int
     ) -> dict[str, Any]:
+        if not isinstance(changes, dict):
+            raise ProjectStoreError("Project changes must be an object.")
         _reject_secret_fields(changes)
         if not changes:
             raise ProjectStoreError("At least one project field must be changed.")
@@ -205,7 +219,9 @@ class ProjectStore:
             not isinstance(changes["contract_version"], int) or changes["contract_version"] < 1
         ):
             raise ProjectStoreError("contract_version must be a positive integer.")
-        if "status" in changes and changes["status"] not in PROJECT_STATUSES:
+        if "status" in changes and (
+            not isinstance(changes["status"], str) or changes["status"] not in PROJECT_STATUSES
+        ):
             raise ProjectStoreError(f"status must be one of: {', '.join(sorted(PROJECT_STATUSES))}.")
         if "commit_sha" in changes and changes["commit_sha"] is not None and not re.fullmatch(
             r"[a-fA-F0-9]{7,64}", str(changes["commit_sha"])
@@ -222,7 +238,7 @@ class ProjectStore:
         assignments = ", ".join(f"{key} = :{key}" for key in column_values)
         parameters = dict(column_values)
         parameters.update({"project_id": project_id, "expected_revision": expected_revision})
-        with self._connect() as connection:
+        with self._session() as connection:
             cursor = connection.execute(
                 f"""UPDATE projects SET {assignments}, revision = revision + 1
                     WHERE project_id = :project_id AND revision = :expected_revision""",
@@ -250,11 +266,13 @@ class ProjectStore:
             raise ProjectStoreError("event_type is required.")
         if not isinstance(payload, dict):
             raise ProjectStoreError("Event payload must be an object.")
-        with self._connect() as connection:
+        with self._session() as connection:
             self._require_project(connection, project_id)
             return self._insert_event(connection, project_id, event_type, payload, _now())
 
     def record_evidence(self, project_id: str, evidence: dict[str, Any]) -> int:
+        if not isinstance(evidence, dict):
+            raise ProjectStoreError("Evidence record must be an object.")
         _reject_secret_fields(evidence)
         allowed_fields = {
             "kind", "status", "source_commit", "environment", "toolchain",
@@ -277,7 +295,7 @@ class ProjectStore:
         if not isinstance(toolchain, dict) or not isinstance(details, dict):
             raise ProjectStoreError("toolchain and details must be objects.")
         created_at = _now()
-        with self._connect() as connection:
+        with self._session() as connection:
             self._require_project(connection, project_id)
             cursor = connection.execute(
                 """INSERT INTO project_evidence (
@@ -299,7 +317,7 @@ class ProjectStore:
             return evidence_id
 
     def get_project(self, project_id: str) -> dict[str, Any]:
-        with self._connect() as connection:
+        with self._session() as connection:
             row = connection.execute(
                 "SELECT * FROM projects WHERE project_id = ?", (project_id,)
             ).fetchone()
@@ -311,14 +329,14 @@ class ProjectStore:
         return result
 
     def list_projects(self) -> list[dict[str, Any]]:
-        with self._connect() as connection:
+        with self._session() as connection:
             rows = connection.execute(
                 "SELECT project_id FROM projects ORDER BY updated_at DESC, project_id"
             ).fetchall()
         return [self.get_project(row["project_id"]) for row in rows]
 
     def events_for(self, project_id: str) -> list[dict[str, Any]]:
-        with self._connect() as connection:
+        with self._session() as connection:
             self._require_project(connection, project_id)
             rows = connection.execute(
                 "SELECT event_id,event_type,payload_json,occurred_at FROM project_events "
@@ -331,7 +349,7 @@ class ProjectStore:
         ]
 
     def evidence_for(self, project_id: str) -> list[dict[str, Any]]:
-        with self._connect() as connection:
+        with self._session() as connection:
             self._require_project(connection, project_id)
             rows = connection.execute(
                 "SELECT * FROM project_evidence WHERE project_id = ? ORDER BY evidence_id",

@@ -140,8 +140,8 @@ These results validate the Python planner/registry tests and Field Notes generat
 | Kotlin + Jetpack Compose generation | Not implemented | Registry status is planned; no Lumos generator or build adapter exists. |
 | Existing-project modification | Adapter-aware plan only | Modify mode now uses the shared adapter registry and blocks Kotlin/Compose; no checkout/edit/commit executor or target-repository test runner exists. |
 | Lumos workspace UI | Partially integrated | Projects and Activity load persisted API records with sample fallback; Continue restores state/evidence into a prompt draft. Chat still saves locally; no AI provider or repository executor. |
-| Durable project registry and resume | Partial engine service integrated for reads | SQLite project store, append-only events/evidence metadata and revision checks pass five tests (run 51398597624); Projects/Activity and Continue now read it through the API. |\n| Loopback project API | Implemented, tested | Projects, resume, activity and evidence endpoints; loopback binding/Host validation; included in 24 passing Lab tests (run 51399681397). |
-| APK inspection/recovery | Partial structural inspector | Standard-library inspector inventories DEX, ABIs, native libs, assets and nested Chaquopy payloads; original source reconstruction, binary manifest parsing and signature verification remain unsupported without Android SDK tools. |
+| Durable project registry and resume | Partial engine service integrated for reads and contract registration | SQLite store, append-only events/evidence and revision checks; Projects/Activity read it through the API; validated contracts can be registered through a CLI. Chat does not create projects yet. |\n| Loopback project API | Implemented, tested | Projects, resume, activity and evidence endpoints; loopback binding/Host validation; included in 24 passing Lab tests (run 51399681397). |
+| APK inspection/recovery | Partial structural inspector, tested | Standard-library inspector inventories DEX, ABIs, native libs, assets and nested Chaquopy payloads; 33 Lab tests pass (run 51402597490). Original source reconstruction, binary manifest parsing and signature verification remain unsupported without Android SDK tools. |
 | Security/provenance | Partial | Android session token, FileProvider and checksum exist; artifact provenance, toolchain pinning and multi-project privacy evidence remain incomplete. |
 | WhatsApp Bulk as independent target | Partial external reference | Separate Kotlin/Compose repo and build workflow; app functionality and Room persistence are still planned. |
 
@@ -160,3 +160,6 @@ Modification-plan validation: run `51401282071` passed all 27 Lab tests, includi
 
 
 APK inspection evidence: the Field Notes debug APK from run `51400610211` was structurally inspected; web assets are recoverable, Python and Android logic are present as bytecode, and exact original source recovery is not guaranteed. See `docs/architecture-audit/apk-inspection.md`.
+
+
+Contract registration evidence: run `51402196634` passed all 30 Lab tests, including Field Notes registration, Kotlin/Compose blocking and modify-mode executor blockers. APK inspector evidence: run `51402597490` passed all 33 Lab tests and the Field Notes generator regression; the inspected APK findings are recorded in `docs/architecture-audit/apk-inspection.md`.

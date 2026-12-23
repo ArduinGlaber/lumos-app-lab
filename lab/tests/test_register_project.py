@@ -67,6 +67,23 @@ class RegisterProjectTests(unittest.TestCase):
             for item in state["project"]["known_failures"]
         ))
 
+    def test_kotlin_modify_contract_remains_blocked_without_native_patch_adapter(self):
+        project = json.loads(
+            (ROOT / "examples" / "whatsapp-bulk.project.json").read_text(encoding="utf-8")
+        )
+        project["brief"]["mode"] = "modify"
+        project["source"] = {
+            "repository": "owner/whatsapp-bulk",
+            "base_ref": "main",
+            "working_branch": "lumos/whatsapp-change",
+        }
+        path = self.write_contract(project, "whatsapp-modify.json")
+        state = register_module.register_project(path, self.database)
+        self.assertEqual(state["project"]["adapter_id"], "kotlin-compose")
+        self.assertEqual(state["project"]["status"], "blocked")
+        self.assertTrue(any("No executable modification adapter" in item["message"]
+                            for item in state["project"]["known_failures"]))
+
     def test_registers_modify_contract_with_repository_and_executor_blocker(self):
         project = json.loads(PROJECT_SPEC.read_text(encoding="utf-8"))
         project["brief"]["mode"] = "modify"

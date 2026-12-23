@@ -36,8 +36,15 @@ def validate(project_path: Path, schema_path: Path) -> dict[str, Any]:
 def load_adapter_registry(registry_path: Path | None = None) -> dict[str, Any]:
     path = registry_path or Path(__file__).resolve().parents[1] / "adapters" / "registry.json"
     registry = load_json(path)
-    if registry.get("registry_version") != 1 or not isinstance(registry.get("adapters"), list):
-        raise ValueError(f"Invalid adapter registry: {path}")
+    schema_path = path.with_name("ADAPTER.schema.json")
+    schema = load_json(schema_path)
+    errors = sorted(Draft202012Validator(schema).iter_errors(registry), key=lambda e: list(e.absolute_path))
+    if errors:
+        details = []
+        for error in errors:
+            location = ".".join(str(part) for part in error.absolute_path) or "$"
+            details.append(f"{location}: {error.message}")
+        raise ValueError("Adapter registry is invalid:\\n- " + "\\n- ".join(details))
     ids = [item.get("id") for item in registry["adapters"]]
     if any(not isinstance(value, str) or not value for value in ids) or len(ids) != len(set(ids)):
         raise ValueError("Adapter registry contains missing or duplicate adapter IDs.")

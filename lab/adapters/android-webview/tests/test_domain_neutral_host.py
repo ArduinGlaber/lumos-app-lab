@@ -107,7 +107,8 @@ class DomainNeutralHostTests(unittest.TestCase):
     def test_path_traversal_is_not_served(self):
         outside = Path(self.temp.name) / "secret.txt"
         outside.write_text("private", encoding="utf-8")
-        status, _, _ = self.request("/../secret.txt")
+        (self.web / "escape.txt").symlink_to(outside)
+        status, _, _ = self.request("/escape.txt")
         self.assertEqual(status, 404)
 
     def test_invalid_json_is_a_client_error(self):

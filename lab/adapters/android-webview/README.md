@@ -53,3 +53,10 @@ The adapter registry has two distinct Python/WebView entries:
 - `python-webview-starter` for the `general-mobile` domain. It generates a domain-neutral project shell, authenticated loopback API, project metadata endpoint and web UI. It does not generate business workflows or domain persistence.
 
 The Android workflow now generates Hello Lumos from its contract, copies the generated files into the Android host template, compiles the APK, and runs the same emulator HTTP and WebView instrumentation checks. This closes the gap between a hand-authored runtime demo and a contract-driven starter generation pipeline.
+
+
+## Field Notes migration to the shared host
+
+The Android Field Notes template now uses the same `runtime/loopback_host.py` transport as the generic starter. Its domain routes and SQLite/photo behavior live in `template/app/src/main/python/notes_api.py`; `server.py` is now a thin composition wrapper. Authentication, loopback binding, static asset containment, JSON limits and server lifecycle are no longer duplicated in the Android Notes server.
+
+The existing authentication/CRUD/photo tests still exercise the compatibility `create_handler` entry point and the real `start_server` lifecycle. The generic starter and Field Notes therefore share transport but retain separate domain logic. The standalone desktop/web output from `generate_web_python.py` remains a separate specialized implementation and is the next remaining duplication to assess.

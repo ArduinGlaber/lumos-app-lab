@@ -6,8 +6,8 @@ It stores project state and verifiable evidence without storing credentials.
 """
 from __future__ import annotations
 
-import json
 from contextlib import contextmanager
+import json
 import re
 import sqlite3
 from datetime import datetime, timezone
@@ -63,9 +63,10 @@ class ProjectStore:
     """SQLite-backed project registry with revisions, events and build/test evidence."""
 
     def __init__(self, database_path: str | Path):
+        if str(database_path) == ":memory:":
+            raise ProjectStoreError("ProjectStore requires a file-backed database for durable state.")
         self.database_path = Path(database_path)
-        if str(database_path) != ":memory:":
-            self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        self.database_path.parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
     def _connect(self) -> sqlite3.Connection:
@@ -86,6 +87,7 @@ class ProjectStore:
 
     def _initialize(self) -> None:
         with self._session() as connection:
+            connection.execute("PRAGMA journal_mode = WAL")
             connection.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS projects (
@@ -161,6 +163,9 @@ class ProjectStore:
         failures = record.get("known_failures", [])
         if not isinstance(approvals, list) or not isinstance(failures, list):
             raise ProjectStoreError("approvals and known_failures must be arrays.")
+        for field in ("repository", "branch", "adapter_id", "current_task", "next_action"):
+            if record.get(field) is not None and not isinstance(record[field], str):
+                raise ProjectStoreError(f"{field} must be a string when provided.")
         now = _now()
         values = {
             "project_id": project_id,
@@ -223,8 +228,14 @@ class ProjectStore:
             not isinstance(changes["status"], str) or changes["status"] not in PROJECT_STATUSES
         ):
             raise ProjectStoreError(f"status must be one of: {', '.join(sorted(PROJECT_STATUSES))}.")
-        if "commit_sha" in changes and changes["commit_sha"] is not None and not re.fullmatch(
-            r"[a-fA-F0-9]{7,64}", str(changes["commit_sha"])
+        for field in ("name", "repository", "branch", "adapter_id", "current_task", "next_action"):
+            if field in changes and changes[field] is not None and not isinstance(changes[field], str):
+                raise ProjectStoreError(f"{field} must be a string when provided.")
+        if "name" in changes and not changes["name"].strip():
+            raise ProjectStoreError("Project name cannot be blank.")
+        if "commit_sha" in changes and changes["commit_sha"] is not None and (
+            not isinstance(changes["commit_sha"], str)
+            or not re.fullmatch(r"[a-fA-F0-9]{7,64}", changes["commit_sha"])
         ):
             raise ProjectStoreError("commit_sha must be a hexadecimal Git commit identifier.")
 
@@ -282,7 +293,7 @@ class ProjectStore:
         if unknown:
             raise ProjectStoreError(f"Unsupported evidence fields: {', '.join(sorted(unknown))}.")
         kind = evidence.get("kind")
-        if kind not in EVIDENCE_KINDS:
+        if not isinstance(kind, str) or kind not in EVIDENCE_KINDS:
             raise ProjectStoreError(f"Evidence kind must be one of: {', '.join(sorted(EVIDENCE_KINDS))}.")
         status = evidence.get("status")
         if not isinstance(status, str) or not status.strip():
@@ -290,10 +301,18 @@ class ProjectStore:
         digest = evidence.get("artifact_sha256")
         if digest is not None and (not isinstance(digest, str) or not SHA256.fullmatch(digest)):
             raise ProjectStoreError("artifact_sha256 must contain exactly 64 hexadecimal characters.")
+        source_commit = evidence.get("source_commit")
+        if source_commit is not None and (
+            not isinstance(source_commit, str) or not re.fullmatch(r"[a-fA-F0-9]{7,64}", source_commit)
+        ):
+            raise ProjectStoreError("source_commit must be a hexadecimal Git commit identifier.")
         toolchain = evidence.get("toolchain", {})
         details = evidence.get("details", {})
         if not isinstance(toolchain, dict) or not isinstance(details, dict):
             raise ProjectStoreError("toolchain and details must be objects.")
+        for field in ("environment", "report_uri"):
+            if evidence.get(field) is not None and not isinstance(evidence[field], str):
+                raise ProjectStoreError(f"{field} must be a string when provided.")
         created_at = _now()
         with self._session() as connection:
             self._require_project(connection, project_id)

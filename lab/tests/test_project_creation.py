@@ -75,6 +75,31 @@ class ProjectCreationToolTests(unittest.TestCase):
         self.assertEqual({item["kind"] for item in evidence}, {"test", "artifact"})
         self.assertTrue(all(item["source_commit"] == head for item in evidence))
 
+    def test_creates_a_python_web_sqlite_project_for_an_unrelated_domain(self):
+        contract = copy.deepcopy(self.contract)
+        contract["project"]["id"] = "inventory-web"
+        contract["project"]["name"] = "Inventory Web"
+        contract["project"]["domain"] = "inventory"
+        contract["brief"]["user_goal"] = "Create an inventory management website."
+        contract["target"].update({
+            "platform": "web",
+            "application_type": "web",
+            "stack": "python-web",
+            "frontend": "html-css-js",
+            "backend": "python",
+        })
+        result = create_project_from_spec(contract, self.database, self.workspace)
+        output = Path(result["workspace_path"])
+        self.assertEqual(result["status"], "created")
+        self.assertEqual(result["adapter_id"], "python-web-starter")
+        self.assertTrue((output / "server.py").is_file())
+        self.assertTrue((output / "web" / "index.html").is_file())
+        self.assertTrue((output / ".gitignore").is_file())
+        project = ProjectStore(self.database).get_project("inventory-web")
+        self.assertEqual(project["adapter_id"], "python-web-starter")
+        self.assertEqual(project["status"], "active")
+        self.assertEqual(project["commit_sha"], result["commit_sha"])
+
     def test_unsupported_native_stack_is_registered_as_blocked_without_source(self):
         contract = copy.deepcopy(self.contract)
         contract["project"]["id"] = "native-messenger"

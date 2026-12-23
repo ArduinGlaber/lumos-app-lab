@@ -79,8 +79,7 @@ def resolve_adapter(project: dict[str, Any], registry: dict[str, Any]) -> dict[s
     # An explicitly selected stack may still prefer its exact domain adapter.
     candidates.sort(key=lambda item: (
         item.get("status") != "implemented",
-        0 if requested_stack == "auto" and "*" in item.get("domains", []) else
-        1 if "*" in item.get("domains", []) else 0,
+        ("*" in item.get("domains", [])) != (requested_stack == "auto"),
     ))
     return candidates[0]
 

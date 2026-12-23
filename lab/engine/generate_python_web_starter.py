@@ -43,6 +43,7 @@ def _server_source(project: dict[str, Any]) -> str:
 from __future__ import annotations
 
 import json
+import mimetypes
 import os
 import sqlite3
 from datetime import datetime, timezone

@@ -59,3 +59,7 @@ A follow-up code review found that the loopback Python server was stopped before
 
 ## Renderer restart evidence from run 51406353279
 The Field Notes suite passed 6/7. The only failure was the native Take photo lookup. DOM diagnostics proved the button was visible, focused and within the viewport; the foreground package was still org.lumos.generated. The hierarchy showed the WebView and Saved notes section but omitted the entire upper form. Per-test logcat recorded a Chromium renderer crash immediately before a replacement sandboxed renderer started. There was no Pixel Launcher ANR overlay. This is a third distinct failure class (renderer restart / accessibility-tree refresh), separate from launcher ANR and ordinary viewport visibility. The next step is to compare another full instrumentation run before changing production UI or test selectors.
+
+
+## CI emulator contention mitigation
+The Field Notes and generic Hello Lumos Android jobs are now serialized: the generic job waits for the Field Notes job to finish, but uses `if: always()` so its independent result is still collected if Field Notes fails. This avoids running two emulator/Chromium instrumentation workloads concurrently on separate runners during the same workflow, reducing shared-runner resource pressure while preserving independent coverage.

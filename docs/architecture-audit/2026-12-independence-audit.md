@@ -90,3 +90,16 @@ Lumos is a useful prototype and a tested Field Notes vertical slice, but is not 
 - Regression tests cover Kotlin/Compose routing and unknown-domain rejection.
 
 Validation status: source changes are committed on an isolated branch; GitHub Actions validation is pending. This is not yet evidence of a working Kotlin/Compose generator or an end-to-end non-notes app.
+
+
+## External project comparison — WhatsApp Bulk
+
+Repository inspected at commit `c2ac66da963253c33a41ab12caf3a1bdc2be415b`; no files were copied or modified.
+
+- The actual application source is Kotlin + Jetpack Compose, with an Android `ComponentActivity` and a static Compose home screen. The visible campaign/destination/queue cards are placeholders; the primary action has no implementation yet.
+- Build configuration uses Android Gradle Plugin 8.10.1, Kotlin/Compose plugin 2.1.20, Java 17, compile SDK 36 and min SDK 30.
+- The app Gradle dependencies contain Compose/AndroidX and JUnit, but no Room dependency. The README and architecture/database documents describe Room/SQLite as planned, not implemented.
+- The only current unit-test source is the generated ExampleUnitTest; the workflow runs unit tests, lint and debug APK assembly, then uploads the APK.
+- Therefore WhatsApp Bulk currently proves that a separate Kotlin/Compose Android repository and its own CI/build lifecycle exist. It does not yet prove a completed campaign workflow, persistent Room model, destination handling, or a reusable Kotlin generator in Lumos.
+
+Adapter implication: Kotlin/Compose is a valid distinct target stack, but Lumos must keep it explicitly unavailable for automated generation until it has an implemented generator/build contract and tests. The registry entry is intentionally marked `planned`, not `implemented`.

@@ -297,6 +297,22 @@
         "Run 51149865432: after applying the same viewport precondition to Choose photos, all 7 Android instrumentation tests passed."
       ],
       "regression": "Both takePhotoLaunchesTheNativeSystemCamera and webViewPhotoInputOpensNativeAndroidDocumentPicker scroll their own button into view, verify viewport intersection, tap through UiDevice, and assert that the corresponding native Android activity opens."
+    },
+    {
+      "id": "CL-019",
+      "title": "Keep the Lab product UI separate from generated application interfaces",
+      "areas": [
+        "ui",
+        "test-harness",
+        "documentation"
+      ],
+      "status": "active",
+      "rule": "The Lumos App Lab workspace UI and the frontend generated for user applications are separate products with different lifecycles. Implement and test the Lab workspace under lab/ui; do not silently repurpose generator templates or the Android WebView app shell for the Lab's own interface.",
+      "evidence": [
+        "Explore at base commit d59a7064c8cd859125e2da44ab9de888ed9cc40 confirmed that the repository contained a generated-notes frontend and Android app shell but no Lab product workspace UI.",
+        "Initial Lab UI implementation on feat/lumos-lab-mobile-ui; CI regression evidence pending."
+      ],
+      "regression": "LabUITests.test_ui_assets_keep_the_three_approved_sections and LabUITests.test_local_server_serves_ui_health_and_explicit_api_boundary"
     }
   ]
 }

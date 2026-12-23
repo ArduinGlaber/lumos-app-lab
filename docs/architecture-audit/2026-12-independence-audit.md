@@ -146,3 +146,14 @@ These results validate the Python planner/registry tests and Field Notes generat
 | WhatsApp Bulk as independent target | Partial external reference | Separate Kotlin/Compose repo and build workflow; app functionality and Room persistence are still planned. |
 
 The lab is therefore not yet an end-to-end multi-project factory. The validated boundary is contract validation + adapter selection for the current Field Notes reference case; other stacks must remain blocked until their adapter pipelines are implemented and tested.
+
+
+## Contract-driven Python/WebView starter adapter
+
+The adapter registry now distinguishes the specialized Field Notes generator from a generic starter:
+- `python-webview` remains restricted to the `local-notes` domain.
+- `python-webview-starter` supports `general-mobile` contracts using the same Python/WebView stack and generates a neutral shell plus authenticated local API.
+- `lab/examples/hello-lumos.project.json` is the starter fixture. The Android workflow generates its server and web UI from this contract before assembling the APK.
+- The generic generator explicitly reports that business workflows, domain persistence and production release configuration are not implemented.
+
+This is the first contract-to-generated-APK vertical slice for a domain other than Field Notes. It does not mean every domain can be generated fully from requirements; unsupported or unimplemented domain behavior remains visible as work to be done.

@@ -174,7 +174,11 @@ jobs:
           gradle --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
           mkdir -p "$RUNNER_TEMP/hello-lumos-apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/hello-lumos-apk/hello-lumos-debug.apk"
-          sha256sum "$RUNNER_TEMP/hello-lumos-apk/hello-lumos-debug.apk" > "$RUNNER_TEMP/hello-lumos-apk/SHA256SUMS.txt"
+          cp -a "$GENERATED" "$RUNNER_TEMP/hello-lumos-apk/generated-source"
+          cd "$RUNNER_TEMP/hello-lumos-apk"
+          zip -qr hello-lumos-generated-source.zip generated-source
+          sha256sum hello-lumos-debug.apk hello-lumos-generated-source.zip > SHA256SUMS.txt
+          printf '{"commit":"%s","workflow_run_id":"%s","project_contract":"lab/examples/hello-lumos.project.json","adapter_id":"python-webview-starter","generator":"lab/engine/generate_webview_starter.py"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > provenance.json
       - name: Upload independent sample APK
         if: always()
         uses: actions/upload-artifact@v4

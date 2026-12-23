@@ -127,6 +127,8 @@ jobs:
           retention-days: 7
 
   build-and-smoke-test-generic:
+    if: always()
+    needs: [build-and-smoke-test]
     name: Build and test independent Hello Lumos application
     runs-on: ubuntu-24.04
     timeout-minutes: 35

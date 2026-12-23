@@ -332,6 +332,25 @@
         "PR #14 run 51397467449 after detaching before destroy: 7/7 tests passed; the captured reports contained no attached-WebView warning or Pixel Launcher ANR. Chromium renderer termination messages remained."
       ],
       "regression": "Android instrumentation suite (7 tests) must pass; inspect per-test logcat for absence of 'WebView.destroy() called while WebView is still attached to window'. Track camera selector failures separately from teardown warnings."
+    },
+    {
+      "id": "CL-021",
+      "title": "Capture the native accessibility hierarchy when a WebView control lookup flakes",
+      "areas": [
+        "android",
+        "uiautomator",
+        "webview",
+        "accessibility",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "If UI Automator intermittently cannot find a WebView button that the DOM reports as visible, preserve the native accessibility hierarchy at the exact failure point and correlate it with DOM readiness, viewport geometry and Chromium logcat. Do not infer that the HTML control is absent or change selectors without that evidence.",
+      "evidence": [
+        "Run 51397752729: takePhotoLaunchesTheNativeSystemCamera failed to find 'Take photo'; the same seven-test suite passed 7/7 in run 51397961424 with the old teardown code.",
+        "Run 51397467449: after detaching WebView before destroy, all 7 tests passed and the attached-WebView warning disappeared.",
+        "Run 51398756154: with the detach fix still present, the camera accessible-control lookup failed again (6/7); no attached-WebView warning or Pixel Launcher ANR was present, while Chromium renderer termination messages remained."
+      ],
+      "regression": "On any missing native WebView control, include the accessibility hierarchy in the failure output. Repeat the full instrumentation suite and classify selector, renderer, ANR and lifecycle warnings separately."
     }
   ]
 }

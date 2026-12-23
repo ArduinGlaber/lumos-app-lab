@@ -145,7 +145,9 @@ JS = """(() => {
     return response.json();
   }
 
-  window.lumosSmokeApi = api;\n\n  async function checkService() {
+  window.lumosSmokeApi = api;
+
+  async function checkService() {
     try {
       const health = await api("/api/health");
       status.textContent = health.message + " · " + health.app;

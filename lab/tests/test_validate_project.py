@@ -115,7 +115,6 @@ class ProjectContractTests(unittest.TestCase):
             "base_ref": "main",
             "working_branch": "lumos/modify-notes",
         }
-        validated = validate_project.validate(EXAMPLE, SCHEMA) if False else project
         temp = ROOT / "examples" / "_valid-modify.tmp.json"
         try:
             temp.write_text(json.dumps(project), encoding="utf-8")

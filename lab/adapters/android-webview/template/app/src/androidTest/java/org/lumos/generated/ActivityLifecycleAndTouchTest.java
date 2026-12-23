@@ -12,8 +12,6 @@ import java.lang.reflect.Field;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
-import java.io.File;
-import java.nio.file.Files;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import static org.junit.Assert.assertEquals;
@@ -119,16 +117,8 @@ public final class ActivityLifecycleAndTouchTest {
             try {
                 AndroidAccessibilityTestSupport.tapUniqueButton(device, "Save note", 10_000);
             } catch (AssertionError error) {
-                File hierarchy = new File(
-                        InstrumentationRegistry.getInstrumentation()
-                                .getTargetContext().getFilesDir(),
-                        "lumos-window-hierarchy.xml");
-                device.dumpWindowHierarchy(hierarchy);
-                String dump = new String(Files.readAllBytes(hierarchy.toPath()));
-                android.util.Log.e("LumosUiHierarchy", dump);
                 throw new AssertionError(
-                        "Save control not uniquely exposed to Android accessibility. "
-                                + "Hierarchy: " + dump, error);
+                        "Save control not uniquely exposed to Android accessibility.", error);
             }
             waitFor(scenario,
                     "document.querySelector('#notes').innerText.includes('UI Automator tap')");

@@ -10,6 +10,8 @@ This log records defects and discoveries from application creation, modification
 - **Root cause:** The UI Automator locator was based on ambiguous visible text. A static heading such as “Saved notes” could satisfy the text query, so the test did not reliably identify the Save button.
 - **Responsible layer:** Android instrumentation test harness / locator strategy. The generated application template was not shown to be defective.
 - **Correction:** Require the Android accessibility class android.widget.Button and an exact accessible name. Apply the same rule to Delete. Centralize the strategy in AndroidAccessibilityTestSupport and reject zero or multiple matches.
+
+- **Follow-up review:** The original teardown order stopped Python before stopping WebView loading. The new order destroys the detached WebView first, then stops the server; CI validation is pending.
 - **Regression:** saveAndDeleteButtonsRespondToRealDeviceTaps runs on the Android emulator, uses the shared helper, and performs actual UI Automator taps. The full instrumentation suite must pass before this incident is closed.
 - **Evidence:** Run 51036367748 passed all three instrumentation tests after the selector was constrained to android.widget.Button; this validates the original correction. A subsequent run must validate the shared helper itself.
 - **General lesson:** UI tests must target actionable controls by semantic accessibility role/class and exact accessible name, not by text-only or positional guesses. A passing test is evidence of the exercised interaction, not a full accessibility audit.
@@ -153,3 +155,63 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Evidence:** Initial implementation on branch `feat/lumos-lab-mobile-ui`; CI result pending.
 - **General lesson:** A product's own workspace UI must remain separate from the UI generated for applications built by that product.
 - **Closure status:** Active until the new regression tests pass in GitHub Actions.
+
+
+## CL-020 — Detach WebView before destroying the Activity view
+
+- **Date:** 2026-12-23
+- **Affected validation:** Android WebView lifecycle instrumentation, PR #12 failure and PR #14 correction.
+- **Observed failure:** Run 51395763019 built the APK but failed three of seven instrumentation tests. The per-test logs repeatedly emitted `WebView.destroy() called while WebView is still attached to window`.
+- **Root cause:** The Activity teardown path destroyed the WebView while it remained attached to its parent. This is a concrete lifecycle defect; it is not established as the sole cause of every intermittent instrumentation failure.
+- **Responsible layer:** Android Activity lifecycle / WebView resource teardown.
+- **Correction:** Stop WebView loading, remove it from its parent `ViewGroup`, call `WebView.destroy()`, and only then stop the embedded loopback Python server. This prevents active page requests racing server shutdown.
+- **Regression:** Full `connectedDebugAndroidTest` suite, including Activity recreation, real Save/Delete taps, photo picker and camera flows. Inspect XML and per-test logcat, not only Gradle's final status.
+- **Evidence:** PR #13 run 51397752729 with the old teardown code passed 6/7; the camera test failed to find its accessible control and attached-WebView warnings remained. Another old-code run, 51397961424, passed 7/7 but still emitted nine attached-WebView warnings, proving that the selector failure is intermittent and that green status alone does not clear the teardown defect. PR #14 run 51397467449, after detaching before destroy, passed all seven tests (XML: 0 failures, 0 errors); its reports contained no attached-WebView warning or Pixel Launcher ANR. Chromium renderer termination messages remained but did not fail tests.
+- **General lesson:** Android views with their own rendering process must be detached from the view hierarchy before destruction. Preserve native interaction assertions and classify remaining emulator/runtime messages separately from test outcomes.
+- **Closure status:** The teardown warning correction is validated in the CI emulator. It does not prove the sole cause of the intermittent camera selector failure. Physical-device validation remains a separate acceptance layer.
+
+
+## CL-021 — Capture the native accessibility hierarchy and foreground package
+
+- **Date:** 2026-12-23
+- **Affected validation:** Android WebView instrumentation, especially `takePhotoLaunchesTheNativeSystemCamera`.
+- **Observed:** Run 51397752729 failed the `Take photo` lookup (6/7); run 51397961424 passed 7/7 with the old teardown code; run 51397467449 passed 7/7 after the detach correction; run 51398756154 again failed the camera lookup (6/7) without an ANR.
+- **New diagnostic evidence:** Run 51400610211 failed 3/7. The failure-time hierarchy for Save note, Choose photos and Take photo showed `com.android.systemui` and the system dialog `Pixel Launcher isn't responding`. The app controls were absent because the emulator was showing a system ANR surface. This confirms the emulator-stall class already described by CL-016.
+- **Evidence boundary:** The 51398756154 camera lookup failure had no Pixel Launcher ANR. Run 51401846032 also had no ANR for the photo controls: the foreground package was org.lumos.generated and the WebView/Saved notes tree was present, but Choose photos and Take photo were absent from the native tree. This is a separate WebView accessibility synchronization case from the system ANR overlay.
+- **Responsible layer:** Android emulator / system UI / WebView accessibility synchronization; exact cause of non-ANR selector failures remains under investigation.
+- **Diagnostic correction:** The shared UIAutomator helper logs the foreground package and native accessibility hierarchy. The camera and picker tests now also capture DOM visibility, computed style, focus and viewport geometry on failure; they focus the DOM control and wait for native UI idle before attempting the real tap. The duplicate Save-button dump was removed so all controls use the same diagnostic.
+- **Regression:** Repeat all seven instrumentation tests; for every missing control, preserve the foreground package and hierarchy, then classify ANR/system surface, renderer, viewport and selector state separately.
+- **Closure status:** Active. The attached-WebView teardown warning is addressed separately by CL-020; the emulator ANR and non-ANR selector instability are not yet considered fixed.
+
+## CL-022 — Compile Android instrumentation against Android platform APIs
+
+- **Date:** 2026-12-23
+- **Affected validation:** PR #14 diagnostic accessibility-hierarchy capture, Android instrumentation compilation.
+- **Observed failure:** Run 51400019214 failed before emulator startup at `compileDebugAndroidTestJavaWithJavac`: the Android platform stubs did not expose `java.nio.file.Files.readString(Path, Charset)`, even though CI used JDK 17.
+- **Root cause:** The test helper was written against Java SE/JDK API availability rather than the API surface provided by the Android compile SDK.
+- **Responsible layer:** Android instrumentation source / platform API compatibility.
+- **Correction:** Replace `Files.readString` with `FileInputStream`, `ByteArrayOutputStream` and `StandardCharsets.UTF_8`.
+- **Regression:** The Android workflow must compile the instrumentation source set before connected tests. Preserve the failure-time accessibility hierarchy capture.
+- **General lesson:** JDK 17 being available to Gradle does not make every Java SE API available in `android.jar`. Check the Android platform API surface for all app and instrumentation sources.
+- **Closure status:** Pending Android CI rerun after the compatibility correction.
+
+
+## 2026-12-23 — WebView renderer restart leaves an incomplete native accessibility tree
+
+- **Síntoma:** In Android run 51406353279, the native UIAutomator lookup for Take photo failed although JavaScript reported the button as visible, focused and inside the viewport.
+- **Evidencia:** The test XML reported 6/7 passing. The foreground package remained org.lumos.generated; the DOM snapshot showed display:inline-block, visibility:visible, opacity:1, focused:true and a non-zero viewport rectangle. The native hierarchy contained the WebView and Saved notes subtree, but the entire upper form subtree was absent.
+- **Causa probable / evidencia de entorno:** Per-test logcat recorded Chromium renderer process 4674 crashing immediately before a replacement sandboxed WebView process launched. No Pixel Launcher ANR dialog was present. This is consistent with a renderer restart and stale/incomplete accessibility snapshot; it is not evidence that the HTML selector is wrong.
+- **Capa responsable:** Android emulator / Chromium WebView renderer / UIAutomator accessibility synchronization. The app's native camera bridge was not reached by this failed test.
+- **Acción:** Preserve the renderer-crash evidence in CL-021. Do not weaken the native-tap assertion or change HTML labels based on this failure. Compare the next complete run and only then decide whether the Activity needs explicit onRenderProcessGone recovery or the test harness needs a bounded accessibility refresh.
+- **Estado:** Diagnóstico mejorado; no aplicación fix claimed. Latest independent Hello Lumos Android job remains green.
+- **Prueba de regresión:** Re-run the complete seven-test Field Notes instrumentation suite and require the camera control to reappear in the native tree after any renderer restart.
+
+
+## 2026-12-23 — Wait for Activity token delivery before generic WebView API probes
+
+- **Síntoma:** In run 51407204106, the independent Hello Lumos emulator HTTP probe passed, but GenericWebViewSmokeTest failed with Authentication token not received.
+- **Causa raíz:** The JavaScript API wrapper existed before MainActivity dispatched the per-Activity authentication token. The instrumentation treated wrapper availability as API readiness and raced token injection.
+- **Capa responsable:** Test harness / WebView startup synchronization, not the Python host or API route.
+- **Corrección:** The frontend now sets window.__lumosAuthReady only after receiving lumos-auth-token; instrumentation waits for that flag before calling authenticated routes.
+- **Estado:** Fix added; awaiting the next Android instrumentation run.
+- **Prueba de regresión:** The generic WebView instrumentation test must wait for token readiness and then read /api/health; the emulator smoke script continues to assert unauthenticated HTTP 401.

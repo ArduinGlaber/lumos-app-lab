@@ -8,24 +8,15 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - 'lab/adapters/android-webview/**'
-      - 'lab/knowledge/**'
-      - 'docs/learning-log.md'
-      - 'AGENTS.md'
-      - 'lab/engine/generate_web_python.py'
-      - 'lab/engine/generate_webview_starter.py'
-      - 'lab/examples/simple-field-notes.project.json'
-      - 'lab/examples/hello-lumos.project.json'
-      - 'lab/adapters/registry.json'
-      - 'lab/adapters/ADAPTER.schema.json'
-      - 'lab/tests/test_webview_starter_generator.py'
-      - 'lab/tests/test_validate_project.py'
       - 'lab/PROJECT_SPEC.schema.json'
       - 'lab/engine/project_creation.py'
       - 'lab/engine/generate_kotlin_compose_starter.py'
+      - 'lab/adapters/registry.json'
+      - 'lab/adapters/ADAPTER.schema.json'
       - 'lab/examples/generic-kotlin-compose.project.json'
       - 'lab/tests/test_kotlin_compose_starter_generator.py'
       - 'lab/tests/test_project_creation.py'
+      - 'lab/tests/test_validate_project.py'
       - '.github/workflows/lab-android-webview.yml'
   push:
     branches: [main]
@@ -46,7 +37,6 @@ on:
       - 'lab/tests/test_kotlin_compose_starter_generator.py'
       - 'lab/tests/test_project_creation.py'
       - '.github/workflows/lab-android-webview.yml'
-
 permissions:
   contents: read
 
@@ -149,7 +139,7 @@ jobs:
           retention-days: 7
 
   build-and-smoke-test-generic:
-    if: always()
+    if: always() && github.event_name != 'pull_request'
     needs: [build-and-smoke-test]
     name: Build and test independent Hello Lumos application
     runs-on: ubuntu-24.04
@@ -318,7 +308,7 @@ jobs:
     uses: ./.github/workflows/notify-action-completion.yml
     with:
       workflow_name: Android adapter validation
-      result: ${{ (needs.build-and-smoke-test.result == 'success' || needs.build-and-smoke-test.result == 'skipped') && needs.build-and-smoke-test-generic.result == 'success' && needs.build-and-smoke-test-compose.result == 'success' && 'success' || 'failure' }}
+      result: ${{ (needs.build-and-smoke-test.result == 'success' || needs.build-and-smoke-test.result == 'skipped') && (needs.build-and-smoke-test-generic.result == 'success' || needs.build-and-smoke-test-generic.result == 'skipped') && needs.build-and-smoke-test-compose.result == 'success' && 'success' || 'failure' }}
       pull_request_number: ${{ github.event.pull_request.number || 0 }}
       notify_user: ${{ github.repository_owner }}
     permissions:

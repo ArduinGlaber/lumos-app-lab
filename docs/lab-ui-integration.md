@@ -54,7 +54,7 @@ python3 lab/ui/serve.py
 
 Open the loopback URL printed by the server. Do not put provider credentials in browser storage, project contracts or source files.
 
-## Not implemented yet
+## Current capability and remaining gaps
 
 The assistant now has one narrowly scoped tool: create a project from a validated contract using a registered domain-neutral starter. It currently supports Android with Python/WebView and browser-based web projects with Python, HTML/CSS/JavaScript and SQLite. On an explicit create request it validates the contract, rejects common embedded credential patterns, generates the scaffold outside the Lab source repository, performs Python compilation and JavaScript syntax checks when Node.js is available, initializes a local Git repository and records the commit, events and evidence in SQLite. Unsupported stacks are registered as blocked; they are never routed into an unrelated generator.
 

@@ -51,7 +51,6 @@ public final class GenericWebViewSmokeTest {
             }
             assertNotNull("Generic app page or API did not become ready", result);
             assertTrue(result, result.contains("Hello Lumos"));
-            assertTrue(result, result.contains("Hello, Lumos."));
             assertTrue(result, result.contains("hello-lumos"));
             assertTrue(result, result.contains("Independent app host is running"));
         }

@@ -117,7 +117,7 @@ private fun StarterScreen() {{
                     if (value.isNotEmpty()) {{
                         records.add(value)
                         input = ""
-                    }
+                    }}
                 }},
                 enabled = input.isNotBlank(),
             ) {{

@@ -106,6 +106,15 @@ class ProjectCreationToolTests(unittest.TestCase):
             "blocked",
         )
 
+    def test_embedded_credentials_are_rejected_before_any_files_are_created(self):
+        contract = copy.deepcopy(self.contract)
+        contract["brief"]["user_goal"] = (
+            "Create an inventory application with api_key=abcdefghijklmnopqrstuvwxyz123456."
+        )
+        with self.assertRaisesRegex(ValueError, "Possible credential detected"):
+            create_project_from_spec(contract, self.database, self.workspace)
+        self.assertFalse((self.workspace / "inventory-manager").exists())
+
     def test_tool_rejects_modification_contracts(self):
         contract = copy.deepcopy(self.contract)
         contract["brief"]["mode"] = "modify"

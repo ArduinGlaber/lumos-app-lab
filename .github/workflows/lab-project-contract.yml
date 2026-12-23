@@ -12,6 +12,8 @@ on:
     paths:
       - 'lab/PROJECT_SPEC.schema.json'
       - 'lab/engine/**'
+      - 'lab/adapters/registry.json'
+      - 'lab/adapters/registry.json'
       - 'lab/tests/**'
       - 'lab/examples/**'
       - 'lab/knowledge/**'

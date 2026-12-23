@@ -28,8 +28,6 @@ def _require_supported_target(project: dict[str, Any]) -> None:
         for key, value in expected.items()
         if target.get(key) != value
     ]
-    if project["project"].get("domain") != "general-mobile":
-        mismatches.append("project.domain must be 'general-mobile'")
     if mismatches:
         raise ValueError("The WebView starter adapter does not support this contract: " + "; ".join(mismatches))
 

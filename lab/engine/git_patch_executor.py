@@ -53,7 +53,7 @@ def prepare_worktree(
     if not BRANCH_PATTERN.fullmatch(working_branch):
         raise ValueError("Working branch must match lumos/<lowercase-name>.")
     _git(repository, "check-ref-format", "--branch", working_branch)
-    _git(repository, "check-ref-format", base_ref)
+    _git(repository, "check-ref-format", "--allow-onelevel", base_ref)
     base_commit = _git(repository, "rev-parse", "--verify", f"{base_ref}^{{commit}}").strip()
 
     worktree = Path(worktree_path).resolve()

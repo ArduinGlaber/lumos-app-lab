@@ -22,6 +22,12 @@ if str(ENGINE_ROOT) not in sys.path:
 from project_store import ProjectStore, ProjectStoreError  # noqa: E402
 from validate_project import build_plan, load_json, validate_data  # noqa: E402
 from generate_webview_starter import generate as generate_webview_starter  # noqa: E402
+from generate_python_web_starter import generate as generate_python_web_starter  # noqa: E402
+
+GENERIC_GENERATORS = {
+    "python-webview-starter": generate_webview_starter,
+    "python-web-starter": generate_python_web_starter,
+}
 
 
 SECRET_PATTERNS = (
@@ -62,7 +68,7 @@ def create_project_tool_definition() -> list[dict[str, Any]]:
             "description": (
                 "Create a new application project only after the user explicitly asks to create it. "
                 "Supply a complete Lumos project contract. The current generic source generator supports "
-                "Android projects using Python/WebView across application domains; unsupported targets "
+                "Android Python/WebView and web Python/HTML/CSS/JS/SQLite projects across application domains; unsupported targets "
                 "are recorded as blocked and no source is generated."
             ),
             "parameters": {
@@ -162,14 +168,16 @@ def create_project_from_spec(
         raise ValueError(f"Project '{project_id}' is already registered.")
 
     plan = build_plan(contract)
+    adapter_id = plan.get("resolved_adapter")
+    generator = GENERIC_GENERATORS.get(adapter_id)
     if not plan.get("source_generation_ready"):
         return _blocked_project(contract, plan, store)
-    if plan.get("resolved_adapter") != "python-webview-starter":
+    if generator is None:
         return _blocked_project(
             contract,
             plan,
             store,
-            "The selected adapter is product-specific; conversational creation only invokes the domain-neutral python-webview-starter.",
+            "The selected adapter is not an approved domain-neutral generator; generic creation will not use product-specific code.",
         )
 
     configured_root = workspace_root or os.environ.get("LUMOS_PROJECTS_DIR")
@@ -192,7 +200,7 @@ def create_project_from_spec(
                 json.dumps(contract, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
-            report = generate_webview_starter(contract_path, output_dir)
+            report = generator(contract_path, output_dir)
 
         checks = ["project_contract_validation", "python_source_compilation"]
         skipped: list[str] = []
@@ -225,14 +233,14 @@ def create_project_from_spec(
             "branch": "main",
             "commit_sha": commit_sha,
             "contract_version": contract["schema_version"],
-            "adapter_id": "python-webview-starter",
+            "adapter_id": adapter_id,
             "status": "active",
             "current_task": "Generic application scaffold generated and locally versioned.",
             "next_action": "Implement and verify the project's domain-specific requirements and acceptance criteria.",
         })
         registered = True
         store.record_event(project_id, "project_source_generated", {
-            "adapter_id": "python-webview-starter",
+            "adapter_id": adapter_id,
             "workspace_path": str(output_dir),
             "commit_sha": commit_sha,
             "generated_files": report["generated_files"],
@@ -268,7 +276,7 @@ def create_project_from_spec(
             "status": "created",
             "project_id": project_id,
             "name": project["name"],
-            "adapter_id": "python-webview-starter",
+            "adapter_id": adapter_id,
             "workspace_path": str(output_dir),
             "branch": "main",
             "commit_sha": commit_sha,

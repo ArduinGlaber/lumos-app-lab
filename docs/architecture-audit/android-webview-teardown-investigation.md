@@ -51,3 +51,7 @@ The separate run 51398756154 failed only the camera lookup without a Pixel Launc
 Run 51401846032 failed the Choose photos and Take photo native lookups while `UiDevice.getCurrentPackageName()` still returned `org.lumos.generated`. The hierarchy contained the WebView and Saved notes section, but not the two photo-action buttons; no Pixel Launcher ANR dialog was present. This is distinct from the system-UI ANR in run 51400610211.
 
 The tests now focus the DOM button after scrolling, wait briefly for UIAutomator idle, and capture the element's text, aria-label, hidden state, computed display/visibility/opacity, focus state, bounding rectangle and viewport when the native tap still fails. The next CI result will show whether focusing the DOM element refreshes the WebView accessibility tree.
+
+
+## Teardown ordering refinement
+A follow-up code review found that the loopback Python server was stopped before WebView loading was halted. The Activity now stops loading, detaches and destroys the WebView, then stops the Python server. This avoids active WebView requests racing server shutdown. The updated ordering is included in the next Android CI run.

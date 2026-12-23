@@ -55,6 +55,10 @@ class LabUITests(unittest.TestCase):
         self.assertIn('fetch("/api/projects"', js)
         self.assertIn('fetch("/api/activity"', js)
         self.assertIn("renderLiveProjects", js)
+        self.assertIn("renderLiveProjects(projectRows);", js)
+        self.assertIn("renderLiveActivity(activityRows);", js)
+        self.assertIn("Aún no hay actividad registrada en SQLite local.", js)
+        self.assertNotIn("if(!items.length)return;", js)
         self.assertIn("Estado persistido recuperado como borrador", js)
         self.assertIn("todavía no se envía", html)
 

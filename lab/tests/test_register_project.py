@@ -79,8 +79,9 @@ class RegisterProjectTests(unittest.TestCase):
         state = register_module.register_project(path, self.database)
         self.assertEqual(state["project"]["repository"], "owner/field-notes")
         self.assertEqual(state["project"]["branch"], "lumos/modify-field-notes")
-        self.assertEqual(state["project"]["status"], "blocked")
-        self.assertTrue(any("no repository checkout/edit/commit executor" in item["message"]
+        self.assertEqual(state["project"]["status"], "planning")
+        self.assertEqual(state["project"]["next_action"], "inspect_existing_repository")
+        self.assertTrue(any("existing local clone and a reviewed unified diff" in item["message"]
                             for item in state["project"]["known_failures"]))
 
 

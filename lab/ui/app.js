@@ -26,6 +26,7 @@ async function sendMessage(){
   if(!response.ok)throw new Error(payload.error||"El servicio conversacional no está disponible.");
   if(typeof payload.reply!=="string"||!payload.reply.trim())throw new Error("El asistente devolvió una respuesta vacía.");
   conversation.push({role:"assistant",content:payload.reply});
+  if(payload.project&&payload.project.project_id)await loadWorkspaceData();
  }catch(error){
   const detail=error.message||"Error desconocido.";
   conversation.push({role:"assistant",content:"No pude procesar el mensaje. "+detail});

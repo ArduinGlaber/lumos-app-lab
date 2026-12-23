@@ -2,15 +2,37 @@
 "use strict";
 const $ = (s, root=document) => root.querySelector(s);
 const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-let toastTimer, activeProject="fichas", liveProjects=false;
-const projects={
- fichas:{title:"Fichas Lumos",description:"Aplicación Android para notas y fotografías, con almacenamiento local.",status:"En desarrollo",current:"Captura fotográfica y almacenamiento ya validados; el diseño de interfaz está pendiente.",next:"Continuar la evolución visual y revisar su integración con el proyecto original.",decisions:["Mantener el funcionamiento independiente de la app instalada.","Priorizar HTML, CSS y JavaScript; usar adaptadores Android sólo cuando sean necesarios.","No mezclar el repositorio de Fichas Lumos con el repositorio del laboratorio."],limits:"Resumen inicial de demostración. La conexión con repositorios e historial real aún no está implementada."},
- lab:{title:"Lumos App Lab",description:"Laboratorio conversacional para crear, modificar y recuperar aplicaciones.",status:"En desarrollo",current:"Motor Python y adaptador Android existentes; se integra la interfaz móvil aprobada.",next:"Conectar proyectos, actividad y conversación con servicios reales.",decisions:["Python como tecnología principal.","HTML, CSS y JavaScript para la interfaz.","Chat como experiencia central; Proyectos y Actividad como vistas de apoyo.","Android como plataforma prioritaria."],limits:"Shell web local. No incluye todavía conexión de IA, sincronización ni estado duradero."}
-};
+let toastTimer, activeProject=null, liveProjects=false, aiConfigured=false, conversation=[];
+const projects={};
 function notify(message){const node=$("#toast");node.textContent=message;node.classList.add("visible");clearTimeout(toastTimer);toastTimer=setTimeout(()=>node.classList.remove("visible"),3000);}
 function navigate(name){if(!["chat","projects","activity"].includes(name))return;$$("[data-screen]").forEach(section=>{const active=section.dataset.screen===name;section.classList.toggle("active",active);section.hidden=!active;});$$("[data-nav]").forEach(button=>{const active=button.dataset.nav===name;button.classList.toggle("selected",active);if(active)button.setAttribute("aria-current","page");else button.removeAttribute("aria-current");});window.scrollTo({top:0,behavior:"smooth"});history.replaceState(null,"","#"+name);}
-function drafts(){let values=[];try{values=JSON.parse(sessionStorage.getItem("lumos-ui-drafts")||"[]");}catch(_){}const list=$("#drafts");list.replaceChildren();values.slice(0,4).forEach(value=>{const card=document.createElement("div"),text=document.createElement("span"),state=document.createElement("small");card.className="draft";text.textContent=value.text;state.textContent="Borrador local · no enviado al asistente";card.append(text,state);list.append(card);});}
-function saveDraft(){const input=$("#message"),text=input.value.trim();if(!text){notify("Escribe una instrucción antes de guardarla.");input.focus();return;}let values=[];try{values=JSON.parse(sessionStorage.getItem("lumos-ui-drafts")||"[]");}catch(_){}values.unshift({text,createdAt:new Date().toISOString()});sessionStorage.setItem("lumos-ui-drafts",JSON.stringify(values.slice(0,8)));input.value="";drafts();notify("Borrador guardado en esta sesión. Aún no se ha enviado.");}
+function renderConversation(){
+ const root=$("#conversation");root.replaceChildren();
+ conversation.forEach(item=>{
+  const bubble=addText(root,"article","", "message "+item.role);
+  addText(bubble,"small",item.role==="user"?"TÚ":"LUMOS");
+  addText(bubble,"p",item.content);
+ });
+ root.scrollTop=root.scrollHeight;
+}
+async function sendMessage(){
+ const input=$("#message"),button=$("#send-message"),text=input.value.trim();
+ if(!text)return;
+ conversation.push({role:"user",content:text});
+ input.value="";button.disabled=true;renderConversation();
+ try{
+  const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({messages:conversation.slice(-20)})});
+  const payload=await response.json();
+  if(!response.ok)throw new Error(payload.error||"El servicio conversacional no está disponible.");
+  if(typeof payload.reply!=="string"||!payload.reply.trim())throw new Error("El asistente devolvió una respuesta vacía.");
+  conversation.push({role:"assistant",content:payload.reply});
+ }catch(error){
+  const detail=error.message||"Error desconocido.";
+  conversation.push({role:"assistant",content:"No pude procesar el mensaje. "+detail});
+ }finally{
+  button.disabled=false;renderConversation();input.focus();
+ }
+}
 function prompt(text){navigate("chat");$("#message").value=text;$("#message").focus();}
 function addText(parent,tag,text,className){const node=document.createElement(tag);if(className)node.className=className;node.textContent=text??"";parent.append(node);return node;}
 function statusInfo(status){const values={planning:["Planificación","active"],active:["En desarrollo","active"],blocked:["Bloqueado","review"],paused:["Pausado","review"],completed:["Terminado","done"],archived:["Archivado","done"]};return values[status]||[status||"Sin estado","review"];}
@@ -69,18 +91,21 @@ async function loadWorkspaceData(){
   if(!health.ok)throw new Error("Health check failed");
   $("#connection-label").textContent="API local conectada";
   $(".connection i").style.background="var(--green)";
-  const [projectResponse,activityResponse]=await Promise.all([fetch("/api/projects",{headers:{Accept:"application/json"}}),fetch("/api/activity",{headers:{Accept:"application/json"}})]);
+  const [projectResponse,activityResponse,aiResponse]=await Promise.all([fetch("/api/projects",{headers:{Accept:"application/json"}}),fetch("/api/activity",{headers:{Accept:"application/json"}}),fetch("/api/ai/status",{headers:{Accept:"application/json"}})]);
   if(!projectResponse.ok||!activityResponse.ok)throw new Error("Workspace API unavailable");
   const projectRows=await projectResponse.json(),activityRows=await activityResponse.json();
+  const aiStatus=aiResponse.ok?await aiResponse.json():{configured:false};aiConfigured=aiStatus.configured===true;
+  $("#connection-label").textContent=aiConfigured?"IA configurada":"IA pendiente de configuración";
+  $("#chat-hint").textContent=aiConfigured?"Chat conectado al proveedor configurado en el servidor.":"Configura LUMOS_AI_API_KEY y LUMOS_AI_MODEL en el entorno del servidor para activar el chat.";
   if(!Array.isArray(projectRows)||!Array.isArray(activityRows))throw new Error("Workspace API returned an invalid response");
   // An empty live registry is authoritative: clear sample fixtures instead of
   // presenting demonstration projects or activity as if they were persisted.
   renderLiveProjects(projectRows);
   renderLiveActivity(activityRows);
  }catch(_){
-  $("#connection-label").textContent="Interfaz local";
+  $("#connection-label").textContent="API local no disponible";
   $(".connection i").style.background="#e8b95c";
-  $("#notice-copy").textContent="Datos de muestra. El registro local no está disponible; la IA y la sincronización aún no están conectadas.";
+  $("#notice-copy").textContent="No se pudo acceder al registro local. No se muestran proyectos de ejemplo.";
  }
 }
 function summary(id){const item=projects[id];if(!item)return;activeProject=id;$("#dialog-title").textContent=item.title;const root=$("#dialog-content");root.replaceChildren();const add=(tag,text)=>{const node=document.createElement(tag);node.textContent=text;root.append(node);return node;};add("p",item.description);add("p","Estado: "+item.status);add("h3","Punto actual");add("p",item.current);add("h3","Siguiente paso");add("p",item.next);add("h3","Decisiones y datos registrados");const list=add("ul","");item.decisions.forEach(text=>{const li=document.createElement("li");li.textContent=text;list.append(li);});add("h3","Alcance de esta vista");add("p",item.limits);$("#summary-dialog").showModal();}
@@ -115,15 +140,15 @@ function filterProjects(){const filter=$("[data-project-filter].selected")?.data
 function filterActivity(kind){let count=0;$$("[data-activity-item]").forEach(item=>{const visible=kind==="all"||item.dataset.kind===kind;item.hidden=!visible;if(visible)count++;});if(!count)notify("No hay actividades para este filtro.");}
 $$("[data-nav]").forEach(button=>button.addEventListener("click",()=>navigate(button.dataset.nav)));
 $$("[data-prompt]").forEach(button=>button.addEventListener("click",()=>prompt(button.dataset.prompt)));
-$("#save-draft").addEventListener("click",saveDraft);
-$("#message").addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter")saveDraft();});
+$("#send-message").addEventListener("click",()=>void sendMessage());
+$("#message").addEventListener("keydown",event=>{if((event.ctrlKey||event.metaKey)&&event.key==="Enter"){event.preventDefault();void sendMessage();}});
 $("#project-search").addEventListener("input",filterProjects);
 $$("[data-project-filter]").forEach(button=>button.addEventListener("click",()=>{$$("[data-project-filter]").forEach(other=>{const selected=other===button;other.classList.toggle("selected",selected);other.setAttribute("aria-pressed",String(selected));});filterProjects();}));
 $$("[data-activity-filter]").forEach(button=>button.addEventListener("click",()=>{$$("[data-activity-filter]").forEach(other=>{const selected=other===button;other.classList.toggle("selected",selected);other.setAttribute("aria-pressed",String(selected));});filterActivity(button.dataset.activityFilter);}));
 document.addEventListener("click",event=>{const button=event.target.closest("[data-action]");if(!button)return;if(button.dataset.action==="summary")summary(button.dataset.project);if(button.dataset.action==="continue")void continueProject(button.dataset.project);});
 $("#close-dialog").addEventListener("click",()=>$("#summary-dialog").close());
 $("#dialog-continue").addEventListener("click",()=>{$("#summary-dialog").close();void continueProject(activeProject);});
-$("#settings").addEventListener("click",()=>notify("Servicio de IA y sincronización: pendientes de conexión."));
+$("#settings").addEventListener("click",()=>notify("Configura LUMOS_AI_BASE_URL (opcional), LUMOS_AI_API_KEY y LUMOS_AI_MODEL en el servidor. La clave no se guarda en el navegador."));
 $("#summary-dialog").addEventListener("click",event=>{if(event.target===$("#summary-dialog"))$("#summary-dialog").close();});
-const initial=location.hash.slice(1);navigate(["projects","activity"].includes(initial)?initial:"chat");drafts();filterProjects();void loadWorkspaceData();
+const initial=location.hash.slice(1);navigate(["projects","activity"].includes(initial)?initial:"chat");filterProjects();void loadWorkspaceData();
 })();

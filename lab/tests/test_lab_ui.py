@@ -183,8 +183,12 @@ class LabUITests(unittest.TestCase):
         self.assertEqual(status, 201)
         self.assertEqual(wbs_state["project"]["project_id"], "whatsapp-bulk")
         self.assertEqual(wbs_state["project"]["adapter_id"], "kotlin-compose")
-        self.assertEqual(wbs_state["project"]["status"], "blocked")
-        self.assertTrue(wbs_state["project"]["known_failures"])
+        self.assertEqual(wbs_state["project"]["status"], "planning")
+        self.assertEqual(
+            wbs_state["project"]["next_action"],
+            "generate_native_kotlin_compose_scaffold",
+        )
+        self.assertFalse(wbs_state["project"]["known_failures"])
 
         with self.assertRaises(HTTPError) as duplicate:
             self.request_json("/api/projects/register", whatsapp_bulk, "POST")

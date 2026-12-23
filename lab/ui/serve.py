@@ -174,7 +174,7 @@ class LabUIHandler(SimpleHTTPRequestHandler):
                     "You have one project-creation tool. Call it only when the user explicitly asks you "
                     "to create a new application and you have enough information to draft its contract. "
                     "Do not call it for brainstorming, explanations or modification requests. "
-                    "The generic generators currently create Android Python/WebView or web Python/HTML/CSS/JS+SQLite scaffolds across domains; "
+                    "The generic generators currently create Android Python/WebView, native Kotlin/Compose Android, or web Python/HTML/CSS/JS+SQLite scaffolds across domains; "
                     "it does not implement the app's business workflows, build an APK or publish remotely. "
                     "Never claim those later stages are complete. Never ask the user to paste passwords, "
                     "API keys or tokens into chat; use server-side environment variables or secret references."

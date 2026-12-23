@@ -56,9 +56,9 @@ Open the loopback URL printed by the server. Do not put provider credentials in 
 
 ## Current capability and remaining gaps
 
-The assistant now has one narrowly scoped tool: create a project from a validated contract using a registered domain-neutral starter. It currently supports Android with Python/WebView and browser-based web projects with Python, HTML/CSS/JavaScript and SQLite. On an explicit create request it validates the contract, rejects common embedded credential patterns, generates the scaffold outside the Lab source repository, performs Python compilation and JavaScript syntax checks when Node.js is available, initializes a local Git repository and records the commit, events and evidence in SQLite. Unsupported stacks are registered as blocked; they are never routed into an unrelated generator.
+The assistant now has one narrowly scoped tool: create a project from a validated contract using a registered domain-neutral starter. It currently supports Android with Python/WebView, native Android with Kotlin/Jetpack Compose, and browser-based web projects with Python, HTML/CSS/JavaScript and SQLite. On an explicit create request it validates the contract, rejects common embedded credential patterns, generates the scaffold outside the Lab source repository, performs Python compilation and JavaScript syntax checks when Node.js is available, initializes a local Git repository and records the commit, events and evidence in SQLite. Unsupported stacks are registered as blocked; they are never routed into an unrelated generator.
 
-This is a real creation vertical slice, not a universal generator. The available starters cover Android + Python/WebView and web + Python/HTML/CSS/JavaScript/SQLite across application domains; both produce scaffolds rather than domain-specific business workflows. It does not build an APK, publish a remote repository, or implement the app's full acceptance criteria. Modification tools, GitHub/repository synchronization, general build/test orchestration, job queue and user authentication remain unimplemented. Conversation history is held in the current browser page and is not yet durable. The SQLite registry and activity/evidence API remain local-only and are not a multi-user or remote service.
+This is a real creation vertical slice, not a universal generator. The available starters cover Android + Python/WebView, native Android + Kotlin/Compose, and web + Python/HTML/CSS/JavaScript/SQLite across application domains; all produce scaffolds rather than domain-specific business workflows. It does not build an APK, publish a remote repository, or implement the app's full acceptance criteria. Modification tools, GitHub/repository synchronization, general build/test orchestration, job queue and user authentication remain unimplemented. Conversation history is held in the current browser page and is not yet durable. The SQLite registry and activity/evidence API remain local-only and are not a multi-user or remote service.
 
 Generated projects are stored outside the Lab source repository. Configure `LUMOS_PROJECTS_DIR` to select the local workspace root; otherwise the server uses `~/.local/share/lumos-app-lab/projects`. The assistant tool never executes generated application code.
 
@@ -66,7 +66,7 @@ Generated projects are stored outside the Lab source repository. Configure `LUMO
 
 1. Add safe inspection and reviewed modification tools for existing repositories, reusing isolated worktrees and preserving approval gates.
 2. Add build/test orchestration that invokes the checks declared by each trusted adapter and records artifacts and evidence.
-3. Implement additional genuinely independent adapters, starting with a native Kotlin/Compose path rather than forcing it through Python/WebView.
+3. Extend build/test orchestration so the assistant can request adapter-specific checks and collect their artifacts and evidence, not only rely on static CI workflows.
 4. Make conversation and project context resumable across sessions.
 
 ## Validation boundaries

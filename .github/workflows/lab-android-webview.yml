@@ -1,4 +1,4 @@
-name: Lumos Lab - Field Notes Android WebView reference app
+name: Lumos Lab - Android adapter validation
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -8,17 +8,14 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - 'lab/adapters/android-webview/**'
-      - 'lab/knowledge/**'
-      - 'docs/learning-log.md'
-      - 'AGENTS.md'
-      - 'lab/engine/generate_web_python.py'
-      - 'lab/engine/generate_webview_starter.py'
-      - 'lab/examples/simple-field-notes.project.json'
-      - 'lab/examples/hello-lumos.project.json'
+      - 'lab/PROJECT_SPEC.schema.json'
+      - 'lab/engine/project_creation.py'
+      - 'lab/engine/generate_kotlin_compose_starter.py'
       - 'lab/adapters/registry.json'
       - 'lab/adapters/ADAPTER.schema.json'
-      - 'lab/tests/test_webview_starter_generator.py'
+      - 'lab/examples/generic-kotlin-compose.project.json'
+      - 'lab/tests/test_kotlin_compose_starter_generator.py'
+      - 'lab/tests/test_project_creation.py'
       - 'lab/tests/test_validate_project.py'
       - '.github/workflows/lab-android-webview.yml'
   push:
@@ -33,13 +30,19 @@ on:
       - 'lab/adapters/ADAPTER.schema.json'
       - 'lab/tests/test_webview_starter_generator.py'
       - 'lab/tests/test_validate_project.py'
+      - 'lab/PROJECT_SPEC.schema.json'
+      - 'lab/engine/project_creation.py'
+      - 'lab/engine/generate_kotlin_compose_starter.py'
+      - 'lab/examples/generic-kotlin-compose.project.json'
+      - 'lab/tests/test_kotlin_compose_starter_generator.py'
+      - 'lab/tests/test_project_creation.py'
       - '.github/workflows/lab-android-webview.yml'
-
 permissions:
   contents: read
 
 jobs:
   build-and-smoke-test:
+    if: github.event_name != 'pull_request'
     name: Build and test the Field Notes reference application
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -136,7 +139,7 @@ jobs:
           retention-days: 7
 
   build-and-smoke-test-generic:
-    if: always()
+    if: always() && github.event_name != 'pull_request'
     needs: [build-and-smoke-test]
     name: Build and test independent Hello Lumos application
     runs-on: ubuntu-24.04
@@ -242,14 +245,70 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  build-and-smoke-test-compose:
+    name: Build domain-neutral Kotlin Compose Android starter
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout Lumos App Lab
+        uses: actions/checkout@v4
+      - name: Set up Python and validate the project contract
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install contract validator
+        run: python -m pip install jsonschema
+      - name: Generate native Kotlin Compose project
+        run: |
+          set -euo pipefail
+          python3 lab/engine/generate_kotlin_compose_starter.py \
+            lab/examples/generic-kotlin-compose.project.json \
+            --out "$RUNNER_TEMP/generic-kotlin-compose"
+          test -s "$RUNNER_TEMP/generic-kotlin-compose/app/src/main/java/org/lumos/generated/genericnativeandroid/MainActivity.kt"
+          python3 -m json.tool "$RUNNER_TEMP/generic-kotlin-compose/project.json" >/dev/null
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.9.3'
+      - name: Set up Android SDK 37
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37 build-tools;37.0.0'
+      - name: Assemble generic native application
+        run: |
+          set -euo pipefail
+          gradle --project-dir "$RUNNER_TEMP/generic-kotlin-compose" --no-daemon --stacktrace :app:assembleDebug
+          mkdir -p "$RUNNER_TEMP/kotlin-compose-artifact"
+          cp "$RUNNER_TEMP/generic-kotlin-compose/app/build/outputs/apk/debug/app-debug.apk" \
+            "$RUNNER_TEMP/kotlin-compose-artifact/generic-kotlin-compose-debug.apk"
+          cp -a "$RUNNER_TEMP/generic-kotlin-compose" "$RUNNER_TEMP/kotlin-compose-artifact/generated-project"
+          cd "$RUNNER_TEMP/kotlin-compose-artifact"
+          zip -qr generated-project.zip generated-project
+          sha256sum generic-kotlin-compose-debug.apk generated-project.zip > SHA256SUMS.txt
+          printf '{"commit":"%s","workflow_run_id":"%s","contract":"lab/examples/generic-kotlin-compose.project.json","adapter":"kotlin-compose","generator":"lab/engine/generate_kotlin_compose_starter.py"}\n' \
+            "$GITHUB_SHA" "$GITHUB_RUN_ID" > provenance.json
+      - name: Upload Kotlin Compose APK and source
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumos-generic-kotlin-compose
+          path: ${{ runner.temp }}/kotlin-compose-artifact/
+          if-no-files-found: warn
+          retention-days: 7
+
   notify:
     name: Notify completion in GitHub
     if: always()
-    needs: [build-and-smoke-test, build-and-smoke-test-generic]
+    needs: [build-and-smoke-test, build-and-smoke-test-generic, build-and-smoke-test-compose]
     uses: ./.github/workflows/notify-action-completion.yml
     with:
-      workflow_name: Field Notes Android reference app
-      result: ${{ needs.build-and-smoke-test.result == 'success' && needs.build-and-smoke-test-generic.result == 'success' && 'success' || 'failure' }}
+      workflow_name: Android adapter validation
+      result: ${{ (needs.build-and-smoke-test.result == 'success' || needs.build-and-smoke-test.result == 'skipped') && (needs.build-and-smoke-test-generic.result == 'success' || needs.build-and-smoke-test-generic.result == 'skipped') && needs.build-and-smoke-test-compose.result == 'success' && 'success' || 'failure' }}
       pull_request_number: ${{ github.event.pull_request.number || 0 }}
       notify_user: ${{ github.repository_owner }}
     permissions:

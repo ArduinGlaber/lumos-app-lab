@@ -49,13 +49,12 @@
     {
       "id": "kotlin-compose",
       "stack": "kotlin-compose",
-      "status": "planned",
+      "status": "implemented",
       "platforms": [
         "android"
       ],
       "domains": [
-        "messaging",
-        "general-mobile"
+        "*"
       ],
       "frontends": [
         "native"
@@ -63,12 +62,23 @@
       "backends": [
         "none"
       ],
-      "generator": null,
-      "generation_stages": [],
-      "verification_stages": [],
+      "generator": "lab/engine/generate_kotlin_compose_starter.py",
+      "generation_stages": [
+        "generate_native_kotlin_compose_scaffold"
+      ],
+      "verification_stages": [
+        "assemble_debug_apk"
+      ],
       "platform_stages": [],
-      "platform_blockers": [],
-      "capabilities": [],
+      "platform_blockers": [
+        "Emulator and physical-device acceptance, release signing and store publishing remain separate validation gates."
+      ],
+      "capabilities": [
+        "native-android",
+        "kotlin",
+        "jetpack-compose",
+        "domain-neutral-ui-scaffold"
+      ],
       "patch_executor": null,
       "modification_stages": []
     },

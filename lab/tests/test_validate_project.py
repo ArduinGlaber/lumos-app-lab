@@ -62,10 +62,10 @@ class ProjectContractTests(unittest.TestCase):
         project["target"]["backend"] = "none"
         plan = validate_project.build_plan(project)
         self.assertEqual(plan["resolved_adapter"], "kotlin-compose")
-        self.assertEqual(plan["adapter_status"], "planned")
-        self.assertFalse(plan["source_generation_ready"])
+        self.assertEqual(plan["adapter_status"], "implemented")
+        self.assertTrue(plan["source_generation_ready"])
+        self.assertIn("generate_native_kotlin_compose_scaffold", plan["planned_stages"])
         self.assertNotIn("generate_python_web_source", plan["planned_stages"])
-        self.assertTrue(any("no executable generator" in item for item in plan["blocked_on"]))
 
     def test_auto_stack_prefers_generic_starter_over_product_specific_adapter(self):
         project = copy.deepcopy(self.project)
@@ -119,7 +119,7 @@ class ProjectContractTests(unittest.TestCase):
             "working_branch": "lumos/whatsapp-change",
         }
         plan = validate_project.build_plan(project)
-        self.assertEqual(plan["adapter_status"], "planned")
+        self.assertEqual(plan["adapter_status"], "implemented")
         self.assertFalse(plan["execution_ready"])
         self.assertFalse(plan["patch_execution_ready"])
         self.assertEqual(plan["execution_mode"], "blocked")
@@ -167,16 +167,17 @@ class ProjectContractTests(unittest.TestCase):
         self.assertEqual(adapter["platforms"], ["web"])
         self.assertEqual(adapter["generator"], "lab/engine/generate_python_web_starter.py")
 
-    def test_adapter_registry_declares_kotlin_as_planned(self):
+    def test_adapter_registry_declares_kotlin_compose_as_implemented(self):
         registry = validate_project.load_adapter_registry()
         kotlin = next(item for item in registry["adapters"] if item["id"] == "kotlin-compose")
-        self.assertEqual(kotlin["status"], "planned")
-        self.assertIsNone(kotlin["generator"])
+        self.assertEqual(kotlin["status"], "implemented")
+        self.assertEqual(kotlin["domains"], ["*"])
+        self.assertEqual(kotlin["generator"], "lab/engine/generate_kotlin_compose_starter.py")
 
     def test_adapter_registry_rejects_implemented_entry_without_generator(self):
         registry = validate_project.load_adapter_registry()
         kotlin = next(item for item in registry["adapters"] if item["id"] == "kotlin-compose")
-        kotlin["status"] = "implemented"
+        kotlin["generator"] = None
         temp = ROOT / "adapters" / "_invalid-registry.tmp.json"
         try:
             temp.write_text(json.dumps(registry), encoding="utf-8")

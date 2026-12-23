@@ -53,7 +53,7 @@ class KotlinComposeStarterGeneratorTests(unittest.TestCase):
         self.assertIn("ComponentActivity", source)
         self.assertIn("MaterialTheme", source)
         self.assertIn("rememberSaveable", source)
-        self.assertIn("Inventory", source)
+        self.assertIn("inventory", source)
         self.assertNotIn("Field Notes", source)
         self.assertNotIn("WhatsApp", source)
         self.assertIn('compileSdk = 37', (self.output / "app/build.gradle.kts").read_text(encoding="utf-8"))

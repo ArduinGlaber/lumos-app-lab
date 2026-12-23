@@ -74,11 +74,13 @@ def resolve_adapter(project: dict[str, Any], registry: dict[str, Any]) -> dict[s
         candidates.append(adapter)
     if not candidates:
         return None
-    # Prefer an exact domain adapter; use a wildcard adapter only as the
-    # domain-neutral fallback. Implemented capability still outranks planned.
+    # For automatic stack selection, prefer the domain-neutral adapter so
+    # one product-specific adapter cannot become the default for unrelated apps.
+    # An explicitly selected stack may still prefer its exact domain adapter.
     candidates.sort(key=lambda item: (
         item.get("status") != "implemented",
-        "*" in item.get("domains", []),
+        0 if requested_stack == "auto" and "*" in item.get("domains", []) else
+        1 if "*" in item.get("domains", []) else 0,
     ))
     return candidates[0]
 

@@ -32,3 +32,8 @@ Destroying an attached WebView may contribute to renderer teardown instability a
 - Follow-up run 51398756154 with the detach correction failed the same accessible `Take photo` lookup (6/7). It had no attached-WebView warning and no Pixel Launcher ANR; Chromium renderer termination messages remained.
 
 Conclusion: detaching before destroy fixes the concrete attached-view lifecycle warning and has a 7/7 passing run, but it does not fix the independent intermittent camera accessibility lookup. A diagnostic update now includes the native accessibility hierarchy in the failure output (CL-021). The selector issue remains open until that evidence identifies the failing layer.
+
+
+## Diagnostic helper compile correction
+
+The first hierarchy-capture implementation used `java.nio.file.Files.readString`. Android run 51400019214 failed before instrumentation because that method was absent from the Android platform stubs used for test compilation, despite the JDK 17 runner. The helper now reads the temporary XML using `FileInputStream` and `ByteArrayOutputStream` (CL-022). The hierarchy-capture behavior remains pending a fresh Android run.

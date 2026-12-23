@@ -259,7 +259,8 @@
       "evidence": [
         "PR #9 run 51137723561 instrumentation report: saveAndDeleteButtonsRespondToRealDeviceTaps hierarchy contained the Android system dialog 'Pixel Launcher isn't responding' with only 'Close app' and 'Wait' controls; camera logcat recorded frozen-process Binder transaction failures and DeadObjectException. The scrollIntoView retry did not make the test pass, so viewport visibility was not established as the cause.",
         "Runs 51148836545 and 51149865432: after the emulator was stable, scrolling each WebView action into the viewport made the native camera and document-picker taps pass; both controls passed in 51149865432. This establishes viewport visibility as a separate cause from the earlier ANR/system-UI failure.",
-        "PR #9 Android run 51154409638, attempt 2: the instrumentation hierarchy again showed the system dialog 'Pixel Launcher isn't responding' with only 'Close app' and 'Wait'; Save note, Choose photos and Take photo were consequently absent from the active accessibility tree. Kernel logs also recorded Binder allocation failures. This is emulator/system-UI instability, not evidence that those app controls are missing."
+        "PR #9 Android run 51154409638, attempt 2: the instrumentation hierarchy again showed the system dialog 'Pixel Launcher isn't responding' with only 'Close app' and 'Wait'; Save note, Choose photos and Take photo were consequently absent from the active accessibility tree. Kernel logs also recorded Binder allocation failures. This is emulator/system-UI instability, not evidence that those app controls are missing.",
+        "PR #14 run 51400610211: the new failure-time hierarchy dump showed the active accessibility root was com.android.systemui and contained 'Pixel Launcher isn't responding'; Save note, Choose photos and Take photo were absent because the emulator launcher ANR overlay replaced the app surface. The instrumentation XML reported 3/7 failures. This confirms the same system-UI failure class described by this lesson."
       ],
       "regression": "On Android instrumentation failure, inspect XML/HTML hierarchy and per-test logcat. Distinguish ANR/system surfaces from WebView viewport visibility; scroll each target control into view before its native UiDevice tap. Emulator workflow uses 4 cores, 4096M RAM and 1024M heap."
     },
@@ -313,6 +314,81 @@
         "Initial Lab UI implementation on feat/lumos-lab-mobile-ui; CI regression evidence pending."
       ],
       "regression": "LabUITests.test_ui_assets_keep_the_three_approved_sections and LabUITests.test_local_server_serves_ui_health_and_explicit_api_boundary"
+    },
+    {
+      "id": "CL-020",
+      "title": "Detach WebView from its parent before destroying an Activity",
+      "areas": [
+        "android",
+        "lifecycle",
+        "webview",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "During Activity teardown, stop WebView loading, remove the WebView from its parent ViewGroup, call WebView.destroy(), and only then stop the embedded loopback Python server. Do not destroy an attached WebView or shut down its API while the page is still active. Treat intermittent camera/accessibility failures separately unless fresh evidence establishes a causal link.",
+      "evidence": [
+        "PR #12 Android run 51395763019: instrumentation XML showed 3 failures; per-test logs repeatedly emitted 'WebView.destroy() called while WebView is still attached to window'.",
+        "PR #13 run 51397752729 with the old teardown code: 6/7 tests passed; takePhotoLaunchesTheNativeSystemCamera failed to find its accessible control, and attached-WebView warnings remained.",
+        "PR #13 run 51397961424 with the old teardown code: 7/7 tests passed, but the captured logcats still contained 9 attached-WebView warnings. This demonstrates that the earlier instrumentation failure was intermittent and does not prove the warning caused every failure.",
+        "PR #14 run 51397467449 after detaching before destroy: 7/7 tests passed; the captured reports contained no attached-WebView warning or Pixel Launcher ANR. Chromium renderer termination messages remained.",
+        "A follow-up lifecycle review found the server was stopped before WebView loading was halted. The teardown order now destroys the detached WebView before stopping its loopback Python API, avoiding in-flight page requests racing server shutdown; CI validation is pending."
+      ],
+      "regression": "Android instrumentation suite (7 tests) must pass; inspect per-test logcat for absence of 'WebView.destroy() called while WebView is still attached to window'. Track camera selector failures separately from teardown warnings."
+    },
+    {
+      "id": "CL-021",
+      "title": "Capture the native accessibility hierarchy when a WebView control lookup flakes",
+      "areas": [
+        "android",
+        "uiautomator",
+        "webview",
+        "accessibility",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "If UI Automator cannot find a WebView button that the DOM reports as visible, preserve the native accessibility hierarchy, foreground package, DOM visibility/focus/geometry snapshot, and Chromium renderer lifecycle at the exact failure point. A renderer crash/restart can leave a temporarily stale or incomplete native accessibility tree even while JavaScript can query the reloaded DOM. If the hierarchy is a system surface or ANR dialog, classify that before changing app selectors.",
+      "evidence": [
+        "Run 51397752729: takePhotoLaunchesTheNativeSystemCamera failed to find 'Take photo'; the same seven-test suite passed 7/7 in run 51397961424 with the old teardown code.",
+        "Run 51397467449: after detaching WebView before destroy, all 7 tests passed and the attached-WebView warning disappeared.",
+        "Run 51398756154: with the detach fix still present, the camera accessible-control lookup failed again (6/7); no attached-WebView warning or Pixel Launcher ANR was present, while Chromium renderer termination messages remained.",
+        "Run 51400610211 with the hierarchy diagnostic: the missing Save note, Choose photos and Take photo controls were accompanied by a com.android.systemui hierarchy containing the Pixel Launcher isn't responding dialog. This was an emulator ANR overlay, not proof that the HTML controls were absent. The diagnostic now logs the current foreground package as well as the hierarchy.",
+        "Run 51401846032: the app package org.lumos.generated remained foreground and the hierarchy contained the WebView plus the Saved notes section, but the visible Choose photos and Take photo controls were absent from the native tree; no Pixel Launcher ANR was present. The tests now focus the DOM button, wait for native UI idle and attach DOM style/geometry/focus state if the native tap still fails.",
+        "Run 51406353279: 6/7 Field Notes instrumentation tests passed; takePhotoLaunchesTheNativeSystemCamera failed with the app still foreground, DOM element #take-photo visible/focused and inside the viewport, but the top form subtree absent from the native accessibility hierarchy. Per-test logcat recorded Chromium renderer process 4674 crashing immediately before a replacement sandboxed WebView process started. No Pixel Launcher ANR dialog was present. This is a renderer-restart/accessibility-tree synchronization failure, not evidence that the HTML button or selector is wrong."
+      ],
+      "regression": "On any missing native WebView control, include the accessibility hierarchy in the failure output. Repeat the full instrumentation suite and classify selector, renderer, ANR and lifecycle warnings separately."
+    },
+    {
+      "id": "CL-022",
+      "title": "Compile Android instrumentation against Android platform APIs, not JDK availability alone",
+      "areas": [
+        "android",
+        "java",
+        "instrumentation",
+        "build"
+      ],
+      "status": "active",
+      "rule": "Before using a Java SE method in Android app or instrumentation sources, verify that the Android platform stubs for the configured compileSdk expose it. A method present in the CI JDK is not necessarily available to Android compilation; prefer APIs supported by the app's minSdk/compileSdk contract.",
+      "evidence": [
+        "PR #14 follow-up run 51400019214 failed at compileDebugAndroidTestJavaWithJavac: android.jar did not expose java.nio.file.Files.readString(Path, Charset), despite the runner using JDK 17.",
+        "The hierarchy diagnostic was changed to FileInputStream + ByteArrayOutputStream + StandardCharsets.UTF_8, APIs supported by the Android target."
+      ],
+      "regression": "The Android workflow must compile the androidTest source set before connectedDebugAndroidTest; retain a CI compile check after changes to test helpers."
+    },
+    {
+      "id": "CL-023",
+      "title": "Wait for Activity token delivery before authenticated WebView probes",
+      "areas": [
+        "android",
+        "webview",
+        "authentication",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "The presence of a JavaScript API wrapper does not mean the Android Activity has injected its per-session token. Set an explicit readiness flag only when the lumos-auth-token event is received, and make instrumentation poll that flag before issuing authenticated API calls.",
+      "evidence": [
+        "Run 51407204106: the independent Hello Lumos emulator HTTP probe passed, but GenericWebViewSmokeTest failed with 'Authentication token not received'. The JS wrapper was already defined while the Activity token event had not yet arrived. The frontend now exposes window.__lumosAuthReady after receiving the token, and instrumentation waits for it before calling the API."
+      ],
+      "regression": "In each generic WebView instrumentation test, wait for window.__lumosAuthReady === true before authenticated API calls; keep the HTTP 401 unauthenticated check in the host smoke test."
     }
   ]
 }

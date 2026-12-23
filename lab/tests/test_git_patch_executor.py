@@ -72,12 +72,12 @@ class GitPatchExecutorTests(unittest.TestCase):
 
     def test_failed_execute_patch_removes_temporary_worktree_and_branch(self):
         self.patch.write_text(
-            "diff --git a/README.md b/README.md\\n"
-            "--- a/README.md\\n"
-            "+++ b/README.md\\n"
-            "@@ -20 +20 @@\\n"
-            "-not present\\n"
-            "+bad patch\\n",
+            "diff --git a/README.md b/README.md\n"
+            "--- a/README.md\n"
+            "+++ b/README.md\n"
+            "@@ -20 +20 @@\n"
+            "-not present\n"
+            "+bad patch\n",
             encoding="utf-8",
         )
         with self.assertRaisesRegex(ValueError, "git apply --check"):

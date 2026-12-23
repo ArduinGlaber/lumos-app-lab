@@ -169,17 +169,17 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Closure status:** The teardown warning correction is validated in the CI emulator. It does not prove the sole cause of the intermittent camera selector failure. Physical-device validation remains a separate acceptance layer.
 
 
-## CL-021 — Capture the native accessibility hierarchy when a WebView control lookup flakes
+## CL-021 — Capture the native accessibility hierarchy and foreground package
 
 - **Date:** 2026-12-23
-- **Affected validation:** `takePhotoLaunchesTheNativeSystemCamera` in Android WebView instrumentation.
-- **Observed:** Run 51397752729 failed to find the accessible `Take photo` control (6/7). Run 51397961424 passed 7/7 with the old teardown code. Run 51397467449 passed 7/7 after the detach-before-destroy correction. However, follow-up run 51398756154 failed the same camera control lookup (6/7) even with the lifecycle correction.
-- **Evidence boundary:** The follow-up failure had no attached-WebView warning and no Pixel Launcher ANR; Chromium renderer termination messages remained. This separates the intermittent selector failure from the fixed teardown warning, but does not yet identify its root cause.
-- **Responsible layer:** Under investigation — WebView accessibility tree / UI Automator synchronization / renderer lifecycle.
-- **Diagnostic correction:** When an exact clickable control is missing, dump the native accessibility hierarchy into the assertion and logcat. Correlate it with the DOM-ready flag, viewport geometry and renderer logs before changing selectors or application markup.
-- **Regression:** Repeat the full seven-test instrumentation suite; preserve the hierarchy for every failed attempt and classify selector, renderer, ANR and lifecycle messages independently.
-- **Closure status:** Active. Do not claim the camera selector flake is fixed until repeated runs provide stable evidence and its failure layer is understood.
-
+- **Affected validation:** Android WebView instrumentation, especially `takePhotoLaunchesTheNativeSystemCamera`.
+- **Observed:** Run 51397752729 failed the `Take photo` lookup (6/7); run 51397961424 passed 7/7 with the old teardown code; run 51397467449 passed 7/7 after the detach correction; run 51398756154 again failed the camera lookup (6/7) without an ANR.
+- **New diagnostic evidence:** Run 51400610211 failed 3/7. The failure-time hierarchy for Save note, Choose photos and Take photo showed `com.android.systemui` and the system dialog `Pixel Launcher isn't responding`. The app controls were absent because the emulator was showing a system ANR surface. This confirms the emulator-stall class already described by CL-016.
+- **Evidence boundary:** The 51398756154 camera lookup failure had no Pixel Launcher ANR, so there may be more than one intermittent failure mode. Do not collapse all missing-control failures into one cause.
+- **Responsible layer:** Android emulator / system UI / WebView accessibility synchronization; exact cause of non-ANR selector failures remains under investigation.
+- **Diagnostic correction:** The shared UIAutomator helper now logs the foreground package and dumps the native accessibility hierarchy into both the assertion and logcat. The duplicate Save-button dump was removed so all controls use the same diagnostic.
+- **Regression:** Repeat all seven instrumentation tests; for every missing control, preserve the foreground package and hierarchy, then classify ANR/system surface, renderer, viewport and selector state separately.
+- **Closure status:** Active. The attached-WebView teardown warning is addressed separately by CL-020; the emulator ANR and non-ANR selector instability are not yet considered fixed.
 
 ## CL-022 — Compile Android instrumentation against Android platform APIs
 

@@ -3,7 +3,8 @@
   "project": {
     "id": "field-notes",
     "name": "Field Notes",
-    "description": "A small offline-first field-notes application."
+    "description": "A small offline-first field-notes application.",
+    "domain": "local-notes"
   },
   "brief": {
     "user_goal": "Create an Android app to capture field notes, attach photos, search previous notes, and work without an internet connection.",

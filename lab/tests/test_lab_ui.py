@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import http.client
 import json
 import tempfile
 import threading
@@ -153,6 +154,15 @@ class LabUITests(unittest.TestCase):
         with self.assertRaises(HTTPError) as error:
             self.request_json("/api/projects/not-found")
         self.assertEqual(error.exception.code, 404)
+
+    def test_server_rejects_dns_rebinding_style_host_header(self):
+        connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=3)
+        connection.putrequest("GET", "/api/projects")
+        connection.putheader("Host", "attacker.example")
+        connection.endheaders()
+        response = connection.getresponse()
+        self.assertEqual(response.status, 421)
+        connection.close()
 
     def test_server_refuses_non_loopback_binding(self):
         with self.assertRaisesRegex(ValueError, "loopback only"):

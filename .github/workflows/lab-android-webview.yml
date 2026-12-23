@@ -39,6 +39,12 @@ on:
       - 'lab/adapters/ADAPTER.schema.json'
       - 'lab/tests/test_webview_starter_generator.py'
       - 'lab/tests/test_validate_project.py'
+      - 'lab/PROJECT_SPEC.schema.json'
+      - 'lab/engine/project_creation.py'
+      - 'lab/engine/generate_kotlin_compose_starter.py'
+      - 'lab/examples/generic-kotlin-compose.project.json'
+      - 'lab/tests/test_kotlin_compose_starter_generator.py'
+      - 'lab/tests/test_project_creation.py'
       - '.github/workflows/lab-android-webview.yml'
 
 permissions:

@@ -58,7 +58,7 @@ def validate_messages(messages: Any) -> list[dict[str, str]]:
         if not isinstance(item, dict) or set(item) != {"role", "content"}:
             raise ValueError("Each message must contain only role and content.")
         role, content = item["role"], item["content"]
-        if role not in {"user", "assistant"} or not isinstance(content, str) or not content.strip():
+        if not isinstance(role, str) or role not in {"user", "assistant"} or not isinstance(content, str) or not content.strip():
             raise ValueError("Messages must have a user/assistant role and non-empty text.")
         if len(content) > MAX_MESSAGE_CHARS:
             raise ValueError("A message exceeds the 12,000-character limit.")

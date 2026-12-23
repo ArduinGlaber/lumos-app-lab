@@ -115,3 +115,13 @@ Its current `brief.mode=modify` plan adds inspection, impact analysis, preservat
 - Its own PR description correctly states that source changes and platform builds still happen in the target repository workflow and require review.
 
 Integration requirement: before any modification executor is built, the modify planner must use the same adapter capability registry and refuse unsupported stack/platform combinations. The PR topology must also be reconciled so the schema and planner changes from PR #11 and PR #12 are not silently lost or duplicated.
+
+
+## CI evidence update
+
+- PR #13 run `51397752714`: generic contract validation, learning catalog tests, Lab UI tests, registry schema/routing regressions, and the dedicated Field Notes generator regression all completed successfully.
+- A follow-up run `51397961346` was triggered after correcting workflow path filters to watch both the adapter registry and its schema. Its generic validation job completed successfully; the generator regression was still running at the time of this audit update.
+- Android reference-app runs `51397752729` and `51397961424` were still running at the time of this update. Their outcome is not yet counted as pass/fail.
+- The WebView teardown fix is being evaluated separately in PR #14; its Android instrumentation run `51397467449` had not completed yet.
+
+These results validate the Python planner/registry tests and Field Notes generator path only. They do not validate a Kotlin/Compose generator or complete a non-notes application.

@@ -176,7 +176,8 @@ class LabUIHandler(SimpleHTTPRequestHandler):
                     "Do not call it for brainstorming, explanations or modification requests. "
                     "The generic generator currently creates a Python/WebView Android scaffold across domains; "
                     "it does not implement the app's business workflows, build an APK or publish remotely. "
-                    "Never claim those later stages are complete."
+                    "Never claim those later stages are complete. Never ask the user to paste passwords, "
+                    "API keys or tokens into chat; use server-side environment variables or secret references."
                 )
                 result = complete_ai_message(
                     payload.get("messages"),

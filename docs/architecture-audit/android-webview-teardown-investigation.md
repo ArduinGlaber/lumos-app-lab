@@ -44,3 +44,10 @@ The first hierarchy-capture implementation used `java.nio.file.Files.readString`
 Run 51400610211 failed 3/7 after the Android-compatible hierarchy capture compiled. For the missing Save note, Choose photos and Take photo controls, the captured active hierarchy showed package `com.android.systemui` and the system dialog `Pixel Launcher isn't responding`. The app's WebView controls were absent because the emulator was displaying the launcher ANR surface. This matches the existing CL-016 classification and must not be treated as an application selector defect.
 
 The separate run 51398756154 failed only the camera lookup without a Pixel Launcher ANR, so that non-ANR failure mode remains open. The helper now logs `UiDevice.getCurrentPackageName()` as well as the hierarchy, and the Save test uses the same shared diagnostic path. Fresh CI validation is pending.
+
+
+## Non-ANR accessibility failure: app remains foreground
+
+Run 51401846032 failed the Choose photos and Take photo native lookups while `UiDevice.getCurrentPackageName()` still returned `org.lumos.generated`. The hierarchy contained the WebView and Saved notes section, but not the two photo-action buttons; no Pixel Launcher ANR dialog was present. This is distinct from the system-UI ANR in run 51400610211.
+
+The tests now focus the DOM button after scrolling, wait briefly for UIAutomator idle, and capture the element's text, aria-label, hidden state, computed display/visibility/opacity, focus state, bounding rectangle and viewport when the native tap still fails. The next CI result will show whether focusing the DOM element refreshes the WebView accessibility tree.

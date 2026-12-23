@@ -25,12 +25,12 @@ from generate_webview_starter import generate as generate_webview_starter  # noq
 
 
 SECRET_PATTERNS = (
-    re.compile(r"(?i)\\b(?:api[_-]?key|password|secret|access[_-]?token|refresh[_-]?token)\\s*[:=]\\s*['\\"]?[A-Za-z0-9/+=_.-]{16,}"),
-    re.compile(r"\\bsk-[A-Za-z0-9_-]{20,}\\b"),
-    re.compile(r"\\bgh[pousr]_[A-Za-z0-9_]{20,}\\b"),
-    re.compile(r"\\bAKIA[0-9A-Z]{16}\\b"),
+    re.compile(r"(?i)\b(?:api[_-]?key|password|secret|access[_-]?token|refresh[_-]?token)\s*[:=]\s*['\"]?[A-Za-z0-9/+=_.-]{16,}"),
+    re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
+    re.compile(r"\bgh[pousr]_[A-Za-z0-9_]{20,}\b"),
+    re.compile(r"\bAKIA[0-9A-Z]{16}\b"),
     re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----"),
-    re.compile(r"(?i)\\bBearer\\s+[A-Za-z0-9._~+/-]{20,}"),
+    re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._~+/-]{20,}"),
 )
 
 

@@ -35,6 +35,16 @@ class LabUIHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB_ROOT), **kwargs)
 
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        host_header = self.headers.get("Host", "")
+        request_host = urlsplit("//" + host_header).hostname
+        if request_host not in LOOPBACK_HOSTS:
+            self.send_error(421, "This local service only accepts loopback Host headers.")
+            return False
+        return True
+
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")

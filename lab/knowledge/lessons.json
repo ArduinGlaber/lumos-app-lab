@@ -390,6 +390,39 @@
         "Run 51407204106: the independent Hello Lumos emulator HTTP probe passed, but GenericWebViewSmokeTest failed with 'Authentication token not received'. The JS wrapper was already defined while the Activity token event had not yet arrived. The frontend now exposes window.__lumosAuthReady after receiving the token, and instrumentation waits for it before calling the API."
       ],
       "regression": "In each generic WebView instrumentation test, wait for window.__lumosAuthReady === true before authenticated API calls; keep the HTTP 401 unauthenticated check in the host smoke test."
+    },
+    {
+      "id": "CL-025",
+      "title": "Keep automatic adapter selection domain-neutral",
+      "areas": [
+        "contracts",
+        "generator",
+        "python"
+      ],
+      "status": "active",
+      "rule": "A generic adapter must declare explicit wildcard domain support and its generator must not enforce one sample application's domain. When stack selection is automatic, prefer the domain-neutral adapter; use an exact-domain adapter only when the user explicitly selects that stack. Never route an unrelated domain into a product-specific generator.",
+      "evidence": [
+        "PR branch feat/project-creation-tools: registry wildcard support and adapter resolution changes in commits 27d24a1, 6d96abd, 729d254 and 09a1917",
+        "Regression tests: test_unknown_domain_uses_the_domain_neutral_starter_not_field_notes and test_auto_stack_prefers_generic_starter_over_product_specific_adapter"
+      ],
+      "regression": "The contract tests must prove an unrelated domain resolves to python-webview-starter and automatic stack selection does not default to the Field Notes-specific adapter."
+    },
+    {
+      "id": "CL-026",
+      "title": "Generate projects in isolation without executing generated source",
+      "areas": [
+        "security",
+        "python",
+        "generator",
+        "artifacts"
+      ],
+      "status": "active",
+      "rule": "Chat-driven project creation may invoke only a trusted registered domain-neutral generator. Generate into a new workspace outside the Lab source tree, reject existing output rather than overwrite it, detect likely embedded credentials before writing, perform syntax checks without executing generated application code, and record the local Git commit plus test/artifact evidence. Keep provider credentials in server-side environment variables.",
+      "evidence": [
+        "PR branch feat/project-creation-tools: project_creation.py and server-side tool dispatch",
+        "Regression tests: test_creates_and_versions_a_project_for_an_unrelated_domain, test_unsupported_native_stack_is_registered_as_blocked_without_source, test_existing_output_is_never_overwritten and test_embedded_credentials_are_rejected_before_any_files_are_created"
+      ],
+      "regression": "Project-creation tests must verify isolated output, no overwrite, local commit provenance, blocked unsupported adapters, credential rejection and syntax-only validation."
     }
   ]
 }

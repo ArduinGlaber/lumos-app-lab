@@ -160,6 +160,7 @@ JS = """(() => {
 
   window.addEventListener("lumos-auth-token", event => {
     token = event.detail;
+    window.__lumosAuthReady = true;
     checkService();
   });
 

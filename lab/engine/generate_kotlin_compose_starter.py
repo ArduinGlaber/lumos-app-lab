@@ -188,7 +188,7 @@ def generate(project_path: Path, output_dir: Path) -> dict[str, Any]:
             "    buildFeatures { compose = true }\n"
             "}\n\n"
             "dependencies {\n"
-            '    implementation(platform("androidx.compose:compose-bom:2026.12.00"))\n'
+            '    implementation(platform("androidx.compose:compose-bom:2026.09.00"))\n'
             '    implementation("androidx.activity:activity-compose:1.13.1")\n'
             '    implementation("androidx.compose.ui:ui")\n'
             '    implementation("androidx.compose.ui:ui-tooling-preview")\n'

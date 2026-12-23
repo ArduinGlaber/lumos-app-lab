@@ -228,3 +228,16 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Correction under test:** The Field Notes instrumentation now performs up to four bounded accessibility refresh-and-lookup attempts with short increasing waits. Every successful activation still uses the exact native UIAutomator accessible-name lookup and real tap; no DOM-click fallback or relaxed selector is introduced.
 - **Regression:** Require the camera flow to launch the native camera and complete the capture/save assertions. Inspect the next XML and per-test logcat. If the native node remains absent after four attempts, keep the failure visible and investigate Activity-level renderer recovery rather than extending retries indefinitely.
 - **Status:** Mitigation committed; CI validation pending. The independent Hello Lumos Android workflow passed in the same PR run, so this Field Notes-specific instrumentation failure does not invalidate the generic starter result.
+
+
+
+## CL-024 — Stop the API smoke-test Activity before UI instrumentation
+
+- **Date:** 2026-12-23
+- **Affected validation:** Field Notes and generic Hello Lumos Android instrumentation, workflow run [51437293420](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51437293420).
+- **Observed:** Field Notes APK assembly and the independent Hello Lumos emulator/API/WebView checks passed. Field Notes instrumentation passed 4/7 tests; the Save, Choose photos and Take photo native UI tests failed. The report captured a Pixel Launcher ANR dialog for the Save failure; the two photo failures had visible/focused DOM controls but no corresponding native accessibility nodes after four refresh attempts.
+- **Root-cause hypothesis:** Both workflow jobs explicitly launch MainActivity to expose the debug-only token to the external HTTP smoke probe, then start ActivityScenario instrumentation without stopping that manually launched Activity. The smoke-test WebView/renderer therefore remains alive while instrumentation launches and destroys its own Activities. The repeated renderer terminations and emulator ANR are consistent with avoidable extra WebView/process pressure, although this run alone does not prove it is the only cause.
+- **Responsible layer:** CI Android test orchestration / emulator resource lifecycle, not the Field Notes or generic application domain.
+- **Correction under test:** After each authenticated HTTP smoke probe, issue `adb shell am force-stop org.lumos.generated` and wait briefly before `connectedDebugAndroidTest`. Apply the same isolation boundary to both Field Notes and Hello Lumos workflows. Keep the bounded native accessibility retry and exact real UIAutomator tap assertions; do not mask failures with DOM clicks.
+- **Regression:** Run both Android jobs. Require the generic Hello Lumos instrumentation to pass and the Field Notes suite to reach 7/7. Inspect fresh XML/logcat for launcher ANR and WebView renderer events. If failures remain, classify them separately rather than assuming this hypothesis was confirmed.
+- **Status:** CI orchestration correction committed; validation pending.

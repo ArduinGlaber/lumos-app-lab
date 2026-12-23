@@ -42,21 +42,18 @@ class RegisterProjectTests(unittest.TestCase):
             "project_created", "contract_registered"
         ])
 
-    def test_registers_unsupported_kotlin_project_as_blocked_without_python_fallback(self):
-        project = json.loads(PROJECT_SPEC.read_text(encoding="utf-8"))
-        project["project"]["id"] = "sample-messenger"
-        project["project"]["name"] = "Sample Messenger"
-        project["project"]["domain"] = "messaging"
-        project["brief"]["user_goal"] = "Create a messaging application."
-        project["target"]["stack"] = "kotlin-compose"
-        project["target"]["frontend"] = "native"
-        project["target"]["backend"] = "none"
-        path = self.write_contract(project, "messenger.json")
-        state = register_module.register_project(path, self.database)
+    def test_registers_whatsapp_bulk_kotlin_compose_contract_as_blocked_without_python_fallback(self):
+        wbs_spec = ROOT / "examples" / "whatsapp-bulk.project.json"
+        state = register_module.register_project(wbs_spec, self.database)
+        self.assertEqual(state["project"]["project_id"], "whatsapp-bulk")
         self.assertEqual(state["project"]["status"], "blocked")
         self.assertEqual(state["project"]["adapter_id"], "kotlin-compose")
         self.assertNotIn("generate_python_web_source", str(state["events"]))
         self.assertTrue(state["project"]["known_failures"])
+        self.assertTrue(any(
+            "has no executable generator/build pipeline" in item["message"]
+            for item in state["project"]["known_failures"]
+        ))
 
     def test_registers_modify_contract_with_repository_and_executor_blocker(self):
         project = json.loads(PROJECT_SPEC.read_text(encoding="utf-8"))

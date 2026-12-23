@@ -78,6 +78,24 @@ class ProjectContractTests(unittest.TestCase):
         self.assertFalse(plan["source_generation_ready"])
         self.assertNotIn("generate_python_web_source", plan["planned_stages"])
 
+    def test_adapter_registry_declares_kotlin_as_planned(self):
+        registry = validate_project.load_adapter_registry()
+        kotlin = next(item for item in registry["adapters"] if item["id"] == "kotlin-compose")
+        self.assertEqual(kotlin["status"], "planned")
+        self.assertIsNone(kotlin["generator"])
+
+    def test_adapter_registry_rejects_implemented_entry_without_generator(self):
+        registry = validate_project.load_adapter_registry()
+        kotlin = next(item for item in registry["adapters"] if item["id"] == "kotlin-compose")
+        kotlin["status"] = "implemented"
+        temp = ROOT / "adapters" / "_invalid-registry.tmp.json"
+        try:
+            temp.write_text(json.dumps(registry), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Adapter registry is invalid"):
+                validate_project.load_adapter_registry(temp)
+        finally:
+            temp.unlink(missing_ok=True)
+
     def test_unknown_target_stack_is_rejected(self):
         project = copy.deepcopy(self.project)
         project["target"]["stack"] = "unknown-framework"

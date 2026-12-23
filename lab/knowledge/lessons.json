@@ -259,7 +259,8 @@
       "evidence": [
         "PR #9 run 51137723561 instrumentation report: saveAndDeleteButtonsRespondToRealDeviceTaps hierarchy contained the Android system dialog 'Pixel Launcher isn't responding' with only 'Close app' and 'Wait' controls; camera logcat recorded frozen-process Binder transaction failures and DeadObjectException. The scrollIntoView retry did not make the test pass, so viewport visibility was not established as the cause.",
         "Runs 51148836545 and 51149865432: after the emulator was stable, scrolling each WebView action into the viewport made the native camera and document-picker taps pass; both controls passed in 51149865432. This establishes viewport visibility as a separate cause from the earlier ANR/system-UI failure.",
-        "PR #9 Android run 51154409638, attempt 2: the instrumentation hierarchy again showed the system dialog 'Pixel Launcher isn't responding' with only 'Close app' and 'Wait'; Save note, Choose photos and Take photo were consequently absent from the active accessibility tree. Kernel logs also recorded Binder allocation failures. This is emulator/system-UI instability, not evidence that those app controls are missing."
+        "PR #9 Android run 51154409638, attempt 2: the instrumentation hierarchy again showed the system dialog 'Pixel Launcher isn't responding' with only 'Close app' and 'Wait'; Save note, Choose photos and Take photo were consequently absent from the active accessibility tree. Kernel logs also recorded Binder allocation failures. This is emulator/system-UI instability, not evidence that those app controls are missing.",
+        "PR #14 run 51400610211: the new failure-time hierarchy dump showed the active accessibility root was com.android.systemui and contained 'Pixel Launcher isn't responding'; Save note, Choose photos and Take photo were absent because the emulator launcher ANR overlay replaced the app surface. The instrumentation XML reported 3/7 failures. This confirms the same system-UI failure class described by this lesson."
       ],
       "regression": "On Android instrumentation failure, inspect XML/HTML hierarchy and per-test logcat. Distinguish ANR/system surfaces from WebView viewport visibility; scroll each target control into view before its native UiDevice tap. Emulator workflow uses 4 cores, 4096M RAM and 1024M heap."
     },
@@ -344,11 +345,12 @@
         "test-harness"
       ],
       "status": "active",
-      "rule": "If UI Automator intermittently cannot find a WebView button that the DOM reports as visible, preserve the native accessibility hierarchy at the exact failure point and correlate it with DOM readiness, viewport geometry and Chromium logcat. Do not infer that the HTML control is absent or change selectors without that evidence.",
+      "rule": "If UI Automator cannot find a WebView button that the DOM reports as visible, preserve the native accessibility hierarchy and foreground package at the exact failure point; correlate them with DOM readiness, viewport geometry and Chromium logcat. If the hierarchy is a system surface or ANR dialog, classify that before changing app selectors.",
       "evidence": [
         "Run 51397752729: takePhotoLaunchesTheNativeSystemCamera failed to find 'Take photo'; the same seven-test suite passed 7/7 in run 51397961424 with the old teardown code.",
         "Run 51397467449: after detaching WebView before destroy, all 7 tests passed and the attached-WebView warning disappeared.",
-        "Run 51398756154: with the detach fix still present, the camera accessible-control lookup failed again (6/7); no attached-WebView warning or Pixel Launcher ANR was present, while Chromium renderer termination messages remained."
+        "Run 51398756154: with the detach fix still present, the camera accessible-control lookup failed again (6/7); no attached-WebView warning or Pixel Launcher ANR was present, while Chromium renderer termination messages remained.",
+        "Run 51400610211 with the hierarchy diagnostic: the missing Save note, Choose photos and Take photo controls were accompanied by a com.android.systemui hierarchy containing the Pixel Launcher isn't responding dialog. This was an emulator ANR overlay, not proof that the HTML controls were absent. The diagnostic now logs the current foreground package as well as the hierarchy."
       ],
       "regression": "On any missing native WebView control, include the accessibility hierarchy in the failure output. Repeat the full instrumentation suite and classify selector, renderer, ANR and lifecycle warnings separately."
     },

@@ -187,7 +187,11 @@ class LabUIHandler(SimpleHTTPRequestHandler):
                 if tool_calls:
                     if len(tool_calls) != 1:
                         raise AIProviderError("Only one project-creation action may run per message.")
+                    if not isinstance(tool_calls[0], dict):
+                        raise AIProviderError("The assistant returned an invalid project action.")
                     function = tool_calls[0].get("function", {})
+                    if not isinstance(function, dict):
+                        raise AIProviderError("The assistant returned an invalid project action.")
                     if function.get("name") != "create_project_from_spec":
                         raise AIProviderError("The assistant requested an unsupported Lab action.")
                     arguments = function.get("arguments", "{}")

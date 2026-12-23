@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://lumos.invalid/schemas/project-spec-v1.json",
   "title": "Lumos Application Project Contract",
-  "description": "Canonical contract produced from a natural-language application brief; Python-first defaults.",
+  "description": "Canonical contract for creating new applications or modifying existing repositories.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version", "project", "brief", "target", "requirements", "acceptance", "privacy"],
@@ -20,9 +20,17 @@
       "type": "object", "additionalProperties": false, "required": ["user_goal", "mode"],
       "properties": {
         "user_goal": {"type": "string", "minLength": 10, "maxLength": 10000},
-        "mode": {"enum": ["create"]},
+        "mode": {"enum": ["create", "modify"]},
         "assumptions": {"type": "array", "items": {"type": "string"}},
         "open_questions": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "source": {
+      "type": "object", "additionalProperties": false, "required": ["repository", "base_ref"],
+      "properties": {
+        "repository": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
+        "base_ref": {"type": "string", "minLength": 1, "maxLength": 128},
+        "working_branch": {"type": "string", "minLength": 1, "maxLength": 128}
       }
     },
     "target": {
@@ -75,5 +83,11 @@
         "release_to_production": {"const": false}
       }
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"brief": {"properties": {"mode": {"const": "modify"}}}}},
+      "then": {"required": ["source"]}
+    }
+  ]
 }

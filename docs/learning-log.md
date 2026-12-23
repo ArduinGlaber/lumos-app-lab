@@ -205,3 +205,13 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Acción:** Preserve the renderer-crash evidence in CL-021. Do not weaken the native-tap assertion or change HTML labels based on this failure. Compare the next complete run and only then decide whether the Activity needs explicit onRenderProcessGone recovery or the test harness needs a bounded accessibility refresh.
 - **Estado:** Diagnóstico mejorado; no aplicación fix claimed. Latest independent Hello Lumos Android job remains green.
 - **Prueba de regresión:** Re-run the complete seven-test Field Notes instrumentation suite and require the camera control to reappear in the native tree after any renderer restart.
+
+
+## 2026-12-23 — Wait for Activity token delivery before generic WebView API probes
+
+- **Síntoma:** In run 51407204106, the independent Hello Lumos emulator HTTP probe passed, but GenericWebViewSmokeTest failed with Authentication token not received.
+- **Causa raíz:** The JavaScript API wrapper existed before MainActivity dispatched the per-Activity authentication token. The instrumentation treated wrapper availability as API readiness and raced token injection.
+- **Capa responsable:** Test harness / WebView startup synchronization, not the Python host or API route.
+- **Corrección:** The frontend now sets window.__lumosAuthReady only after receiving lumos-auth-token; instrumentation waits for that flag before calling authenticated routes.
+- **Estado:** Fix added; awaiting the next Android instrumentation run.
+- **Prueba de regresión:** The generic WebView instrumentation test must wait for token readiness and then read /api/health; the emulator smoke script continues to assert unauthenticated HTTP 401.

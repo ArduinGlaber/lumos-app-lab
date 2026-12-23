@@ -136,6 +136,42 @@ class LabUITests(unittest.TestCase):
         self.assertEqual(len(activity), 5)
         self.assertTrue(all(item["project_id"] == "sample-mobile" for item in activity))
 
+    def test_contract_registration_api_resolves_adapters_and_persists_events(self):
+        field_notes = json.loads(
+            (ROOT / "examples" / "simple-field-notes.project.json").read_text(encoding="utf-8")
+        )
+        status, notes_state, _ = self.request_json(
+            "/api/projects/register", field_notes, "POST"
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(notes_state["project"]["project_id"], "field-notes")
+        self.assertEqual(notes_state["project"]["adapter_id"], "python-webview")
+        self.assertEqual(notes_state["project"]["status"], "planning")
+        self.assertEqual(
+            [event["event_type"] for event in notes_state["events"]],
+            ["project_created", "contract_registered"],
+        )
+
+        whatsapp_bulk = json.loads(
+            (ROOT / "examples" / "whatsapp-bulk.project.json").read_text(encoding="utf-8")
+        )
+        status, wbs_state, _ = self.request_json(
+            "/api/projects/register", whatsapp_bulk, "POST"
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(wbs_state["project"]["project_id"], "whatsapp-bulk")
+        self.assertEqual(wbs_state["project"]["adapter_id"], "kotlin-compose")
+        self.assertEqual(wbs_state["project"]["status"], "blocked")
+        self.assertTrue(wbs_state["project"]["known_failures"])
+
+        with self.assertRaises(HTTPError) as duplicate:
+            self.request_json("/api/projects/register", whatsapp_bulk, "POST")
+        self.assertEqual(duplicate.exception.code, 409)
+
+        with self.assertRaises(HTTPError) as invalid:
+            self.request_json("/api/projects/register", {"schema_version": 999}, "POST")
+        self.assertEqual(invalid.exception.code, 400)
+
     def test_api_rejects_credentials_and_reports_conflicts(self):
         project = {"project_id": "secure-project", "name": "Secure Project"}
         self.request_json("/api/projects", project, "POST")

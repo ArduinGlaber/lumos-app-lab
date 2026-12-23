@@ -96,6 +96,69 @@ class ProjectContractTests(unittest.TestCase):
         finally:
             temp.unlink(missing_ok=True)
 
+    def test_modify_mode_requires_repository_source(self):
+        project = copy.deepcopy(self.project)
+        project["brief"]["mode"] = "modify"
+        temp = ROOT / "examples" / "_invalid-modify-source.tmp.json"
+        try:
+            temp.write_text(json.dumps(project), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "source"):
+                validate_project.validate(temp, SCHEMA)
+        finally:
+            temp.unlink(missing_ok=True)
+
+    def test_modify_plan_uses_registered_adapter_but_does_not_claim_execution(self):
+        project = copy.deepcopy(self.project)
+        project["brief"]["mode"] = "modify"
+        project["source"] = {
+            "repository": "owner/field-notes",
+            "base_ref": "main",
+            "working_branch": "lumos/modify-notes",
+        }
+        validated = validate_project.validate(EXAMPLE, SCHEMA) if False else project
+        temp = ROOT / "examples" / "_valid-modify.tmp.json"
+        try:
+            temp.write_text(json.dumps(project), encoding="utf-8")
+            validated = validate_project.validate(temp, SCHEMA)
+            plan = validate_project.build_plan(validated)
+        finally:
+            temp.unlink(missing_ok=True)
+        self.assertEqual(plan["mode"], "modify")
+        self.assertEqual(plan["status"], "modification_plan_available")
+        self.assertEqual(plan["resolved_adapter"], "python-webview")
+        self.assertTrue(plan["modification_plan_ready"])
+        self.assertFalse(plan["execution_ready"])
+        self.assertNotIn("generate_python_web_source", plan["planned_stages"])
+        self.assertTrue(any("no repository checkout/edit/commit executor" in item for item in plan["blocked_on"]))
+
+    def test_modify_plan_blocks_kotlin_until_adapter_is_implemented(self):
+        project = copy.deepcopy(self.project)
+        project["brief"]["mode"] = "modify"
+        project["project"]["id"] = "sample-messenger"
+        project["project"]["name"] = "Sample Messenger"
+        project["project"]["domain"] = "messaging"
+        project["target"]["stack"] = "kotlin-compose"
+        project["target"]["frontend"] = "native"
+        project["target"]["backend"] = "none"
+        project["source"] = {
+            "repository": "owner/sample-messenger",
+            "base_ref": "main",
+            "working_branch": "lumos/modify-messenger",
+        }
+        temp = ROOT / "examples" / "_valid-kotlin-modify.tmp.json"
+        try:
+            temp.write_text(json.dumps(project), encoding="utf-8")
+            validated = validate_project.validate(temp, SCHEMA)
+            plan = validate_project.build_plan(validated)
+        finally:
+            temp.unlink(missing_ok=True)
+        self.assertEqual(plan["status"], "adapter_unavailable")
+        self.assertEqual(plan["resolved_adapter"], "kotlin-compose")
+        self.assertEqual(plan["adapter_status"], "planned")
+        self.assertFalse(plan["modification_plan_ready"])
+        self.assertFalse(plan["execution_ready"])
+        self.assertNotIn("generate_python_web_source", plan["planned_stages"])
+
     def test_unknown_target_stack_is_rejected(self):
         project = copy.deepcopy(self.project)
         project["target"]["stack"] = "unknown-framework"

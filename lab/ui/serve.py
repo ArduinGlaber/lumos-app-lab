@@ -22,11 +22,12 @@ if str(WEB_ROOT) not in sys.path:
 from ai_provider import (  # noqa: E402
     AIProviderError,
     AIProviderNotConfigured,
-    complete as complete_ai_chat,
+    complete_message as complete_ai_message,
     public_provider_status,
 )
 from project_store import ProjectConflictError, ProjectStore, ProjectStoreError  # noqa: E402
 from register_project import register_project_data  # noqa: E402
+from project_creation import create_project_from_spec, create_project_tool_definition  # noqa: E402
 
 
 PROJECT_PATH = re.compile(r"^/api/projects/([a-z0-9][a-z0-9-]{1,48})$")
@@ -169,13 +170,48 @@ class LabUIHandler(SimpleHTTPRequestHandler):
                 system_prompt = (
                     "You are the conversational development assistant for Lumos App Lab. "
                     "Follow this governing mission charter:\n\n" + mission + "\n\n"
-                    "Be concise and practical. Distinguish plans from completed work. "
-                    "This chat endpoint currently has no project-execution tools: do not claim to create, "
-                    "edit, build, test, commit or publish anything. "
-                    "Help clarify requirements and explain the next executable step honestly."
+                    "Be concise and practical. Ask only for essential missing product decisions. "
+                    "You have one project-creation tool. Call it only when the user explicitly asks you "
+                    "to create a new application and you have enough information to draft its contract. "
+                    "Do not call it for brainstorming, explanations or modification requests. "
+                    "The generic generator currently creates a Python/WebView Android scaffold across domains; "
+                    "it does not implement the app's business workflows, build an APK or publish remotely. "
+                    "Never claim those later stages are complete."
                 )
-                answer = complete_ai_chat(payload.get("messages"), system_prompt)
-                return self._json_response({"reply": answer})
+                result = complete_ai_message(
+                    payload.get("messages"),
+                    system_prompt,
+                    tools=create_project_tool_definition(),
+                )
+                tool_calls = result["tool_calls"]
+                if tool_calls:
+                    if len(tool_calls) != 1:
+                        raise AIProviderError("Only one project-creation action may run per message.")
+                    function = tool_calls[0].get("function", {})
+                    if function.get("name") != "create_project_from_spec":
+                        raise AIProviderError("The assistant requested an unsupported Lab action.")
+                    arguments = function.get("arguments", "{}")
+                    if isinstance(arguments, str):
+                        try:
+                            arguments = json.loads(arguments)
+                        except json.JSONDecodeError:
+                            raise AIProviderError("The assistant returned invalid project-tool arguments.") from None
+                    if not isinstance(arguments, dict) or set(arguments) != {"project_spec"}:
+                        raise AIProviderError("The assistant returned an invalid project specification.")
+                    try:
+                        project_result = create_project_from_spec(
+                            arguments["project_spec"], self._store().database_path
+                        )
+                    except (ValueError, RuntimeError, OSError) as error:
+                        return self._json_response({
+                            "reply": "No pude completar la creación del proyecto: " + str(error),
+                            "project": {"status": "error"},
+                        })
+                    return self._json_response({
+                        "reply": project_result["message"],
+                        "project": project_result,
+                    })
+                return self._json_response({"reply": result["content"]})
             if path == "/api/projects/register":
                 state = register_project_data(payload, self._store().database_path)
                 return self._json_response(state, 201)

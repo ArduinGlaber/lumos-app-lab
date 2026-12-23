@@ -42,3 +42,14 @@ python3 -m unittest discover -s lab/adapters/android-webview/tests -p 'test_doma
 
 
 Latest CI evidence: run `51406353279` passed the six generic host contract tests, Android APK assembly, emulator HTTP smoke check, and `GenericWebViewSmokeTest` through `connectedDebugAndroidTest`. The emulator probe reported `PASS: independent Hello Lumos Android WebView + authenticated generic API`. The workflow now retains the generic instrumentation reports as an artifact.
+
+
+## Contract-driven generic starter adapter
+
+The Hello Lumos sample is now generated from `lab/examples/hello-lumos.project.json` by `lab/engine/generate_webview_starter.py`. It is no longer a hand-maintained server/frontend copied into the workflow.
+
+The adapter registry has two distinct Python/WebView entries:
+- `python-webview` for the specialized `local-notes` domain and its SQLite/photo implementation.
+- `python-webview-starter` for the `general-mobile` domain. It generates a domain-neutral project shell, authenticated loopback API, project metadata endpoint and web UI. It does not generate business workflows or domain persistence.
+
+The Android workflow now generates Hello Lumos from its contract, copies the generated files into the Android host template, compiles the APK, and runs the same emulator HTTP and WebView instrumentation checks. This closes the gap between a hand-authored runtime demo and a contract-driven starter generation pipeline.

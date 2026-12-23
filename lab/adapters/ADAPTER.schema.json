@@ -104,6 +104,13 @@
               "null"
             ]
           },
+          "patch_executor": {
+            "type": ["string", "null"]
+          },
+          "modification_stages": {
+            "type": "array",
+            "items": {"type": "string"}
+          },
           "generation_stages": {
             "type": "array",
             "items": {
@@ -180,7 +187,9 @@
                 },
                 "platform_stages": {
                   "maxItems": 0
-                }
+                },
+                "patch_executor": {"type": "null"},
+                "modification_stages": {"maxItems": 0}
               }
             }
           }

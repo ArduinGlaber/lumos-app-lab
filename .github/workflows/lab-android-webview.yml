@@ -9,15 +9,26 @@ on:
       - 'docs/learning-log.md'
       - 'AGENTS.md'
       - 'lab/engine/generate_web_python.py'
+      - 'lab/engine/generate_webview_starter.py'
       - 'lab/examples/simple-field-notes.project.json'
+      - 'lab/examples/hello-lumos.project.json'
+      - 'lab/adapters/registry.json'
+      - 'lab/adapters/ADAPTER.schema.json'
+      - 'lab/tests/test_webview_starter_generator.py'
+      - 'lab/tests/test_validate_project.py'
       - '.github/workflows/lab-android-webview.yml'
-      - '.github/workflows/lab-android-webview-generic.yml'
   push:
     branches: [main]
     paths:
       - 'lab/adapters/android-webview/**'
       - 'lab/engine/generate_web_python.py'
+      - 'lab/engine/generate_webview_starter.py'
       - 'lab/examples/simple-field-notes.project.json'
+      - 'lab/examples/hello-lumos.project.json'
+      - 'lab/adapters/registry.json'
+      - 'lab/adapters/ADAPTER.schema.json'
+      - 'lab/tests/test_webview_starter_generator.py'
+      - 'lab/tests/test_validate_project.py'
       - '.github/workflows/lab-android-webview.yml'
 
 permissions:

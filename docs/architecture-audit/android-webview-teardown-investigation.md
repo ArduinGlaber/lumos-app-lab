@@ -37,3 +37,10 @@ Conclusion: detaching before destroy fixes the concrete attached-view lifecycle 
 ## Diagnostic helper compile correction
 
 The first hierarchy-capture implementation used `java.nio.file.Files.readString`. Android run 51400019214 failed before instrumentation because that method was absent from the Android platform stubs used for test compilation, despite the JDK 17 runner. The helper now reads the temporary XML using `FileInputStream` and `ByteArrayOutputStream` (CL-022). The hierarchy-capture behavior remains pending a fresh Android run.
+
+
+## Hierarchy evidence confirms an emulator ANR overlay
+
+Run 51400610211 failed 3/7 after the Android-compatible hierarchy capture compiled. For the missing Save note, Choose photos and Take photo controls, the captured active hierarchy showed package `com.android.systemui` and the system dialog `Pixel Launcher isn't responding`. The app's WebView controls were absent because the emulator was displaying the launcher ANR surface. This matches the existing CL-016 classification and must not be treated as an application selector defect.
+
+The separate run 51398756154 failed only the camera lookup without a Pixel Launcher ANR, so that non-ANR failure mode remains open. The helper now logs `UiDevice.getCurrentPackageName()` as well as the hierarchy, and the Save test uses the same shared diagnostic path. Fresh CI validation is pending.

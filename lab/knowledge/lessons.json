@@ -440,6 +440,24 @@
         "Regression tests: test_web_python_stack_resolves_to_generic_web_adapter, test_generates_domain_neutral_python_sqlite_web_scaffold and test_creates_a_python_web_sqlite_project_for_an_unrelated_domain"
       ],
       "regression": "Contract, generator and project-creation tests must prove that a web target selects python-web-starter and generates a separate Python/SQLite web scaffold without Android dependencies."
+    },
+    {
+      "id": "CL-028",
+      "title": "Verify generated source at syntax and runtime boundaries",
+      "areas": [
+        "generator",
+        "python",
+        "server",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "A generator module compiling successfully does not prove its emitted application source is complete. Avoid accidental outer-template interpolation, include every dependency in the generated file itself, and exercise generated server behavior in an isolated CI test without secrets. Keep the project-creation operation itself syntax-only; runtime integration belongs in the test harness.",
+      "evidence": [
+        "Run 51453685182 exposed generated Python template defects: unescaped outer-template braces and a missing mimetypes import in the emitted server.",
+        "Correction commit e2e8d30ee8ab3f1158be0c7ab92540395ecb9ad6.",
+        "Run 51453823765 passed test_generated_web_server_serves_static_content_and_persists_sqlite_records and the complete 72-test Lab suite."
+      ],
+      "regression": "The Python web generator test must compile the emitted server and run it in an isolated local HTTP/SQLite test, covering health, static assets, record persistence and static path traversal."
     }
   ]
 }

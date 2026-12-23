@@ -14,21 +14,13 @@
 <main>
 <section class="screen active" id="chat" data-screen="chat">
 <div class="welcome"><p class="eyebrow">TU TALLER DE APLICACIONES</p><h1>¿Qué vamos a <em>construir</em> hoy?</h1><p class="muted">Describe lo que necesitas. Podemos crear algo nuevo, modificar un proyecto o recuperar lo que aún sea posible.</p></div>
-<article class="panel featured">
-<div class="project-top"><span class="app-icon">▤</span><span class="status"><i></i> En desarrollo</span></div>
-<p class="eyebrow">PROYECTO DESTACADO · EJEMPLO</p><h2>Fichas Lumos</h2><p class="description">Aplicación Android para crear notas y guardar fotografías asociadas.</p>
-<div class="current"><small>PUNTO ACTUAL</small><p>La captura y el almacenamiento de fotografías ya fueron validados. El diseño de la interfaz está en revisión.</p></div>
-<p class="next"><b>↗ Siguiente paso:</b> continuar la evolución visual y revisar su integración.</p>
-<div class="card-foot"><span>Actualizado: 22 dic 2026</span><button class="link-button" data-action="summary" data-project="fichas">Ver resumen →</button></div>
-<button class="primary full" data-action="continue" data-project="fichas">Continuar proyecto →</button>
-</article>
 <div class="section-heading"><div><p class="eyebrow">EMPEZAR RÁPIDO</p><h2>¿En qué te ayudo?</h2></div></div>
 <div class="quick-actions">
 <button class="quick" data-prompt="Quiero crear una aplicación nueva. Ayúdame a definirla."><span class="quick-icon purple">＋</span><b>Crear</b><small>Una aplicación desde cero</small></button>
 <button class="quick" data-prompt="Quiero modificar una aplicación existente. Primero revisemos su proyecto."><span class="quick-icon blue">⌘</span><b>Modificar</b><small>Trabajar sobre un proyecto</small></button>
 <button class="quick" data-prompt="Quiero recuperar una aplicación desde los archivos o APK que tengo disponibles."><span class="quick-icon cyan">↻</span><b>Recuperar</b><small>Analizar fuentes o APK</small></button>
 </div>
-<div class="panel composer"><label for="message">Escribe tu idea o instrucción</label><textarea id="message" rows="3" placeholder="Por ejemplo: quiero una app para organizar mis tareas..."></textarea><div class="composer-foot"><span>✦ Lenguaje natural</span><button class="send" id="save-draft" aria-label="Guardar borrador">➤</button></div><div id="drafts" aria-live="polite"></div><p class="hint">El mensaje se guarda como borrador local; todavía no se envía a un asistente de IA.</p></div>
+<div id="conversation" class="conversation" aria-live="polite" aria-label="Conversación con Lumos"></div><div class="panel composer"><label for="message">Escribe tu idea o instrucción</label><textarea id="message" rows="3" placeholder="Por ejemplo: quiero una app para organizar mis tareas..."></textarea><div class="composer-foot"><span>✦ Lenguaje natural</span><button class="send" id="send-message" aria-label="Enviar mensaje">➤</button></div><p class="hint" id="chat-hint">Los mensajes se procesarán en el servidor con el proveedor de IA configurado.</p></div>
 </section>
 
 <section class="screen" id="projects" data-screen="projects" hidden>
@@ -36,10 +28,7 @@
 <label class="search"><span>⌕</span><input id="project-search" type="search" placeholder="Buscar proyectos..." aria-label="Buscar proyectos"></label>
 <div class="filters" role="group" aria-label="Filtrar proyectos"><button class="chip selected" data-project-filter="all" aria-pressed="true">Todos</button><button class="chip" data-project-filter="active" aria-pressed="false">En curso</button><button class="chip" data-project-filter="review" aria-pressed="false">En revisión</button><button class="chip" data-project-filter="done" aria-pressed="false">Terminados</button></div>
 <div class="section-line"><h2>Proyectos recientes</h2><small id="project-count">2 proyectos de ejemplo</small></div>
-<div class="project-list" id="project-list">
-<article class="panel project-card" data-project-card data-state="active" data-search="fichas lumos notas fotografias android"><div class="project-top"><span class="app-icon">▤</span><span class="status"><i></i> En desarrollo</span></div><p class="eyebrow">ANDROID · PYTHON / WEBVIEW</p><h3>Fichas Lumos</h3><p class="description">Notas personales con fotografías, almacenamiento local y funcionamiento independiente.</p><div class="current"><small>PUNTO ACTUAL</small><p>Captura fotográfica validada; diseño de interfaz pendiente de implementación.</p></div><p class="next"><b>↗ Siguiente:</b> evolucionar la interfaz y verificar la experiencia en el dispositivo.</p><div class="card-foot"><span>Actualizado: 22 dic 2026</span><button class="link-button" data-action="summary" data-project="fichas">Ver resumen →</button></div><button class="primary full" data-action="continue" data-project="fichas">Continuar proyecto →</button></article>
-<article class="panel project-card" data-project-card data-state="active" data-search="lumos app lab laboratorio interfaz python html"><div class="project-top"><span class="app-icon lab-icon">⌬</span><span class="status"><i></i> En desarrollo</span></div><p class="eyebrow">LABORATORIO · PYTHON / HTML</p><h3>Lumos App Lab</h3><p class="description">Entorno conversacional para crear, modificar y recuperar aplicaciones con asistencia de IA.</p><div class="current"><small>PUNTO ACTUAL</small><p>Motor inicial y adaptador Android existentes; integración de la interfaz móvil en curso.</p></div><p class="next"><b>↗ Siguiente:</b> conectar proyectos, actividad y conversación con servicios reales.</p><div class="card-foot"><span>Actualizado: 23 dic 2026</span><button class="link-button" data-action="summary" data-project="lab">Ver resumen →</button></div><button class="secondary full" data-action="continue" data-project="lab">Continuar proyecto →</button></article>
-</div><p class="empty" id="projects-empty" hidden>No hay proyectos que coincidan con ese filtro.</p>
+<div class="project-list" id="project-list"></div><p class="empty" id="projects-empty" hidden>No hay proyectos que coincidan con ese filtro.</p>
 </section>
 
 <section class="screen" id="activity" data-screen="activity" hidden>

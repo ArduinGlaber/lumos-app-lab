@@ -1,0 +1,92 @@
+name: Lumos Lab - Domain-neutral Android WebView smoke app
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'lab/adapters/android-webview/runtime/**'
+      - 'lab/adapters/android-webview/examples/hello-lumos/**'
+      - 'lab/adapters/android-webview/template/**'
+      - '.github/workflows/lab-android-webview-generic.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-smoke-test:
+    name: Build and test independent Hello Lumos app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout Lumos App Lab
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - name: Assemble independent sample and instrumentation test
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/hello-lumos-android"
+          mkdir -p "$APP"
+          cp -a lab/adapters/android-webview/template/. "$APP/"
+          PY="$APP/app/src/main/python"
+          mkdir -p "$PY/web"
+          cp lab/adapters/android-webview/examples/hello-lumos/server.py "$PY/server.py"
+          cp lab/adapters/android-webview/runtime/loopback_host.py "$PY/loopback_host.py"
+          cp -a lab/adapters/android-webview/examples/hello-lumos/web/. "$PY/web/"
+          TEST="$APP/app/src/androidTest/java/org/lumos/generated"
+          mkdir -p "$TEST"
+          cp lab/adapters/android-webview/examples/hello-lumos/GenericWebViewSmokeTest.java "$TEST/"
+          cd "$APP"
+          gradle --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
+          mkdir -p "$RUNNER_TEMP/hello-lumos-apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/hello-lumos-apk/hello-lumos-debug.apk"
+          sha256sum "$RUNNER_TEMP/hello-lumos-apk/hello-lumos-debug.apk" > "$RUNNER_TEMP/hello-lumos-apk/SHA256SUMS.txt"
+      - name: Upload independent sample APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumos-hello-generic-webview-smoke
+          path: ${{ runner.temp }}/hello-lumos-apk/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Prepare KVM acceleration
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - name: Run independent app on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          emulator-boot-timeout: 600
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          cores: 4
+          ram-size: 4096M
+          heap-size: 1024M
+          disk-size: 4G
+          force-avd-creation: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front none -no-metrics
+          disable-animations: true
+          script: |
+            set -eu
+            adb install "$RUNNER_TEMP/hello-lumos-apk/hello-lumos-debug.apk"
+            adb shell am start -n org.lumos.generated/.MainActivity
+            sleep 8
+            adb shell pidof org.lumos.generated
+            adb forward tcp:8765 tcp:8765
+            python3 "$GITHUB_WORKSPACE/lab/adapters/android-webview/examples/hello-lumos/smoke_test.py"
+            gradle --project-dir "$RUNNER_TEMP/hello-lumos-android" --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.lumos.generated.GenericWebViewSmokeTest
+            adb logcat -d -t 2500 | grep -E "Python|Chaquopy|chromium|AndroidRuntime|Lumos" | tail -80 || true

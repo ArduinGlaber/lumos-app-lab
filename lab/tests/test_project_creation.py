@@ -100,22 +100,39 @@ class ProjectCreationToolTests(unittest.TestCase):
         self.assertEqual(project["status"], "active")
         self.assertEqual(project["commit_sha"], result["commit_sha"])
 
-    def test_unsupported_native_stack_is_registered_as_blocked_without_source(self):
+    def test_unsupported_flutter_stack_is_registered_as_blocked_without_source(self):
         contract = copy.deepcopy(self.contract)
         contract["project"]["id"] = "native-messenger"
         contract["project"]["name"] = "Native Messenger"
         contract["project"]["domain"] = "messaging"
-        contract["target"]["stack"] = "kotlin-compose"
+        contract["target"]["stack"] = "flutter"
         contract["target"]["frontend"] = "native"
         contract["target"]["backend"] = "none"
 
         result = create_project_from_spec(contract, self.database, self.workspace)
         self.assertEqual(result["status"], "blocked")
-        self.assertEqual(result["adapter_id"], "kotlin-compose")
+        self.assertIsNone(result["adapter_id"])
         self.assertFalse((self.workspace / "native-messenger").exists())
         project = ProjectStore(self.database).get_project("native-messenger")
         self.assertEqual(project["status"], "blocked")
         self.assertTrue(project["known_failures"])
+
+    def test_creates_and_versions_a_native_kotlin_compose_project(self):
+        contract = json.loads(
+            (ROOT / "examples" / "generic-kotlin-compose.project.json").read_text(encoding="utf-8")
+        )
+        result = create_project_from_spec(contract, self.database, self.workspace)
+        output = Path(result["workspace_path"])
+        self.assertEqual(result["status"], "created")
+        self.assertEqual(result["adapter_id"], "kotlin-compose")
+        self.assertTrue((output / "settings.gradle.kts").is_file())
+        self.assertTrue((output / "app" / "build.gradle.kts").is_file())
+        self.assertTrue((output / "generation-report.json").is_file())
+        project = ProjectStore(self.database).get_project("generic-native-android")
+        self.assertEqual(project["adapter_id"], "kotlin-compose")
+        self.assertEqual(project["status"], "active")
+        evidence = ProjectStore(self.database).evidence_for("generic-native-android")
+        self.assertTrue(any(item["status"] == "partial" for item in evidence))
 
     def test_product_specific_notes_adapter_is_not_used_as_generic_creation_fallback(self):
         contract = copy.deepcopy(self.contract)

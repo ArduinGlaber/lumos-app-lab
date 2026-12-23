@@ -139,10 +139,13 @@ These results validate the Python planner/registry tests and Field Notes generat
 | Android WebView packaging | Implemented for reference app | APK builds; instrumentation is still under investigation and physical-device evidence is separate. |
 | Kotlin + Jetpack Compose generation | Not implemented | Registry status is planned; no Lumos generator or build adapter exists. |
 | Existing-project modification | Contract/plan only | PR #11 does not execute checkout, edits, commits or target-repository tests. |
-| Lumos workspace UI | Prototype, not yet API-wired | Static project/activity fixtures remain; prompts are local session drafts; no AI provider or automatic repository continuation. |
-| Durable project registry and resume | Partial engine service implemented | SQLite project store, append-only events/evidence metadata and revision checks pass five tests (run 51398597624); the UI is not yet connected. |\n| Loopback project API | Implemented, tested | Projects, resume, activity and evidence endpoints; loopback binding/Host validation; included in 24 passing Lab tests (run 51399681397). |
+| Lumos workspace UI | Partially integrated | Projects and Activity load persisted API records with sample fallback; Continue restores state/evidence into a prompt draft. Chat still saves locally; no AI provider or repository executor. |
+| Durable project registry and resume | Partial engine service integrated for reads | SQLite project store, append-only events/evidence metadata and revision checks pass five tests (run 51398597624); Projects/Activity and Continue now read it through the API. |\n| Loopback project API | Implemented, tested | Projects, resume, activity and evidence endpoints; loopback binding/Host validation; included in 24 passing Lab tests (run 51399681397). |
 | APK inspection/recovery | Not implemented | No executable inspection/reconstruction workflow demonstrated. |
 | Security/provenance | Partial | Android session token, FileProvider and checksum exist; artifact provenance, toolchain pinning and multi-project privacy evidence remain incomplete. |
 | WhatsApp Bulk as independent target | Partial external reference | Separate Kotlin/Compose repo and build workflow; app functionality and Room persistence are still planned. |
 
 The lab is therefore not yet an end-to-end multi-project factory. The validated boundary is contract validation + adapter selection for the current Field Notes reference case; other stacks must remain blocked until their adapter pipelines are implemented and tested.
+
+
+UI/API integration evidence: PR #17 run `51400413243` passed all 24 Lab tests, including API persistence/security and live workspace wiring. This remains local state retrieval and prompt preparation, not AI-driven project creation or modification.

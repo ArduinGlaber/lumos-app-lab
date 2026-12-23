@@ -238,8 +238,9 @@ public final class MainActivity extends Activity {
             pendingCameraFile = null;
             pendingCameraUri = null;
         }
-        stopPythonServer();
         if (webView != null) {
+            // Stop and destroy the WebView before shutting down its loopback API.
+            // This prevents in-flight page requests from racing server teardown.
             webView.stopLoading();
             // WebView.destroy() must run only after detaching it from its parent.
             // Destroying an attached WebView emits runtime warnings and can destabilize
@@ -250,6 +251,7 @@ public final class MainActivity extends Activity {
             webView.destroy();
             webView = null;
         }
+        stopPythonServer();
         super.onDestroy();
     }
 }

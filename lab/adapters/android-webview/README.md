@@ -20,3 +20,25 @@ This remains a prototype, not a production security certification. The Activity 
 No JavaScript bridge is used. Navigation remains restricted to the app's loopback origin.
 
 References: [Chaquopy Android integration](https://chaquo.com/chaquopy/doc/current/android.html) documents Python embedding, runtime startup and ABI filters. [Android WebView guide](https://developer.android.com/develop/ui/views/layout/webapps/webview) documents JavaScript configuration and WebView hosting. [Android WebView security guidance](https://developer.android.com/privacy-and-security/risks/insecure-webview-native-bridges) informs the no-JavaScript-bridge design and the rule to load only app-owned content.
+
+
+## Domain-neutral runtime proof (in progress)
+
+The reusable transport/runtime boundary is being extracted into `runtime/loopback_host.py`. It owns:
+- Binding the HTTP server only to `127.0.0.1`.
+- Per-Activity 256-bit Bearer-token authentication for every `/api/*` route.
+- Static web asset delivery with path containment checks and safe response headers.
+- JSON request-size and parse validation.
+- Dispatching API calls to an application-supplied handler, including binary responses.
+- Token rotation and owner-checked shutdown.
+
+The host deliberately knows nothing about notes, photos, contacts or campaigns. `examples/hello-lumos/` supplies its own `server.py`, API routes and HTML/CSS/JS frontend. A dedicated workflow builds the same Android Activity/Chaquopy/WebView host with this independent sample, then runs an emulator HTTP smoke test and a WebView instrumentation test. This is a focused runtime proof, not yet evidence that the full project generator can generate arbitrary app domains or that Field Notes has been migrated to the shared host.
+
+Run the host contract tests with:
+
+```bash
+python3 -m unittest discover -s lab/adapters/android-webview/tests -p 'test_domain_neutral_host.py' -v
+```
+
+
+Latest CI evidence: run `51406353279` passed the six generic host contract tests, Android APK assembly, emulator HTTP smoke check, and `GenericWebViewSmokeTest` through `connectedDebugAndroidTest`. The emulator probe reported `PASS: independent Hello Lumos Android WebView + authenticated generic API`. The workflow now retains the generic instrumentation reports as an artifact.

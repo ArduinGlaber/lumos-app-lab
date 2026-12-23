@@ -62,7 +62,7 @@ def create_project_tool_definition() -> list[dict[str, Any]]:
             "description": (
                 "Create a new application project only after the user explicitly asks to create it. "
                 "Supply a complete Lumos project contract. The current generic source generator supports "
-                "Android projects using Python/WebView and the general-mobile domain; unsupported targets "
+                "Android projects using Python/WebView across application domains; unsupported targets "
                 "are recorded as blocked and no source is generated."
             ),
             "parameters": {

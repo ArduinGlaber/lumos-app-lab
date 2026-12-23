@@ -103,3 +103,15 @@ Repository inspected at commit `c2ac66da963253c33a41ab12caf3a1bdc2be415b`; no fi
 - Therefore WhatsApp Bulk currently proves that a separate Kotlin/Compose Android repository and its own CI/build lifecycle exist. It does not yet prove a completed campaign workflow, persistent Room model, destination handling, or a reusable Kotlin generator in Lumos.
 
 Adapter implication: Kotlin/Compose is a valid distinct target stack, but Lumos must keep it explicitly unavailable for automated generation until it has an implemented generator/build contract and tests. The registry entry is intentionally marked `planned`, not `implemented`.
+
+
+## Existing-project modification boundary — PR #11
+
+PR #11 remains an independent draft based directly on `main`; it is not included in the PR #12 → PR #13 branch chain.
+
+Its current `brief.mode=modify` plan adds inspection, impact analysis, preservation of tests, minimal changes and repository-native test/build stages. However:
+- It returns `resolved_adapter` directly from the requested stack without consulting the adapter registry.
+- It describes `apply_minimal_approved_changes` as a planned stage but does not implement repository checkout/edit/commit execution.
+- Its own PR description correctly states that source changes and platform builds still happen in the target repository workflow and require review.
+
+Integration requirement: before any modification executor is built, the modify planner must use the same adapter capability registry and refuse unsupported stack/platform combinations. The PR topology must also be reconciled so the schema and planner changes from PR #11 and PR #12 are not silently lost or duplicated.

@@ -179,3 +179,16 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Diagnostic correction:** When an exact clickable control is missing, dump the native accessibility hierarchy into the assertion and logcat. Correlate it with the DOM-ready flag, viewport geometry and renderer logs before changing selectors or application markup.
 - **Regression:** Repeat the full seven-test instrumentation suite; preserve the hierarchy for every failed attempt and classify selector, renderer, ANR and lifecycle messages independently.
 - **Closure status:** Active. Do not claim the camera selector flake is fixed until repeated runs provide stable evidence and its failure layer is understood.
+
+
+## CL-022 — Compile Android instrumentation against Android platform APIs
+
+- **Date:** 2026-12-23
+- **Affected validation:** PR #14 diagnostic accessibility-hierarchy capture, Android instrumentation compilation.
+- **Observed failure:** Run 51400019214 failed before emulator startup at `compileDebugAndroidTestJavaWithJavac`: the Android platform stubs did not expose `java.nio.file.Files.readString(Path, Charset)`, even though CI used JDK 17.
+- **Root cause:** The test helper was written against Java SE/JDK API availability rather than the API surface provided by the Android compile SDK.
+- **Responsible layer:** Android instrumentation source / platform API compatibility.
+- **Correction:** Replace `Files.readString` with `FileInputStream`, `ByteArrayOutputStream` and `StandardCharsets.UTF_8`.
+- **Regression:** The Android workflow must compile the instrumentation source set before connected tests. Preserve the failure-time accessibility hierarchy capture.
+- **General lesson:** JDK 17 being available to Gradle does not make every Java SE API available in `android.jar`. Check the Android platform API surface for all app and instrumentation sources.
+- **Closure status:** Pending Android CI rerun after the compatibility correction.

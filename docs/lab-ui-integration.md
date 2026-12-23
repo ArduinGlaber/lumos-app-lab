@@ -15,28 +15,41 @@ The visual system uses deep navy, violet/blue accents, shared typography and car
 ## Current implementation slice
 
 - Responsive HTML/CSS/JavaScript screens and navigation.
-- Initial project/activity fixtures to exercise the approved presentation when the local API is unavailable.
+- Project and activity views are populated only from the live SQLite registry; no client application is presented as default Lab data.
 - Python standard-library loopback UI/API server backed by the durable SQLite project registry.
 - Live project listing, project resume snapshots, activity events and build/test/artifact evidence.
 - Contract registration, project updates with optimistic revision checks, append-only events and evidence endpoints.
 - Project search and status filters.
 - Expandable activity details.
-- Project summary dialog and continue actions that prepare a chat prompt.
-- Session-only draft queue, explicitly marked as not sent.
+- Project summary and continue actions that restore the saved project context into the chat composer.
+- A real chat composer that sends conversation history to the local server API and renders user/assistant replies.
 - Python standard-library server bound to loopback by default, with Host-header validation and security headers.
-- Empty live registries explicitly clear demo fixtures so examples are not mistaken for persisted records.
+- Empty or unavailable registries remain empty; example projects are never shown as live data.
 - Python regression tests for assets, UI contract, health endpoint, security headers, registry CRUD/resume, event/evidence persistence and contract registration.
+
+## Conversational provider
+
+The local server exposes:
+- `GET /api/ai/status`: reports whether the server has provider settings, without returning credentials.
+- `POST /api/chat`: accepts a bounded user/assistant message history and returns an assistant reply.
+
+The provider uses an OpenAI-compatible Chat Completions endpoint. Configure it in the server process environment:
+- `LUMOS_AI_BASE_URL` (optional; defaults to `https://api.openai.com/v1`)
+- `LUMOS_AI_API_KEY` (required)
+- `LUMOS_AI_MODEL` (required)
+
+The API key remains server-side. Remote provider URLs must use HTTPS; HTTP is accepted only for loopback tests. Requests have bounded history and timeouts, provider errors are sanitized, and the system prompt is loaded from `docs/mission-charter.md`.
 
 ## Not implemented yet
 
-No AI provider or conversational orchestration backend, live GitHub/repository synchronization, job queue, or user authentication is connected. The SQLite registry and activity/evidence API are local-only and are not a multi-user or remote service. The chat composer still saves session-only drafts; it does not send messages to an assistant. The UI must not imply that local fixtures are live data or that a draft has been sent. These remaining capabilities require separate service contracts, security decisions and tests.
+The chat now reaches a real configured AI provider, but this first increment is conversational only: it has no tool execution and cannot yet create source files, modify repositories, build or test projects. Do not describe a chat response as completed project work. Conversation history is held in the current browser page and is not yet durable. Live GitHub/repository synchronization, job queue and user authentication are also not connected. The SQLite registry and activity/evidence API remain local-only and are not a multi-user or remote service.
 
 ## Next integration increments
 
-1. Connect the local registry to a real conversational orchestration service and provider configuration; keep secrets out of browser storage and repository artifacts.
-2. Add GitHub/repository discovery and synchronization with explicit approval gates, isolated worktrees and evidence capture.
-3. Add browser-level interaction tests for empty/live/error states, project resume and activity filtering.
-4. Add Android WebView integration tests for the actual Lab workspace when it becomes an Android-delivered product.
+1. Add safe assistant tools that turn a user-approved brief into a validated project contract, register it, and invoke only the selected trusted adapter.
+2. Add repository discovery and isolated modification workflows with explicit approval gates and evidence capture.
+3. Extend adapter coverage and build/test orchestration beyond the current Python/WebView scaffold.
+4. Add browser-level interaction tests for chat, project resume and activity filtering.
 
 ## Validation boundaries
 

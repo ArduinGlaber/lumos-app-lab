@@ -1,4 +1,4 @@
-name: Lumos Lab - Android Python WebView prototype
+name: Lumos Lab - Field Notes Android WebView reference app
 
 on:
   workflow_dispatch:
@@ -9,14 +9,14 @@ on:
       - 'docs/learning-log.md'
       - 'AGENTS.md'
       - 'lab/engine/generate_web_python.py'
-      - 'lab/examples/**'
+      - 'lab/examples/simple-field-notes.project.json'
       - '.github/workflows/lab-android-webview.yml'
   push:
     branches: [main]
     paths:
       - 'lab/adapters/android-webview/**'
       - 'lab/engine/generate_web_python.py'
-      - 'lab/examples/**'
+      - 'lab/examples/simple-field-notes.project.json'
       - '.github/workflows/lab-android-webview.yml'
 
 permissions:
@@ -24,6 +24,7 @@ permissions:
 
 jobs:
   build-and-smoke-test:
+    name: Build and test the Field Notes reference application
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -48,7 +49,7 @@ jobs:
         uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
-      - name: Generate source and assemble Android debug APK
+      - name: Generate the Field Notes reference app and assemble APK
         shell: bash
         run: |
           set -euo pipefail
@@ -61,13 +62,13 @@ jobs:
           cd "$RUNNER_TEMP/android-app"
           gradle --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
           mkdir -p "$RUNNER_TEMP/apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/lumos-python-webview-debug.apk"
-          sha256sum "$RUNNER_TEMP/apk/lumos-python-webview-debug.apk" | tee "$RUNNER_TEMP/apk/SHA256SUMS.txt"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/lumos-field-notes-reference-debug.apk"
+          sha256sum "$RUNNER_TEMP/apk/lumos-field-notes-reference-debug.apk" | tee "$RUNNER_TEMP/apk/SHA256SUMS.txt"
       - name: Upload debug APK and checksum
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lumos-python-webview-android-debug
+          name: lumos-field-notes-android-reference
           path: ${{ runner.temp }}/apk/
           if-no-files-found: warn
           retention-days: 7
@@ -76,7 +77,7 @@ jobs:
           test -e /dev/kvm
           sudo chmod 666 /dev/kvm
           ls -l /dev/kvm
-      - name: Boot emulator, smoke test and WebView end-to-end test
+      - name: Boot emulator, smoke test and Field Notes WebView end-to-end tests
         uses: ReactiveCircus/android-emulator-runner@v2
         with:
           api-level: 35
@@ -93,7 +94,7 @@ jobs:
           disable-animations: true
           script: |
             set -eu
-            adb install "$RUNNER_TEMP/apk/lumos-python-webview-debug.apk"
+            adb install "$RUNNER_TEMP/apk/lumos-field-notes-reference-debug.apk"
             adb shell am start -n org.lumos.generated/.MainActivity
             sleep 8
             adb shell pidof org.lumos.generated
@@ -105,7 +106,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lumos-android-instrumentation-reports
+          name: lumos-field-notes-android-instrumentation-reports
           path: |
             ${{ runner.temp }}/android-app/app/build/outputs/androidTest-results/connected/
             ${{ runner.temp }}/android-app/app/build/reports/androidTests/connected/
@@ -118,7 +119,7 @@ jobs:
     needs: [build-and-smoke-test]
     uses: ./.github/workflows/notify-action-completion.yml
     with:
-      workflow_name: Android WebView
+      workflow_name: Field Notes Android reference app
       result: ${{ needs.build-and-smoke-test.result }}
       pull_request_number: ${{ github.event.pull_request.number || 0 }}
       notify_user: ${{ github.repository_owner }}

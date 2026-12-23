@@ -38,7 +38,7 @@ public final class GenericWebViewSmokeTest {
                 result = evaluate(scenario,
                         "(function(){"
                         + "if(window.__lumosSmokeResult)return window.__lumosSmokeResult;"
-                        + "if(!window.__lumosSmokeStarted && window.lumosSmokeApi){"
+                        + "if(!window.__lumosSmokeStarted && window.lumosSmokeApi && window.__lumosAuthReady===true){"
                         + "window.__lumosSmokeStarted=true;"
                         + "window.lumosSmokeApi('/api/health').then(function(health){"
                         + "window.__lumosSmokeResult=JSON.stringify({title:document.title,"

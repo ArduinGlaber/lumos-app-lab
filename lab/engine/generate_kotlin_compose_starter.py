@@ -194,6 +194,7 @@ def generate(project_path: Path, output_dir: Path) -> dict[str, Any]:
             '    implementation("androidx.activity:activity-compose:1.13.1")\n'
             '    implementation("androidx.compose.ui:ui")\n'
             '    implementation("androidx.compose.ui:ui-tooling-preview")\n'
+            '    implementation("androidx.compose.runtime:runtime-saveable")\n'
             '    implementation("androidx.compose.material3:material3")\n'
             '    debugImplementation("androidx.compose.ui:ui-tooling")\n'
             "}\n"

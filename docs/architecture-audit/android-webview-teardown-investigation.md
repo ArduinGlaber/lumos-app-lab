@@ -63,3 +63,7 @@ The Field Notes suite passed 6/7. The only failure was the native Take photo loo
 
 ## CI emulator contention mitigation
 The Field Notes and generic Hello Lumos Android jobs are now serialized: the generic job waits for the Field Notes job to finish, but uses `if: always()` so its independent result is still collected if Field Notes fails. This avoids running two emulator/Chromium instrumentation workloads concurrently on separate runners during the same workflow, reducing shared-runner resource pressure while preserving independent coverage.
+
+
+## Run 51409491103 — two missing native photo controls after shared-host migration
+The shared-host migration passed its Python authentication/CRUD/photo unit tests and both APKs compiled. The Field Notes Android suite passed 5/7: the Choose photos and Take photo buttons were visible, focused and within the WebView viewport according to DOM snapshots, but neither appeared in the native accessibility hierarchy. The first failure had no renderer crash; the second followed a Chromium renderer crash and replacement process. No Pixel Launcher ANR was present. The test helper now requests layout, invalidates WebView and sends TYPE_WINDOW_CONTENT_CHANGED before native lookup. This mitigation is pending CI; no app-level click fallback was added.

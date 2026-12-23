@@ -10,6 +10,10 @@ Requires Python 3.10 or newer. No third-party packages are needed.
 
 Open http://127.0.0.1:8766/ in a browser. The port can be changed with --port.
 
+The server creates a durable SQLite project database at:
+- `~/.local/share/lumos-app-lab/projects.sqlite3` by default.
+- Set `LUMOS_PROJECT_DB` to use another file path.
+
 ## Included
 
 - Chat-first home screen with Create / Modify / Recover shortcuts.
@@ -17,15 +21,30 @@ Open http://127.0.0.1:8766/ in a browser. The port can be changed with --port.
 - Activity screen with filters and expandable test/change/lesson details.
 - Responsive dark navy / violet / blue visual system, designed mobile-first.
 - Local draft queue for typed prompts. Drafts are held in the current browser session only.
+- Loopback-only JSON API backed by the SQLite project registry.
+
+## Project API
+
+- `GET /api/projects` — list persisted projects.
+- `POST /api/projects` — create a project record.
+- `GET /api/projects/{project_id}` — resume project state, events and evidence.
+- `PATCH /api/projects/{project_id}` — update fields with an expected revision.
+- `POST /api/projects/{project_id}/events` — append an activity event.
+- `POST /api/projects/{project_id}/evidence` — append test/build/artifact/device evidence.
+- `GET /api/activity` — aggregate persisted events and evidence.
+- `GET /healthz` — health check.
+
+The API accepts only loopback binding and loopback Host headers. It is not authenticated for remote access and must not be exposed on a LAN or public interface. Credential-like fields are rejected by the project store; secrets belong in a separate secret manager/environment.
 
 ## Integration boundary
 
-This is the first UI integration slice, not the completed product backend.
+This is an incremental integration slice, not the completed product backend.
 
-- Project and activity entries are initial display fixtures, not live repository records.
+- The Projects and Activity screens still render their approved sample fixtures; the browser UI is not yet wired to the new API.
 - The composer saves a local draft; it does not send a prompt to an AI model.
-- Project continuation prepares a context prompt but does not retrieve repository state.
-- The server returns 404 for /api/*; no project database, AI provider, GitHub connector, identity or background job service is configured.
-- Fixture dates and status labels must not be treated as authoritative project state.
+- Project continuation does not yet retrieve repository source or invoke a coding agent.
+- No GitHub checkout/edit/commit executor, identity system or background job service is configured.
+- The project API stores evidence metadata; it does not download or verify external reports/artifacts.
+- The SQLite store has an initial schema but no migration framework yet.
 
-The next integration slice should add explicit services for project registry, activity/evidence, conversational orchestration and secure provider configuration. Keep those services separate from the generated-app runtime under lab/engine and lab/adapters.
+The next integration slice should wire Projects and Activity to the local API, then add conversational orchestration and secure provider configuration. Keep those services separate from the generated-app runtime under `lab/engine` and `lab/adapters`.

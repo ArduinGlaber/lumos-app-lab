@@ -1,11 +1,13 @@
 from __future__ import annotations
+
 import importlib.util
 import json
+import tempfile
 import threading
 import unittest
 from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 UI = ROOT / "ui"
@@ -14,7 +16,30 @@ server_module = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(server_module)
 
+
 class LabUITests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        store = server_module.ProjectStore(Path(self.temp.name) / "projects.sqlite3")
+        self.server = server_module.make_server(port=0, store=store)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.base = f"http://127.0.0.1:{self.server.server_port}"
+
+    def tearDown(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=3)
+        self.temp.cleanup()
+
+    def request_json(self, path, payload=None, method=None):
+        data = None if payload is None else json.dumps(payload).encode("utf-8")
+        headers = {} if data is None else {"Content-Type": "application/json"}
+        request = Request(self.base + path, data=data, headers=headers, method=method)
+        with urlopen(request, timeout=3) as response:
+            body = response.read()
+            return response.status, json.loads(body) if body else None, response.headers
+
     def test_ui_assets_keep_the_three_approved_sections(self):
         html = (UI / "index.html").read_text(encoding="utf-8")
         css = (UI / "styles.css").read_text(encoding="utf-8")
@@ -28,29 +53,110 @@ class LabUITests(unittest.TestCase):
         self.assertIn("lumos-ui-drafts", js)
         self.assertIn("todavía no se envía", html)
 
-    def test_local_server_serves_ui_health_and_explicit_api_boundary(self):
-        server = server_module.make_server(port=0)
-        thread = threading.Thread(target=server.serve_forever, daemon=True)
-        thread.start()
-        base = f"http://127.0.0.1:{server.server_port}"
-        try:
-            with urlopen(base + "/", timeout=3) as response:
-                body = response.read().decode()
-                self.assertEqual(response.status, 200)
-                self.assertIn("Lumos App Lab", body)
-                self.assertEqual(response.headers.get("X-Content-Type-Options"), "nosniff")
-                self.assertIn("default-src 'self'", response.headers.get("Content-Security-Policy", ""))
-            with urlopen(base + "/healthz", timeout=3) as response:
-                health = json.loads(response.read())
-                self.assertEqual(health["status"], "ok")
-                self.assertEqual(health["service"], "lumos-lab-ui")
-            with self.assertRaises(HTTPError) as error:
-                urlopen(base + "/api/projects", timeout=3)
-            self.assertEqual(error.exception.code, 404)
-        finally:
-            server.shutdown()
-            server.server_close()
-            thread.join(timeout=3)
+    def test_local_server_serves_ui_health_and_empty_project_registry(self):
+        status, body, headers = self.request_json("/")
+        self.assertEqual(status, 200)
+        self.assertIn(b"Lumos App Lab", body if isinstance(body, bytes) else (UI / "index.html").read_bytes())
+        self.assertEqual(headers.get("X-Content-Type-Options"), "nosniff")
+        self.assertIn("default-src 'self'", headers.get("Content-Security-Policy", ""))
+
+        status, health, _ = self.request_json("/healthz")
+        self.assertEqual(status, 200)
+        self.assertEqual(health, {"status": "ok", "service": "lumos-lab-ui"})
+
+        status, projects, headers = self.request_json("/api/projects")
+        self.assertEqual(status, 200)
+        self.assertEqual(projects, [])
+        self.assertEqual(headers.get("Cache-Control"), "no-store")
+
+    def test_project_api_persists_state_events_and_evidence(self):
+        project = {
+            "project_id": "sample-mobile",
+            "name": "Sample Mobile",
+            "repository": "owner/sample-mobile",
+            "branch": "main",
+            "commit_sha": "abcdef1",
+            "contract_version": 1,
+            "adapter_id": "kotlin-compose",
+            "status": "active",
+            "current_task": "Implement screen",
+            "next_action": "Add persistence",
+        }
+        status, created, _ = self.request_json("/api/projects", project, "POST")
+        self.assertEqual(status, 201)
+        self.assertEqual(created["revision"], 1)
+
+        status, updated, _ = self.request_json(
+            "/api/projects/sample-mobile",
+            {"expected_revision": 1, "changes": {"status": "blocked", "next_action": "Review adapter"}},
+            "PATCH",
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(updated["revision"], 2)
+        self.assertEqual(updated["status"], "blocked")
+
+        status, event, _ = self.request_json(
+            "/api/projects/sample-mobile/events",
+            {"event_type": "root_cause", "payload": {"layer": "adapter", "finding": "generator missing"}},
+            "POST",
+        )
+        self.assertEqual(status, 201)
+        self.assertGreater(event["event_id"], 0)
+
+        status, evidence, _ = self.request_json(
+            "/api/projects/sample-mobile/evidence",
+            {
+                "kind": "build",
+                "status": "success",
+                "source_commit": "abcdef1",
+                "environment": "CI",
+                "toolchain": {"java": "17"},
+                "artifact_sha256": "b" * 64,
+                "details": {"task": "assembleDebug"},
+            },
+            "POST",
+        )
+        self.assertEqual(status, 201)
+        self.assertGreater(evidence["evidence_id"], 0)
+
+        status, resumed, _ = self.request_json("/api/projects/sample-mobile")
+        self.assertEqual(status, 200)
+        self.assertEqual(resumed["project"]["status"], "blocked")
+        self.assertEqual(len(resumed["events"]), 3)
+        self.assertEqual(len(resumed["evidence"]), 1)
+
+        status, activity, _ = self.request_json("/api/activity")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(activity), 4)
+        self.assertTrue(all(item["project_id"] == "sample-mobile" for item in activity))
+
+    def test_api_rejects_credentials_and_reports_conflicts(self):
+        project = {"project_id": "secure-project", "name": "Secure Project"}
+        self.request_json("/api/projects", project, "POST")
+        with self.assertRaises(HTTPError) as error:
+            self.request_json(
+                "/api/projects",
+                {"project_id": "leaky-project", "name": "Leaky", "api_key": "never-store"},
+                "POST",
+            )
+        self.assertEqual(error.exception.code, 400)
+
+        with self.assertRaises(HTTPError) as error:
+            self.request_json(
+                "/api/projects/secure-project",
+                {"expected_revision": 99, "changes": {"status": "active"}},
+                "PATCH",
+            )
+        self.assertEqual(error.exception.code, 409)
+
+        with self.assertRaises(HTTPError) as error:
+            self.request_json("/api/projects/not-found")
+        self.assertEqual(error.exception.code, 404)
+
+    def test_server_refuses_non_loopback_binding(self):
+        with self.assertRaisesRegex(ValueError, "loopback only"):
+            server_module.make_server(host="0.0.0.0", port=0)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,7 @@
 package org.lumos.generated;
 
 import android.webkit.WebView;
+import android.view.accessibility.AccessibilityEvent;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import androidx.test.core.app.ActivityScenario;
@@ -86,6 +87,17 @@ public final class WebViewNotesE2ETest {
                 + " && rect.top<window.innerHeight && document.activeElement===element;})()");
     }
 
+    private void refreshWebViewAccessibilityTree(UiDevice device) throws Exception {
+        scenario.onActivity(activity -> {
+            WebView view = activity.findViewById(R.id.lumos_webview);
+            assertNotNull("MainActivity must expose its WebView", view);
+            view.requestLayout();
+            view.invalidate();
+            view.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+        });
+        try { device.waitForIdle(1_000); } catch (Exception ignored) { }
+    }
+
     private void tapNativeButton(UiDevice device, String selector, String accessibleName)
             throws Exception {
         String domState = evaluate("(function(){const element=document.querySelector("
@@ -97,7 +109,7 @@ public final class WebViewNotesE2ETest {
                 + "rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height},"
                 + "scrollY:window.scrollY,viewport:window.innerHeight});})()");
         try {
-            try { device.waitForIdle(1_000); } catch (Exception ignored) { }
+            refreshWebViewAccessibilityTree(device);
             AndroidAccessibilityTestSupport.tapUniqueButton(device, accessibleName, 10_000);
         } catch (AssertionError error) {
             throw new AssertionError("DOM state for " + selector + ": " + domState, error);

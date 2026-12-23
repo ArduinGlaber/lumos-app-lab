@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import html
 import json
-import py_compile
 from pathlib import Path
 from typing import Any
 
@@ -146,7 +145,7 @@ JS = """(() => {
     return response.json();
   }
 
-  async function checkService() {
+  window.lumosSmokeApi = api;\n\n  async function checkService() {
     try {
       const health = await api("/api/health");
       status.textContent = health.message + " · " + health.app;
@@ -198,7 +197,7 @@ def generate(project_path: Path, output_dir: Path) -> dict[str, Any]:
     for path, source in files.items():
         path.write_text(source, encoding="utf-8")
 
-    py_compile.compile(str(output_dir / "server.py"), doraise=True)
+    compile((output_dir / "server.py").read_text(encoding="utf-8"), str(output_dir / "server.py"), "exec")
     report = {
         "report_version": 1,
         "status": "starter_scaffold_generated",

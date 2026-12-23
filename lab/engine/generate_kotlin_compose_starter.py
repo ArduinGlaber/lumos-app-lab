@@ -50,11 +50,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -94,38 +92,37 @@ private fun StarterScreen() {{
     var input by rememberSaveable {{ mutableStateOf("") }}
     val records = remember {{ mutableStateListOf<String>() }}
 
-    Column(
+    LazyColumn(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {{
-        Text(PROJECT_TITLE, style = MaterialTheme.typography.headlineMedium)
-        Text(PROJECT_GOAL, style = MaterialTheme.typography.bodyLarge)
-        OutlinedTextField(
-            value = input,
-            onValueChange = {{ input = it }},
-            label = {{ Text("New entry") }},
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Button(
-            onClick = {{
-                val value = input.trim()
-                if (value.isNotEmpty()) {{
-                    records.add(value)
-                    input = ""
-                }}
-            }},
-            enabled = input.isNotBlank(),
-        ) {{
-            Text("Add entry")
+        item {{ Text(PROJECT_TITLE, style = MaterialTheme.typography.headlineMedium) }}
+        item {{ Text(PROJECT_GOAL, style = MaterialTheme.typography.bodyLarge) }}
+        item {{
+            OutlinedTextField(
+                value = input,
+                onValueChange = {{ input = it }},
+                label = {{ Text("New entry") }},
+                modifier = Modifier.fillMaxWidth(),
+            )
         }}
-        LazyColumn(
-            modifier = Modifier.weight(1f),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {{
-            items(records) {{ record ->
-                Card(modifier = Modifier.fillMaxWidth()) {{
-                    Text(record, modifier = Modifier.padding(14.dp))
-                }}
+        item {{
+            Button(
+                onClick = {{
+                    val value = input.trim()
+                    if (value.isNotEmpty()) {{
+                        records.add(value)
+                        input = ""
+                    }
+                }},
+                enabled = input.isNotBlank(),
+            ) {{
+                Text("Add entry")
+            }}
+        }}
+        items(records) {{ record ->
+            Card(modifier = Modifier.fillMaxWidth()) {{
+                Text(record, modifier = Modifier.padding(14.dp))
             }}
         }}
     }}

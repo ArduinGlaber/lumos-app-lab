@@ -157,7 +157,7 @@ class LabUITests(unittest.TestCase):
 
     def test_server_rejects_dns_rebinding_style_host_header(self):
         connection = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=3)
-        connection.putrequest("GET", "/api/projects")
+        connection.putrequest("GET", "/api/projects", skip_host=True)
         connection.putheader("Host", "attacker.example")
         connection.endheaders()
         response = connection.getresponse()

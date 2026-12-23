@@ -157,3 +157,13 @@ The adapter registry now distinguishes the specialized Field Notes generator fro
 - The generic generator explicitly reports that business workflows, domain persistence and production release configuration are not implemented.
 
 This is the first contract-to-generated-APK vertical slice for a domain other than Field Notes. It does not mean every domain can be generated fully from requirements; unsupported or unimplemented domain behavior remains visible as work to be done.
+
+
+## Android Notes host migration
+
+The Field Notes Android template has now been split into:
+- Shared transport: `runtime/loopback_host.py` owns loopback binding, Bearer authentication, static asset delivery, request limits, API dispatch and Activity-token lifecycle.
+- Domain adapter: `template/app/src/main/python/notes_api.py` owns Notes/Photo SQLite schema, validation, CRUD and private photo files.
+- Composition wrapper: `server.py` binds the Notes dispatcher to the shared host while retaining the existing Activity entry points.
+
+The generic Hello Lumos starter uses the same transport with a different API dispatcher and no Notes tables. The existing Notes authentication, CRUD, photo and server lifecycle tests remain the regression gate. The separate non-Android generator `generate_web_python.py` still emits its own server implementation; whether to migrate it onto the same host remains open.

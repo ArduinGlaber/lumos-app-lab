@@ -194,3 +194,14 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Regression:** The Android workflow must compile the instrumentation source set before connected tests. Preserve the failure-time accessibility hierarchy capture.
 - **General lesson:** JDK 17 being available to Gradle does not make every Java SE API available in `android.jar`. Check the Android platform API surface for all app and instrumentation sources.
 - **Closure status:** Pending Android CI rerun after the compatibility correction.
+
+
+## 2026-12-23 — WebView renderer restart leaves an incomplete native accessibility tree
+
+- **Síntoma:** In Android run 51406353279, the native UIAutomator lookup for Take photo failed although JavaScript reported the button as visible, focused and inside the viewport.
+- **Evidencia:** The test XML reported 6/7 passing. The foreground package remained org.lumos.generated; the DOM snapshot showed display:inline-block, visibility:visible, opacity:1, focused:true and a non-zero viewport rectangle. The native hierarchy contained the WebView and Saved notes subtree, but the entire upper form subtree was absent.
+- **Causa probable / evidencia de entorno:** Per-test logcat recorded Chromium renderer process 4674 crashing immediately before a replacement sandboxed WebView process launched. No Pixel Launcher ANR dialog was present. This is consistent with a renderer restart and stale/incomplete accessibility snapshot; it is not evidence that the HTML selector is wrong.
+- **Capa responsable:** Android emulator / Chromium WebView renderer / UIAutomator accessibility synchronization. The app's native camera bridge was not reached by this failed test.
+- **Acción:** Preserve the renderer-crash evidence in CL-021. Do not weaken the native-tap assertion or change HTML labels based on this failure. Compare the next complete run and only then decide whether the Activity needs explicit onRenderProcessGone recovery or the test harness needs a bounded accessibility refresh.
+- **Estado:** Diagnóstico mejorado; no aplicación fix claimed. Latest independent Hello Lumos Android job remains green.
+- **Prueba de regresión:** Re-run the complete seven-test Field Notes instrumentation suite and require the camera control to reappear in the native tree after any renderer restart.

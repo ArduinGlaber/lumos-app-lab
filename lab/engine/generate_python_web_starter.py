@@ -69,6 +69,7 @@ def connect():
             created_at TEXT NOT NULL
         )
     """)
+    connection.commit()
     return connection
 
 

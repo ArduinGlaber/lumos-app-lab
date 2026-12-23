@@ -36,6 +36,8 @@ on:
       - 'lab/adapters/ADAPTER.schema.json'
       - 'lab/tests/**'
       - 'lab/examples/**'
+      - 'lab/knowledge/**'
+      - 'lab/ui/**'
       - '.github/workflows/lab-project-contract.yml'
 
 permissions:

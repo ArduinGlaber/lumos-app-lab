@@ -20,6 +20,7 @@ from ai_provider import (  # noqa: E402
     AIProviderError,
     AIProviderNotConfigured,
     complete,
+    complete_message,
     provider_settings,
     public_provider_status,
     validate_messages,
@@ -96,6 +97,57 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(captured["authorization"], "Bearer test-secret")
         self.assertEqual(captured["payload"]["model"], "test-model")
         self.assertEqual(captured["payload"]["messages"][0]["content"], "Misión del laboratorio")
+
+    def test_provider_returns_structured_tool_calls_when_requested(self):
+        captured = {}
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                captured["payload"] = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                body = json.dumps({"choices": [{"message": {
+                    "content": None,
+                    "tool_calls": [{
+                        "id": "call-1",
+                        "type": "function",
+                        "function": {
+                            "name": "create_project_from_spec",
+                            "arguments": "{\\"project_spec\\":{}}",
+                        },
+                    }],
+                }}]}).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *_args):
+                pass
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            env = {
+                "LUMOS_AI_BASE_URL": f"http://127.0.0.1:{server.server_port}/v1",
+                "LUMOS_AI_API_KEY": "test-secret",
+                "LUMOS_AI_MODEL": "test-model",
+            }
+            result = complete_message(
+                [{"role": "user", "content": "Crea una app"}],
+                "system",
+                tools=[{"type": "function", "function": {"name": "create_project_from_spec"}}],
+                environ=env,
+            )
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+        self.assertEqual(result["content"], "")
+        self.assertEqual(result["tool_calls"][0]["function"]["name"], "create_project_from_spec")
+        self.assertEqual(captured["payload"]["tool_choice"], "auto")
+        self.assertEqual(len(captured["payload"]["tools"]), 1)
 
     def test_provider_error_does_not_echo_response_body_or_api_key(self):
         class FailingHandler(BaseHTTPRequestHandler):

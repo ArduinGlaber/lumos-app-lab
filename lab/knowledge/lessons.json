@@ -423,6 +423,23 @@
         "Regression tests: test_creates_and_versions_a_project_for_an_unrelated_domain, test_unsupported_native_stack_is_registered_as_blocked_without_source, test_existing_output_is_never_overwritten and test_embedded_credentials_are_rejected_before_any_files_are_created"
       ],
       "regression": "Project-creation tests must verify isolated output, no overwrite, local commit provenance, blocked unsupported adapters, credential rejection and syntax-only validation."
+    },
+    {
+      "id": "CL-027",
+      "title": "Keep browser web projects independent from Android WebView",
+      "areas": [
+        "contracts",
+        "generator",
+        "python",
+        "server"
+      ],
+      "status": "active",
+      "rule": "A browser-based Python application is a distinct target from an Android WebView application. Route platform=web and stack=python-web to its own domain-neutral generator, using Python standard-library HTTP handling, SQLite persistence and HTML/CSS/JavaScript assets. Bind the development server to loopback, bound request bodies, prevent static path traversal, keep runtime data and secrets out of Git, and do not claim production hosting or authentication.",
+      "evidence": [
+        "PR branch feat/python-web-starter: generate_python_web_starter.py and python-web-starter adapter registry entry",
+        "Regression tests: test_web_python_stack_resolves_to_generic_web_adapter, test_generates_domain_neutral_python_sqlite_web_scaffold and test_creates_a_python_web_sqlite_project_for_an_unrelated_domain"
+      ],
+      "regression": "Contract, generator and project-creation tests must prove that a web target selects python-web-starter and generates a separate Python/SQLite web scaffold without Android dependencies."
     }
   ]
 }

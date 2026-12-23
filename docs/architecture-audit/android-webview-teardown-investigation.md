@@ -55,3 +55,7 @@ The tests now focus the DOM button after scrolling, wait briefly for UIAutomator
 
 ## Teardown ordering refinement
 A follow-up code review found that the loopback Python server was stopped before WebView loading was halted. The Activity now stops loading, detaches and destroys the WebView, then stops the Python server. This avoids active WebView requests racing server shutdown. The updated ordering is included in the next Android CI run.
+
+
+## Renderer restart evidence from run 51406353279
+The Field Notes suite passed 6/7. The only failure was the native Take photo lookup. DOM diagnostics proved the button was visible, focused and within the viewport; the foreground package was still org.lumos.generated. The hierarchy showed the WebView and Saved notes section but omitted the entire upper form. Per-test logcat recorded a Chromium renderer crash immediately before a replacement sandboxed renderer started. There was no Pixel Launcher ANR overlay. This is a third distinct failure class (renderer restart / accessibility-tree refresh), separate from launcher ANR and ordinary viewport visibility. The next step is to compare another full instrumentation run before changing production UI or test selectors.

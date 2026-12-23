@@ -40,6 +40,20 @@ The provider uses an OpenAI-compatible Chat Completions endpoint. Configure it i
 
 The API key remains server-side. Remote provider URLs must use HTTPS; HTTP is accepted only for loopback tests. Requests have bounded history and timeouts, provider errors are sanitized, and the system prompt is loaded from `docs/mission-charter.md`.
 
+### Run locally
+
+From the repository root, configure the provider in the server environment and start the local UI:
+
+```sh
+export LUMOS_AI_API_KEY="your-provider-key"
+export LUMOS_AI_MODEL="your-model-name"
+# Optional: export LUMOS_AI_BASE_URL="https://your-openai-compatible-provider/v1"
+# Optional: export LUMOS_PROJECTS_DIR="$HOME/LumosProjects"
+python3 lab/ui/serve.py
+```
+
+Open the loopback URL printed by the server. Do not put provider credentials in browser storage, project contracts or source files.
+
 ## Not implemented yet
 
 The assistant now has one narrowly scoped tool: create a project from a validated contract using the domain-neutral Python/WebView starter. On an explicit create request it validates the contract, rejects common embedded credential patterns, generates the scaffold outside the Lab source repository, performs Python compilation and JavaScript syntax checks when Node.js is available, initializes a local Git repository and records the commit, events and evidence in SQLite. Unsupported stacks are registered as blocked; they are never routed into an unrelated generator.

@@ -57,11 +57,11 @@ def prepare_worktree(
     base_commit = _git(repository, "rev-parse", "--verify", f"{base_ref}^{{commit}}").strip()
 
     worktree = Path(worktree_path).resolve()
+    if worktree == repository or repository in worktree.parents:
+        raise ValueError("Worktree destination must be outside the source repository.")
     if worktree.exists():
         raise ValueError(f"Worktree destination already exists: {worktree}")
-    branch_exists = _git(
-        repository, "show-ref", "--verify", "--quiet", f"refs/heads/{working_branch}", check=False
-    )
+    branch_exists = _git(repository, "branch", "--list", working_branch).strip()
     if branch_exists:
         raise ValueError(f"Working branch already exists: {working_branch}")
 

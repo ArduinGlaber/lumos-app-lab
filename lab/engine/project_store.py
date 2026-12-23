@@ -228,11 +228,13 @@ class ProjectStore:
             not isinstance(changes["status"], str) or changes["status"] not in PROJECT_STATUSES
         ):
             raise ProjectStoreError(f"status must be one of: {', '.join(sorted(PROJECT_STATUSES))}.")
-        for field in ("name", "repository", "branch", "adapter_id", "current_task", "next_action"):
+        if "name" in changes and (
+            not isinstance(changes["name"], str) or not changes["name"].strip()
+        ):
+            raise ProjectStoreError("Project name must be a non-blank string.")
+        for field in ("repository", "branch", "adapter_id", "current_task", "next_action"):
             if field in changes and changes[field] is not None and not isinstance(changes[field], str):
                 raise ProjectStoreError(f"{field} must be a string when provided.")
-        if "name" in changes and not changes["name"].strip():
-            raise ProjectStoreError("Project name cannot be blank.")
         if "commit_sha" in changes and changes["commit_sha"] is not None and (
             not isinstance(changes["commit_sha"], str)
             or not re.fullmatch(r"[a-fA-F0-9]{7,64}", changes["commit_sha"])

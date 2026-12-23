@@ -215,3 +215,16 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Corrección:** The frontend now sets window.__lumosAuthReady only after receiving lumos-auth-token; instrumentation waits for that flag before calling authenticated routes.
 - **Estado:** Fix added; awaiting the next Android instrumentation run.
 - **Prueba de regresión:** The generic WebView instrumentation test must wait for token readiness and then read /api/health; the emulator smoke script continues to assert unauthenticated HTTP 401.
+
+
+
+## CL-023 — Bound WebView accessibility refresh after renderer restart
+
+- **Date:** 2026-12-23
+- **Affected validation:** Field Notes Android instrumentation, workflow run [51411752724](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51411752724).
+- **Observed:** APK assembly succeeded and 6/7 instrumentation tests passed. Only `takePhotoLaunchesTheNativeSystemCamera` failed because UIAutomator could not find the native `Take photo` control.
+- **Evidence:** The failure-time DOM snapshot reported the button as visible, focused, non-transparent and inside the viewport. The per-test logcat recorded a Chromium WebView renderer crash immediately after the camera test began, followed by a replacement sandboxed renderer process. The run also logged Binder allocation pressure; this is correlated environment evidence, not proof of a single root cause. No evidence in this report establishes that the HTML button or camera bridge is defective.
+- **Responsible layer:** Android emulator / Chromium renderer / WebView native accessibility synchronization.
+- **Correction under test:** The Field Notes instrumentation now performs up to four bounded accessibility refresh-and-lookup attempts with short increasing waits. Every successful activation still uses the exact native UIAutomator accessible-name lookup and real tap; no DOM-click fallback or relaxed selector is introduced.
+- **Regression:** Require the camera flow to launch the native camera and complete the capture/save assertions. Inspect the next XML and per-test logcat. If the native node remains absent after four attempts, keep the failure visible and investigate Activity-level renderer recovery rather than extending retries indefinitely.
+- **Status:** Mitigation committed; CI validation pending. The independent Hello Lumos Android workflow passed in the same PR run, so this Field Notes-specific instrumentation failure does not invalidate the generic starter result.

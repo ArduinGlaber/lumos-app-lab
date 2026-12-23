@@ -74,7 +74,12 @@ def resolve_adapter(project: dict[str, Any], registry: dict[str, Any]) -> dict[s
         candidates.append(adapter)
     if not candidates:
         return None
-    candidates.sort(key=lambda item: item.get("status") != "implemented")
+    # Prefer an exact domain adapter; use a wildcard adapter only as the
+    # domain-neutral fallback. Implemented capability still outranks planned.
+    candidates.sort(key=lambda item: (
+        item.get("status") != "implemented",
+        "*" in item.get("domains", []),
+    ))
     return candidates[0]
 
 def build_plan(project: dict[str, Any], registry_path: Path | None = None) -> dict[str, Any]:

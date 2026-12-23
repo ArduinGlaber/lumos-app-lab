@@ -67,6 +67,14 @@ class ProjectContractTests(unittest.TestCase):
         self.assertNotIn("generate_python_web_source", plan["planned_stages"])
         self.assertTrue(any("no executable generator" in item for item in plan["blocked_on"]))
 
+    def test_auto_stack_prefers_generic_starter_over_product_specific_adapter(self):
+        project = copy.deepcopy(self.project)
+        project["target"]["stack"] = "auto"
+        plan = validate_project.build_plan(project)
+        self.assertEqual(plan["resolved_adapter"], "python-webview-starter")
+        self.assertTrue(plan["source_generation_ready"])
+        self.assertNotIn("generate_python_web_source", plan["planned_stages"])
+
     def test_unknown_domain_uses_the_domain_neutral_starter_not_field_notes(self):
         project = copy.deepcopy(self.project)
         project["project"]["id"] = "inventory-manager"

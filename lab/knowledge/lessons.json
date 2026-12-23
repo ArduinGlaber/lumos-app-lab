@@ -345,12 +345,13 @@
         "test-harness"
       ],
       "status": "active",
-      "rule": "If UI Automator cannot find a WebView button that the DOM reports as visible, preserve the native accessibility hierarchy and foreground package at the exact failure point; correlate them with DOM readiness, viewport geometry and Chromium logcat. If the hierarchy is a system surface or ANR dialog, classify that before changing app selectors.",
+      "rule": "If UI Automator cannot find a WebView button that the DOM reports as visible, preserve the native accessibility hierarchy, foreground package, and DOM visibility/focus/geometry snapshot at the exact failure point; correlate them with renderer logs. If the hierarchy is a system surface or ANR dialog, classify that before changing app selectors.",
       "evidence": [
         "Run 51397752729: takePhotoLaunchesTheNativeSystemCamera failed to find 'Take photo'; the same seven-test suite passed 7/7 in run 51397961424 with the old teardown code.",
         "Run 51397467449: after detaching WebView before destroy, all 7 tests passed and the attached-WebView warning disappeared.",
         "Run 51398756154: with the detach fix still present, the camera accessible-control lookup failed again (6/7); no attached-WebView warning or Pixel Launcher ANR was present, while Chromium renderer termination messages remained.",
-        "Run 51400610211 with the hierarchy diagnostic: the missing Save note, Choose photos and Take photo controls were accompanied by a com.android.systemui hierarchy containing the Pixel Launcher isn't responding dialog. This was an emulator ANR overlay, not proof that the HTML controls were absent. The diagnostic now logs the current foreground package as well as the hierarchy."
+        "Run 51400610211 with the hierarchy diagnostic: the missing Save note, Choose photos and Take photo controls were accompanied by a com.android.systemui hierarchy containing the Pixel Launcher isn't responding dialog. This was an emulator ANR overlay, not proof that the HTML controls were absent. The diagnostic now logs the current foreground package as well as the hierarchy.",
+        "Run 51401846032: the app package org.lumos.generated remained foreground and the hierarchy contained the WebView plus the Saved notes section, but the visible Choose photos and Take photo controls were absent from the native tree; no Pixel Launcher ANR was present. The tests now focus the DOM button, wait for native UI idle and attach DOM style/geometry/focus state if the native tap still fails."
       ],
       "regression": "On any missing native WebView control, include the accessibility hierarchy in the failure output. Repeat the full instrumentation suite and classify selector, renderer, ANR and lifecycle warnings separately."
     },

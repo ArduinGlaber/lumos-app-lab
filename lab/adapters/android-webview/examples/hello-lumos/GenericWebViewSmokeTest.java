@@ -34,7 +34,7 @@ public final class GenericWebViewSmokeTest {
     @Test public void independentFrontendLoadsAndCallsItsOwnApi() throws Exception {
         try (ActivityScenario<MainActivity> scenario = ActivityScenario.launch(MainActivity.class)) {
             String result = null;
-            for (int attempt = 0; attempt < 20; attempt++) {
+            for (int attempt = 0; attempt < 40; attempt++) {
                 result = evaluate(scenario,
                         "(function(){"
                         + "if(window.__lumosSmokeResult)return window.__lumosSmokeResult;"

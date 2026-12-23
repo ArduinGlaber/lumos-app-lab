@@ -82,7 +82,13 @@ def create_handler(
 
         def _dispatch_api(self, method: str) -> None:
             if not self._authorized():
-                self._send(_json_response(401, {"error": "Unauthorized"}))
+                unauthorized = _json_response(401, {"error": "Unauthorized"})
+                self._send(ApiResponse(
+                    unauthorized.status,
+                    unauthorized.body,
+                    unauthorized.content_type,
+                    {"WWW-Authenticate": "Bearer"},
+                ))
                 return
             parsed = urlparse(self.path)
             try:

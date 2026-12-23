@@ -180,3 +180,15 @@ The adapter registry now contains a second Python/WebView entry:
 The starter generator produces a server module composed with the shared loopback host, an offline HTML/CSS/JS shell, project metadata and a generation report. The Hello Lumos contract routes to this adapter; the WhatsApp Bulk contract remains blocked on its planned Kotlin/Compose adapter. Both contracts can be registered through the SQLite workspace API without cross-domain fallback.
 
 The workspace can therefore validate a contract, select the matching adapter, register durable state and expose the next action. The Android workflow builds the Hello Lumos starter from its contract, while the Field Notes Android template composes its Notes API through the same shared transport. This is a contract-to-registered-project and contract-to-Android-starter vertical slice; it is not yet a full conversational source-generation or repository-modification agent.
+
+
+## Safe local modification executor
+
+The modification plan now distinguishes a reviewable plan from a limited executable patch stage:
+- Implemented Python adapters declare `lab/engine/git_patch_executor.py`.
+- The executor creates a separate `lumos/*` Git worktree from an existing local clone and a specified base ref.
+- It accepts only a reviewed Git unified diff, runs `git apply --check`, applies it in the worktree, and runs `git diff --check`.
+- It reports changed files and patch SHA-256. It does not stage, commit, push, open a pull request, run the target repository's test suite or clone a remote repository.
+- Kotlin/Compose remains blocked because its adapter is still planned and does not declare a patch executor.
+
+Accordingly, `execution_ready=true` in a Python modify plan means only that an already-reviewed patch can be applied safely to an isolated local worktree. It is not a complete autonomous modification capability. The next action remains repository inspection and impact analysis; source generation and human review of the diff are still required.

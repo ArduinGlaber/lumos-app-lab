@@ -77,3 +77,16 @@ The latter two require a separate diagnosis; they are not dismissed as emulator 
 ## Current conclusion
 
 Lumos is a useful prototype and a tested Field Notes vertical slice, but is not yet a reusable multi-project laboratory. The first safe correction is to make workflow responsibilities honest and separate generic contract validation from Field Notes generator/reference-app regression. Subsequent work must establish adapter contracts and durable project lifecycle before expanding generators.
+
+
+## Adapter routing correction (branch `feat/adapter-registry-routing`)
+
+- Added an explicit `lab/adapters/registry.json` capability registry.
+- Added optional `project.domain` to the project contract; the Field Notes fixture is explicitly `local-notes`.
+- The planner now resolves by stack, platform, domain, frontend and backend.
+- The implemented `python-webview` adapter is restricted to the `local-notes` domain and declares its generator and stages.
+- `kotlin-compose` is registered as `planned`, with no executable generator or build pipeline. The planner reports the limitation and does not schedule Python/WebView generation.
+- Unknown domains do not fall back to Field Notes.
+- Regression tests cover Kotlin/Compose routing and unknown-domain rejection.
+
+Validation status: source changes are committed on an isolated branch; GitHub Actions validation is pending. This is not yet evidence of a working Kotlin/Compose generator or an end-to-end non-notes app.

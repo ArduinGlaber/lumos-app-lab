@@ -1,7 +1,7 @@
 (function(){
   const status=document.getElementById("status");
   let token=null;
-  window.addEventListener("lumos-auth-token",event=>{token=event.detail;check();});
+  window.addEventListener("lumos-auth-token",event=>{token=event.detail;window.__lumosAuthReady=true;check();});
   async function api(path,options={}){
     if(!token) throw new Error("Authentication token not received");
     const response=await fetch(path,{...options,headers:{

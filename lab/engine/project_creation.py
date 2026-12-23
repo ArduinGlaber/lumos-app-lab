@@ -56,10 +56,13 @@ def _run(command: list[str], cwd: Path, timeout: int = 30) -> str:
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GIT_TERMINAL_PROMPT": "0",
     }
-    result = subprocess.run(
-        command, cwd=cwd, env=env, capture_output=True, text=True,
-        timeout=timeout, check=False,
-    )
+    try:
+        result = subprocess.run(
+            command, cwd=cwd, env=env, capture_output=True, text=True,
+            timeout=timeout, check=False,
+        )
+    except subprocess.TimeoutExpired:
+        raise RuntimeError(f"Project setup timed out ({command[0]}).") from None
     if result.returncode:
         detail = (result.stderr or result.stdout or "command failed").strip()
         raise RuntimeError(f"Project setup failed ({command[0]}): {detail[-500:]}")

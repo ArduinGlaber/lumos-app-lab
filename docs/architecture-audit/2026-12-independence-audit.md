@@ -154,3 +154,6 @@ UI/API integration evidence: PR #17 run `51400413243` passed all 24 Lab tests, i
 ## Modification-plan integration update
 
 Branch `feat/adapter-aware-modify-plans` ports the useful modify-mode contract into the same schema/planner path as create mode. It removes the earlier architectural bypass where PR #11's plan could accept a raw stack without registry resolution. Tests cover required source metadata, an implemented Field Notes plan-only case, and Kotlin/Compose blocking. Execution remains explicitly unavailable.
+
+
+Modification-plan validation: run `51401282071` passed all 27 Lab tests, including required modify-source metadata, adapter-aware Field Notes planning, and Kotlin/Compose blocking. The plan remains non-executable by design.

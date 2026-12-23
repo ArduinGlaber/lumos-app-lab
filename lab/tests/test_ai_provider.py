@@ -111,7 +111,7 @@ class ProviderTests(unittest.TestCase):
                         "type": "function",
                         "function": {
                             "name": "create_project_from_spec",
-                            "arguments": "{\\"project_spec\\":{}}",
+                            "arguments": "{\"project_spec\":{}}",
                         },
                     }],
                 }}]}).encode()

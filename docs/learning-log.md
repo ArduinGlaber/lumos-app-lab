@@ -274,3 +274,14 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Regression:** `test_web_python_stack_resolves_to_generic_web_adapter`, `test_generates_domain_neutral_python_sqlite_web_scaffold` and `test_creates_a_python_web_sqlite_project_for_an_unrelated_domain`.
 - **Evidence:** Implementation commits `d3759e6`, `53097c7`, `ce2def7` and `db5e95d` on `feat/python-web-starter`.
 - **Status:** Active; CI validation pending.
+
+## CL-028 — Verify generated source at syntax and runtime boundaries
+
+- **Date:** 2026-12-23
+- **Affected capability:** Python web source generation and server integration.
+- **Observed failures:** The first generated-server test exposed outer-template interpolation of Python dictionary braces. After switching to a literal template, the isolated HTTP test exposed a missing `mimetypes` import in the emitted server. The generator module's own imports did not satisfy imports required by the generated application.
+- **Root cause:** The emitted source was not independently exercised at its runtime boundary; compiling the generator module and checking the emitted Python syntax alone could not detect missing runtime imports or template-level defects.
+- **Correction:** Replaced the outer f-string with a literal template and one controlled project-contract placeholder; added the missing import to the generated server. The generator test now starts the emitted server in an isolated test process and exercises health, static assets, SQLite record persistence and static path traversal.
+- **Regression:** `test_generated_web_server_serves_static_content_and_persists_sqlite_records`.
+- **Evidence:** Initial failure in run `51453685182`; correction commit `e2e8d30ee8ab3f1158be0c7ab92540395ecb9ad6`; passing run `51453823765` (72 Lab tests passed).
+- **Status:** Active; keep the runtime regression permanently.

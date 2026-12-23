@@ -153,3 +153,17 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Evidence:** Initial implementation on branch `feat/lumos-lab-mobile-ui`; CI result pending.
 - **General lesson:** A product's own workspace UI must remain separate from the UI generated for applications built by that product.
 - **Closure status:** Active until the new regression tests pass in GitHub Actions.
+
+
+## CL-020 — Detach WebView before destroying the Activity view
+
+- **Date:** 2026-12-23
+- **Affected validation:** Android WebView lifecycle instrumentation, PR #12 failure and PR #14 correction.
+- **Observed failure:** Run 51395763019 built the APK but failed three of seven instrumentation tests. The per-test logs repeatedly emitted `WebView.destroy() called while WebView is still attached to window`; the Save/Delete test also captured a Pixel Launcher ANR dialog.
+- **Root-cause hypothesis:** The Activity teardown path destroyed the WebView while it remained attached to its parent. This was a concrete lifecycle defect and a plausible contributor to unstable renderer teardown; it was not assumed to explain every emulator symptom.
+- **Responsible layer:** Android Activity lifecycle / WebView resource teardown.
+- **Correction:** Stop WebView loading, remove it from its parent `ViewGroup`, then call `WebView.destroy()`.
+- **Regression:** Full `connectedDebugAndroidTest` suite, including Activity recreation, real Save/Delete taps, photo picker and camera flows. Inspect XML and per-test logcat, not only Gradle's final status.
+- **Evidence:** PR #14 run 51397467449 built the APK and passed all seven instrumentation tests (XML: 7 tests, 0 failures, 0 errors). The captured reports contain no attached-WebView warning and no Pixel Launcher ANR. Chromium renderer termination messages remained in the logs, but did not produce test failures in this run.
+- **General lesson:** Android views with their own rendering process must be detached from the view hierarchy before destruction. Preserve native interaction assertions and classify remaining emulator/runtime messages separately from test outcomes.
+- **Closure status:** The lifecycle correction is validated in the CI emulator. Physical-device validation remains a separate acceptance layer.

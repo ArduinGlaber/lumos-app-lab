@@ -151,8 +151,11 @@ class LabUIHandler(SimpleHTTPRequestHandler):
                 return self._json_response(project, 201)
             match = EVENT_PATH.fullmatch(path)
             if match:
+                event_payload = payload.get("payload", {})
+                if not isinstance(event_payload, dict):
+                    raise ValueError("Event payload must be an object.")
                 event_id = self._store().record_event(
-                    match.group(1), payload.get("event_type"), payload.get("payload", {})
+                    match.group(1), payload.get("event_type"), event_payload
                 )
                 return self._json_response({"event_id": event_id}, 201)
             match = EVIDENCE_PATH.fullmatch(path)

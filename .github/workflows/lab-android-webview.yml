@@ -225,6 +225,10 @@ jobs:
             adb shell pidof org.lumos.generated
             adb forward tcp:8765 tcp:8765
             python3 "$GITHUB_WORKSPACE/lab/adapters/android-webview/examples/hello-lumos/smoke_test.py"
+            # The API smoke probe launches MainActivity to read its debug-only token.
+            # Remove that probe instance before ActivityScenario owns the instrumentation run.
+            adb shell am force-stop org.lumos.generated
+            sleep 2
             gradle --project-dir "$RUNNER_TEMP/hello-lumos-android" --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.lumos.generated.GenericWebViewSmokeTest
             adb logcat -d -t 2500 | grep -E "Python|Chaquopy|chromium|AndroidRuntime|Lumos" | tail -80 || true
       - name: Upload independent app instrumentation report

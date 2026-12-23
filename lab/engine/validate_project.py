@@ -17,8 +17,9 @@ def load_json(path: Path) -> dict[str, Any]:
         raise ValueError("Project contract root must be a JSON object.")
     return value
 
-def validate(project_path: Path, schema_path: Path) -> dict[str, Any]:
-    project = load_json(project_path)
+def validate_data(project: dict[str, Any], schema_path: Path) -> dict[str, Any]:
+    if not isinstance(project, dict):
+        raise ValueError("Project contract root must be a JSON object.")
     schema = load_json(schema_path)
     errors = sorted(Draft202012Validator(schema).iter_errors(project), key=lambda e: list(e.absolute_path))
     if errors:
@@ -26,12 +27,15 @@ def validate(project_path: Path, schema_path: Path) -> dict[str, Any]:
         for error in errors:
             location = ".".join(str(part) for part in error.absolute_path) or "$"
             details.append(f"{location}: {error.message}")
-        raise ValueError("Project contract is invalid:\n- " + "\n- ".join(details))
+        raise ValueError("Project contract is invalid:\\n- " + "\\n- ".join(details))
     for collection in ("requirements", "acceptance"):
         ids = [item["id"] for item in project[collection]]
         if len(ids) != len(set(ids)):
             raise ValueError(f"{collection} contains duplicate IDs.")
     return project
+
+def validate(project_path: Path, schema_path: Path) -> dict[str, Any]:
+    return validate_data(load_json(project_path), schema_path)
 
 def load_adapter_registry(registry_path: Path | None = None) -> dict[str, Any]:
     path = registry_path or Path(__file__).resolve().parents[1] / "adapters" / "registry.json"

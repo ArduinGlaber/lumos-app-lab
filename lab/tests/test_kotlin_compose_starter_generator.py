@@ -58,6 +58,15 @@ class KotlinComposeStarterGeneratorTests(unittest.TestCase):
         self.assertNotIn("WhatsApp", source)
         self.assertIn('compileSdk = 37', (self.output / "app/build.gradle.kts").read_text(encoding="utf-8"))
 
+    def test_user_text_cannot_trigger_kotlin_string_interpolation(self):
+        project = copy.deepcopy(self.project)
+        project["project"]["name"] = "$HOME Inventory"
+        project["brief"]["user_goal"] = "Track $amount and $value."
+        source = generator._kotlin_source(project, generator._package_name(project["project"]["id"]))
+        self.assertIn(r"\$HOME", source)
+        self.assertIn(r"\$amount", source)
+        self.assertIn(r"\$value", source)
+
     def test_package_name_is_safe_for_slug_ids(self):
         self.assertEqual(generator._package_name("123-native-app"), "org.lumos.generated.p123nativeapp")
 

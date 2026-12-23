@@ -118,6 +118,48 @@
         "run_git_diff_check",
         "export_diff_and_provenance"
       ]
+    },
+    {
+      "id": "python-web-starter",
+      "stack": "python-web",
+      "status": "implemented",
+      "platforms": [
+        "web"
+      ],
+      "domains": [
+        "*"
+      ],
+      "frontends": [
+        "html-css-js"
+      ],
+      "backends": [
+        "python"
+      ],
+      "generator": "lab/engine/generate_python_web_starter.py",
+      "generation_stages": [
+        "generate_domain_neutral_python_web_scaffold"
+      ],
+      "verification_stages": [
+        "compile_generated_python_source",
+        "check_generated_javascript_syntax"
+      ],
+      "platform_stages": [],
+      "platform_blockers": [
+        "This adapter creates a local development scaffold; production authentication, TLS termination, hosting and domain-specific business workflows remain separate work."
+      ],
+      "capabilities": [
+        "python-standard-library-http-server",
+        "sqlite-persistence",
+        "offline-html-css-js-ui",
+        "domain-neutral-json-record-api"
+      ],
+      "patch_executor": "lab/engine/git_patch_executor.py",
+      "modification_stages": [
+        "create_isolated_local_git_worktree",
+        "apply_reviewed_unified_diff",
+        "run_git_diff_check",
+        "export_diff_and_provenance"
+      ]
     }
   ]
 }

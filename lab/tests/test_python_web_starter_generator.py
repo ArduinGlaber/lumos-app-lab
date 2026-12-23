@@ -89,6 +89,8 @@ class PythonWebStarterGeneratorTests(unittest.TestCase):
                     self.assertTrue(health["ok"])
                 with urlopen(base + "/", timeout=3) as response:
                     self.assertIn(b"LUMOS GENERATED WEB STARTER", response.read())
+                with urlopen(base + "/api/records", timeout=3) as response:
+                    self.assertEqual(json.loads(response.read()), [])
                 request = Request(
                     base + "/api/records",
                     data=json.dumps({"label": "one record"}).encode(),

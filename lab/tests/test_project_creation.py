@@ -91,6 +91,21 @@ class ProjectCreationToolTests(unittest.TestCase):
         self.assertEqual(project["status"], "blocked")
         self.assertTrue(project["known_failures"])
 
+    def test_product_specific_notes_adapter_is_not_used_as_generic_creation_fallback(self):
+        contract = copy.deepcopy(self.contract)
+        contract["project"]["id"] = "notes-request"
+        contract["project"]["name"] = "Notes Request"
+        contract["project"]["domain"] = "local-notes"
+        contract["target"]["stack"] = "python-webview"
+        result = create_project_from_spec(contract, self.database, self.workspace)
+        self.assertEqual(result["status"], "blocked")
+        self.assertIn("product-specific", result["message"])
+        self.assertFalse((self.workspace / "notes-request").exists())
+        self.assertEqual(
+            ProjectStore(self.database).get_project("notes-request")["status"],
+            "blocked",
+        )
+
     def test_tool_rejects_modification_contracts(self):
         contract = copy.deepcopy(self.contract)
         contract["brief"]["mode"] = "modify"

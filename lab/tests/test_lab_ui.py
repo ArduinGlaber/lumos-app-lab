@@ -50,17 +50,19 @@ class LabUITests(unittest.TestCase):
         for nav in ('data-nav="chat"', 'data-nav="projects"', 'data-nav="activity"'):
             self.assertIn(nav, html)
         self.assertIn("prefers-reduced-motion", css)
-        self.assertIn("sessionStorage", js)
-        self.assertIn("lumos-ui-drafts", js)
+        self.assertIn('id="send-message"', html)
+        self.assertIn('id="conversation"', html)
+        self.assertIn('fetch("/api/chat"', js)
+        self.assertIn('fetch("/api/ai/status"', js)
         self.assertIn('fetch("/api/projects"', js)
         self.assertIn('fetch("/api/activity"', js)
-        self.assertIn("renderLiveProjects", js)
         self.assertIn("renderLiveProjects(projectRows);", js)
         self.assertIn("renderLiveActivity(activityRows);", js)
         self.assertIn("Aún no hay actividad registrada en SQLite local.", js)
-        self.assertNotIn("if(!items.length)return;", js)
-        self.assertIn("Estado persistido recuperado como borrador", js)
-        self.assertIn("todavía no se envía", html)
+        self.assertNotIn("sessionStorage", js)
+        self.assertNotIn("lumos-ui-drafts", js)
+        self.assertNotIn("Fichas Lumos", html + js)
+        self.assertNotIn("datos de ejemplo", html.lower())
 
     def test_local_server_serves_ui_health_and_empty_project_registry(self):
         with urlopen(self.base + "/", timeout=3) as response:
@@ -78,6 +80,11 @@ class LabUITests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(projects, [])
         self.assertEqual(headers.get("Cache-Control"), "no-store")
+
+        status, ai_status, _ = self.request_json("/api/ai/status")
+        self.assertEqual(status, 200)
+        self.assertEqual(ai_status["configured"], False)
+        self.assertNotIn("api_key", ai_status)
 
     def test_project_api_persists_state_events_and_evidence(self):
         project = {

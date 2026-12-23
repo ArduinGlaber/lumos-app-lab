@@ -10,7 +10,7 @@ on:
       project_spec:
         description: Repository path to a project contract JSON file
         required: true
-        default: lab/examples/simple-field-notes.project.json
+        default: lab/examples/hello-lumos.project.json
         type: string
   pull_request:
     paths:
@@ -21,6 +21,9 @@ on:
       - 'lab/tests/**'
       - 'lab/examples/**'
       - 'lab/knowledge/**'
+      - 'lab/ui/**'
+      - 'docs/mission-charter.md'
+      - 'docs/lab-ui-integration.md'
       - 'docs/learning-log.md'
       - 'AGENTS.md'
       - '.github/workflows/lab-project-contract.yml'
@@ -47,7 +50,7 @@ jobs:
       - name: Checkout Lumos App Lab
         uses: actions/checkout@v4
       - name: Load applicable lab lessons
-        run: python3 lab/knowledge/load_lessons.py --area contracts --area generator --area build --area dependencies --area workflow --area documentation --area ui --area test-harness
+        run: python3 lab/knowledge/load_lessons.py --area contracts --area generator --area build --area dependencies --area workflow --area documentation --area ui --area test-harness --area python --area server --area security
       - name: Set up Python
         uses: actions/setup-python@v5
         with:

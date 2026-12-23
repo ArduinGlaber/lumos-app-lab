@@ -77,3 +77,14 @@ The latter two require a separate diagnosis; they are not dismissed as emulator 
 ## Current conclusion
 
 Lumos is a useful prototype and a tested Field Notes vertical slice, but is not yet a reusable multi-project laboratory. The first safe correction is to make workflow responsibilities honest and separate generic contract validation from Field Notes generator/reference-app regression. Subsequent work must establish adapter contracts and durable project lifecycle before expanding generators.
+
+
+## Domain-neutral Android runtime proof
+
+A new isolated vertical smoke sample is being added:
+- `runtime/loopback_host.py` implements the shared loopback HTTP host, static web serving, Bearer authentication, API dispatch, and owner-checked lifecycle.
+- `examples/hello-lumos/` provides an unrelated domain with its own API and web UI; it has no notes/photo schema.
+- The sample reuses the existing Android Activity, Chaquopy runtime and WebView shell.
+- A separate workflow builds and launches this sample, checks authenticated/unauthenticated API behavior through the emulator, and runs a WebView DOM/API instrumentation test.
+
+Acceptance boundary: this proves the host can serve a second domain through the same Android shell. It does not yet prove arbitrary project generation, nor does it remove the duplicate Notes API in the current Field Notes server. Next, migrate the Field Notes API to the shared host without changing its contract, then add a third independently generated sample to demonstrate that the boundary is not tailored to Hello Lumos.

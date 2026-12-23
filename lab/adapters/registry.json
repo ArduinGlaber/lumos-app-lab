@@ -37,6 +37,13 @@
         "sqlite-persistence",
         "offline-web-ui",
         "private-photo-attachments"
+      ],
+      "patch_executor": "lab/engine/git_patch_executor.py",
+      "modification_stages": [
+        "create_isolated_local_git_worktree",
+        "apply_reviewed_unified_diff",
+        "run_git_diff_check",
+        "export_diff_and_provenance"
       ]
     },
     {
@@ -61,7 +68,9 @@
       "verification_stages": [],
       "platform_stages": [],
       "platform_blockers": [],
-      "capabilities": []
+      "capabilities": [],
+      "patch_executor": null,
+      "modification_stages": []
     },
     {
       "id": "python-webview-starter",
@@ -101,6 +110,13 @@
         "authenticated-loopback-api",
         "offline-html-css-js-shell",
         "project-metadata-endpoint"
+      ],
+      "patch_executor": "lab/engine/git_patch_executor.py",
+      "modification_stages": [
+        "create_isolated_local_git_worktree",
+        "apply_reviewed_unified_diff",
+        "run_git_diff_check",
+        "export_diff_and_provenance"
       ]
     }
   ]

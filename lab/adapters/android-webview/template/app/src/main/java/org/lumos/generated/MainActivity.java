@@ -12,6 +12,7 @@ import android.webkit.ValueCallback;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.TextView;
+import android.view.ViewGroup;
 import androidx.core.content.FileProvider;
 import com.chaquo.python.PyObject;
 import com.chaquo.python.Python;
@@ -237,12 +238,20 @@ public final class MainActivity extends Activity {
             pendingCameraFile = null;
             pendingCameraUri = null;
         }
-        stopPythonServer();
         if (webView != null) {
+            // Stop and destroy the WebView before shutting down its loopback API.
+            // This prevents in-flight page requests from racing server teardown.
             webView.stopLoading();
+            // WebView.destroy() must run only after detaching it from its parent.
+            // Destroying an attached WebView emits runtime warnings and can destabilize
+            // renderer teardown across repeated ActivityScenario launches.
+            if (webView.getParent() instanceof ViewGroup) {
+                ((ViewGroup) webView.getParent()).removeView(webView);
+            }
             webView.destroy();
             webView = null;
         }
+        stopPythonServer();
         super.onDestroy();
     }
 }

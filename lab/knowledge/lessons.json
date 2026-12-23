@@ -373,6 +373,22 @@
         "The hierarchy diagnostic was changed to FileInputStream + ByteArrayOutputStream + StandardCharsets.UTF_8, APIs supported by the Android target."
       ],
       "regression": "The Android workflow must compile the androidTest source set before connectedDebugAndroidTest; retain a CI compile check after changes to test helpers."
+    },
+    {
+      "id": "CL-023",
+      "title": "Wait for Activity token delivery before authenticated WebView probes",
+      "areas": [
+        "android",
+        "webview",
+        "authentication",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "The presence of a JavaScript API wrapper does not mean the Android Activity has injected its per-session token. Set an explicit readiness flag only when the lumos-auth-token event is received, and make instrumentation poll that flag before issuing authenticated API calls.",
+      "evidence": [
+        "Run 51407204106: the independent Hello Lumos emulator HTTP probe passed, but GenericWebViewSmokeTest failed with 'Authentication token not received'. The JS wrapper was already defined while the Activity token event had not yet arrived. The frontend now exposes window.__lumosAuthReady after receiving the token, and instrumentation waits for it before calling the API."
+      ],
+      "regression": "In each generic WebView instrumentation test, wait for window.__lumosAuthReady === true before authenticated API calls; keep the HTTP 401 unauthenticated check in the host smoke test."
     }
   ]
 }

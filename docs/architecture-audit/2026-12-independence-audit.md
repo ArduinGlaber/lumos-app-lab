@@ -174,3 +174,14 @@ The current `lab/adapters/android-webview/template` is a Field Notes application
 - The registry therefore claims the implemented `python-webview` adapter only for `local-notes`. It does not claim a general Android WebView adapter.
 
 Acceptance before broadening that claim: extract a minimal non-notes web/Python app, build it through the same host runtime, verify lifecycle/navigation/loopback security and native file capability independently, and keep Field Notes selectors in a separate domain regression suite.
+
+
+### Android Python backend duplication
+
+A closer comparison of the generator and Android template reveals a second Field Notes coupling:
+- `generate_web_python.py` emits its own `server.py` and web assets.
+- The Android workflow copies only `generated/web/` into the Android template; it does not copy the generated `server.py`.
+- The APK therefore runs the template's separate `app/src/main/python/server.py`, which independently implements the notes/photo SQLite schema and endpoints, plus Android-specific bearer-token authentication and server lifecycle.
+- The non-Android generator server and Android template server implement overlapping Notes APIs in separate codebases. Current tests validate them separately, but there is no shared API contract or parity test.
+
+This is another reason the implemented adapter is limited to `local-notes`. Before adding more domains, extract a domain-neutral authenticated loopback host and define a versioned domain-service contract so generated Python services can be plugged into Android without duplicating endpoint semantics.

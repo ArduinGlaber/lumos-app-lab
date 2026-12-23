@@ -193,6 +193,16 @@ jobs:
             python3 "$GITHUB_WORKSPACE/lab/adapters/android-webview/examples/hello-lumos/smoke_test.py"
             gradle --project-dir "$RUNNER_TEMP/hello-lumos-android" --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.lumos.generated.GenericWebViewSmokeTest
             adb logcat -d -t 2500 | grep -E "Python|Chaquopy|chromium|AndroidRuntime|Lumos" | tail -80 || true
+      - name: Upload independent app instrumentation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumos-hello-webview-instrumentation
+          path: |
+            ${{ runner.temp }}/hello-lumos-android/app/build/outputs/androidTest-results/connected/
+            ${{ runner.temp }}/hello-lumos-android/app/build/reports/androidTests/connected/
+          if-no-files-found: warn
+          retention-days: 7
 
   notify:
     name: Notify completion in GitHub

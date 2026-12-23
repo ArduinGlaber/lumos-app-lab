@@ -163,3 +163,14 @@ APK inspection evidence: the Field Notes debug APK from run `51400610211` was st
 
 
 Contract registration evidence: run `51402196634` passed all 30 Lab tests, including Field Notes registration, Kotlin/Compose blocking and modify-mode executor blockers. APK inspector evidence: run `51402597490` passed all 33 Lab tests and the Field Notes generator regression; the inspected APK findings are recorded in `docs/architecture-audit/apk-inspection.md`.
+
+
+## Android WebView adapter boundary
+
+The current `lab/adapters/android-webview/template` is a Field Notes application template, not yet a domain-neutral Android host:
+- It packages the Python/Chaquopy server and the Field Notes web frontend.
+- Its camera, document-picker and private-photo flows are validated through Field Notes-specific selectors and expectations.
+- WebView lifecycle, loopback server, FileProvider and parts of the native file/camera bridge are candidates for reusable runtime components, but no separate non-notes smoke application has yet proved that boundary.
+- The registry therefore claims the implemented `python-webview` adapter only for `local-notes`. It does not claim a general Android WebView adapter.
+
+Acceptance before broadening that claim: extract a minimal non-notes web/Python app, build it through the same host runtime, verify lifecycle/navigation/loopback security and native file capability independently, and keep Field Notes selectors in a separate domain regression suite.

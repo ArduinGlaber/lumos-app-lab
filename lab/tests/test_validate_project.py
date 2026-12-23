@@ -78,6 +78,42 @@ class ProjectContractTests(unittest.TestCase):
         self.assertFalse(plan["source_generation_ready"])
         self.assertNotIn("generate_python_web_source", plan["planned_stages"])
 
+    def test_python_modify_plan_exposes_only_local_reviewed_patch_execution(self):
+        project = copy.deepcopy(self.project)
+        project["brief"]["mode"] = "modify"
+        project["source"] = {
+            "repository": "owner/field-notes",
+            "base_ref": "main",
+            "working_branch": "lumos/notes-change",
+        }
+        plan = validate_project.build_plan(project)
+        self.assertEqual(plan["status"], "local_patch_execution_available")
+        self.assertTrue(plan["execution_ready"])
+        self.assertEqual(plan["execution_mode"], "local_git_worktree_patch_only")
+        self.assertEqual(plan["patch_executor"], "lab/engine/git_patch_executor.py")
+        self.assertIn("create_isolated_local_git_worktree", plan["planned_stages"])
+        self.assertIn("apply_reviewed_unified_diff", plan["planned_stages"])
+        self.assertTrue(any("existing local clone" in item for item in plan["blocked_on"]))
+        self.assertNotIn("commit", " ".join(plan["planned_stages"]))
+
+    def test_kotlin_modify_plan_remains_blocked_without_native_patch_executor(self):
+        project = copy.deepcopy(self.project)
+        project["brief"]["mode"] = "modify"
+        project["project"]["domain"] = "messaging"
+        project["target"]["stack"] = "kotlin-compose"
+        project["target"]["frontend"] = "native"
+        project["target"]["backend"] = "none"
+        project["source"] = {
+            "repository": "owner/whatsapp-bulk",
+            "base_ref": "main",
+            "working_branch": "lumos/whatsapp-change",
+        }
+        plan = validate_project.build_plan(project)
+        self.assertEqual(plan["adapter_status"], "planned")
+        self.assertFalse(plan["execution_ready"])
+        self.assertEqual(plan["execution_mode"], "blocked")
+        self.assertIsNone(plan["patch_executor"])
+
     def test_general_mobile_resolves_to_domain_neutral_webview_starter(self):
         project_path = ROOT / "examples" / "hello-lumos.project.json"
         project = validate_project.validate(project_path, SCHEMA)

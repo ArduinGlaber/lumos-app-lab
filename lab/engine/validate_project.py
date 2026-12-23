@@ -27,7 +27,7 @@ def validate_data(project: dict[str, Any], schema_path: Path) -> dict[str, Any]:
         for error in errors:
             location = ".".join(str(part) for part in error.absolute_path) or "$"
             details.append(f"{location}: {error.message}")
-        raise ValueError("Project contract is invalid:\\n- " + "\\n- ".join(details))
+        raise ValueError("Project contract is invalid:\n- " + "\n- ".join(details))
     for collection in ("requirements", "acceptance"):
         ids = [item["id"] for item in project[collection]]
         if len(ids) != len(set(ids)):

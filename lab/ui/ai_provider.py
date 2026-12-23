@@ -118,6 +118,8 @@ def complete_message(
         message = result["choices"][0]["message"]
     except (KeyError, IndexError, TypeError):
         raise AIProviderError("AI provider response did not contain an assistant message.") from None
+    if not isinstance(message, dict):
+        raise AIProviderError("AI provider returned an invalid assistant message.")
     content = message.get("content")
     tool_calls = message.get("tool_calls", [])
     if content is not None and not isinstance(content, str):

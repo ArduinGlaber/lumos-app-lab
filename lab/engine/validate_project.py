@@ -64,7 +64,8 @@ def resolve_adapter(project: dict[str, Any], registry: dict[str, Any]) -> dict[s
             continue
         if target["platform"] not in adapter.get("platforms", []):
             continue
-        if domain not in adapter.get("domains", []):
+        domains = adapter.get("domains", [])
+        if domain not in domains and "*" not in domains:
             continue
         if target.get("frontend", "html-css-js") not in adapter.get("frontends", []):
             continue

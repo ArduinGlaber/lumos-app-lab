@@ -54,18 +54,14 @@ class RegisterProjectTests(unittest.TestCase):
             ["project_created", "contract_registered"],
         )
 
-    def test_registers_whatsapp_bulk_kotlin_compose_contract_as_blocked_without_python_fallback(self):
+    def test_registers_whatsapp_bulk_with_generic_kotlin_compose_adapter(self):
         wbs_spec = ROOT / "examples" / "whatsapp-bulk.project.json"
         state = register_module.register_project(wbs_spec, self.database)
         self.assertEqual(state["project"]["project_id"], "whatsapp-bulk")
-        self.assertEqual(state["project"]["status"], "blocked")
+        self.assertEqual(state["project"]["status"], "planning")
         self.assertEqual(state["project"]["adapter_id"], "kotlin-compose")
+        self.assertEqual(state["project"]["next_action"], "generate_native_kotlin_compose_scaffold")
         self.assertNotIn("generate_python_web_source", str(state["events"]))
-        self.assertTrue(state["project"]["known_failures"])
-        self.assertTrue(any(
-            "has no executable generator/build pipeline" in item["message"]
-            for item in state["project"]["known_failures"]
-        ))
 
     def test_kotlin_modify_contract_remains_blocked_without_native_patch_adapter(self):
         project = json.loads(

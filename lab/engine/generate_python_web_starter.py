@@ -39,7 +39,7 @@ def _require_supported_target(project: dict[str, Any]) -> None:
 
 def _server_source(project: dict[str, Any]) -> str:
     project_json = repr(json.dumps(project, ensure_ascii=False, separators=(",", ":")))
-    return f'''"""Generated standard-library web application with SQLite persistence."""
+    template = '''"""Generated standard-library web application with SQLite persistence."""
 from __future__ import annotations
 
 import json
@@ -50,7 +50,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
-PROJECT = json.loads({project_json})
+PROJECT = json.loads(__PROJECT_JSON__)
 ROOT = Path(__file__).resolve().parent
 WEB_ROOT = (ROOT / "web").resolve()
 DATA_ROOT = Path(os.environ.get("LUMOS_DATA_DIR", ROOT / "data")).expanduser().resolve()
@@ -171,7 +171,7 @@ def main():
     connection = connect()
     connection.close()
     server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-    print(f"{{PROJECT['project']['name']}} available at http://127.0.0.1:{{port}}")
+    print(f"{PROJECT['project']['name']} available at http://127.0.0.1:{port}")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
@@ -183,6 +183,7 @@ def main():
 if __name__ == "__main__":
     main()
 '''
+    return template.replace("__PROJECT_JSON__", project_json)
 
 
 def _html_source(project: dict[str, Any]) -> str:

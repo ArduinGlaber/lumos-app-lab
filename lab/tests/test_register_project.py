@@ -77,7 +77,7 @@ class RegisterProjectTests(unittest.TestCase):
         state = register_module.register_project(path, self.database)
         self.assertEqual(state["project"]["adapter_id"], "kotlin-compose")
         self.assertEqual(state["project"]["status"], "blocked")
-        self.assertTrue(any("No executable modification adapter" in item["message"]
+        self.assertTrue(any("no isolated patch executor" in item["message"]
                             for item in state["project"]["known_failures"]))
 
     def test_registers_modify_contract_with_repository_and_executor_blocker(self):

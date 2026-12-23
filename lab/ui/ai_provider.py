@@ -71,23 +71,27 @@ def validate_messages(messages: Any) -> list[dict[str, str]]:
     return normalized
 
 
-def complete(
+def complete_message(
     messages: Any,
     system_prompt: str,
+    tools: list[dict[str, Any]] | None = None,
     environ: Mapping[str, str] | None = None,
     opener=urlopen,
-) -> str:
+) -> dict[str, Any]:
     history = validate_messages(messages)
     settings = provider_settings(environ)
     if not settings["configured"]:
         raise AIProviderNotConfigured(
             "AI is not configured. Set LUMOS_AI_API_KEY and LUMOS_AI_MODEL in the server environment."
         )
-    payload = {
+    payload: dict[str, Any] = {
         "model": settings["model"],
         "messages": [{"role": "system", "content": system_prompt}, *history],
         "temperature": 0.2,
     }
+    if tools:
+        payload["tools"] = tools
+        payload["tool_choice"] = "auto"
     request = Request(
         settings["base_url"] + "/chat/completions",
         data=json.dumps(payload).encode("utf-8"),
@@ -111,9 +115,28 @@ def complete(
     except (UnicodeDecodeError, json.JSONDecodeError):
         raise AIProviderError("AI provider returned an invalid response.") from None
     try:
-        content = result["choices"][0]["message"]["content"]
+        message = result["choices"][0]["message"]
     except (KeyError, IndexError, TypeError):
         raise AIProviderError("AI provider response did not contain an assistant message.") from None
-    if not isinstance(content, str) or not content.strip():
+    content = message.get("content")
+    tool_calls = message.get("tool_calls", [])
+    if content is not None and not isinstance(content, str):
+        raise AIProviderError("AI provider returned an invalid assistant message.")
+    if not isinstance(tool_calls, list):
+        raise AIProviderError("AI provider returned invalid tool calls.")
+    normalized_content = content.strip() if isinstance(content, str) else ""
+    if not normalized_content and not tool_calls:
         raise AIProviderError("AI provider returned an empty assistant message.")
-    return content.strip()
+    return {"content": normalized_content, "tool_calls": tool_calls}
+
+
+def complete(
+    messages: Any,
+    system_prompt: str,
+    environ: Mapping[str, str] | None = None,
+    opener=urlopen,
+) -> str:
+    result = complete_message(messages, system_prompt, environ=environ, opener=opener)
+    if result["tool_calls"]:
+        raise AIProviderError("Unexpected tool call from a chat-only request.")
+    return result["content"]

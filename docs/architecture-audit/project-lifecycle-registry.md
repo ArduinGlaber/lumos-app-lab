@@ -31,3 +31,7 @@
 - Unit tests prove persistence across reopening the database.
 - Unit tests prove revision conflict detection, event/evidence retrieval, SHA validation and credential-field rejection.
 - The generic contract workflow must execute these tests before this service is treated as a reusable component.
+
+
+## CI result
+Run `51398597624` completed successfully. The generic contract workflow ran the learning catalog tests and all 20 Lab tests, including the five new ProjectStore tests. This validates the file-backed SQLite persistence service's tested operations; it does not establish UI integration or multi-process stress behavior.

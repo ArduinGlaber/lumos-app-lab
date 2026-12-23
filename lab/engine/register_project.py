@@ -18,8 +18,16 @@ def _register_validated_contract(contract: dict[str, Any], database_path: Path) 
     source = contract.get("source", {})
 
     if mode == "modify":
-        status = "blocked" if not plan.get("execution_ready") else "planning"
-        next_action = plan["blocked_on"][0] if plan["blocked_on"] else "Review modification plan."
+        execution_ready = bool(plan.get("execution_ready"))
+        status = "planning" if execution_ready else "blocked"
+        if execution_ready:
+            stages = plan.get("planned_stages", [])
+            next_action = next(
+                (stage for stage in stages if stage not in {"validate_project_contract", "resolve_existing_project_adapter"}),
+                "Review modification plan.",
+            )
+        else:
+            next_action = plan["blocked_on"][0] if plan["blocked_on"] else "Review modification plan."
         failures = [{"type": "plan_blocker", "message": item} for item in plan["blocked_on"]]
     elif plan.get("source_generation_ready"):
         status = "planning"

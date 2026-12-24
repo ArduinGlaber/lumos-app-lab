@@ -33,3 +33,7 @@ For each proposed change, be able to state which real capability gap it closes a
 - Before proposing or implementing architecture, read this section and the mission charter, inspect the current repository state and relevant existing work, and reconcile new plans with these directives.
 - Never invent repository state, capabilities, integrations, test executions, results or evidence. Clearly label verified facts, assumptions/inferences and unverified or pending work. If something was not checked or executed, say so plainly.
 - These rules supersede older provider-centric or standalone-chat architecture proposals wherever they conflict.
+
+## Manual GitHub repository handoff
+
+For client-project creation and modification, follow [`docs/chatgpt-github-operations.md`](docs/chatgpt-github-operations.md). The user creates a client repository manually and supplies its GitHub URL in the ChatGPT conversation. ChatGPT normalizes and verifies the repository, performs authorized branch/commit/PR operations, and records evidence. The local Lab engine must not claim remote GitHub publication or remote test execution unless those operations actually occurred. Client repositories remain independent; never write to their default branches or merge/release without explicit authorization.

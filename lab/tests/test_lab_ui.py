@@ -79,6 +79,13 @@ class LabUITests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(health, {"status": "ok", "service": "lumos-lab-ui"})
 
+        with self.assertRaises(HTTPError) as retired_chat:
+            self.request_json("/api/chat", {"messages": [{"role": "user", "content": "Hola"}]}, "POST")
+        self.assertEqual(retired_chat.exception.code, 404)
+        with self.assertRaises(HTTPError) as retired_provider_status:
+            self.request_json("/api/ai/status")
+        self.assertEqual(retired_provider_status.exception.code, 404)
+
         status, projects, headers = self.request_json("/api/projects")
         self.assertEqual(status, 200)
         self.assertEqual(projects, [])

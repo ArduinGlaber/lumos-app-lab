@@ -78,6 +78,20 @@ class ApkRecoveryTests(unittest.TestCase):
             self.assertEqual((output / "keep.txt").read_text(encoding="utf-8"), "preserve")
 
 
+    def test_optional_decompiler_reports_missing_tool_without_failing_asset_extraction(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            apk = root / "sample.apk"
+            with zipfile.ZipFile(apk, "w") as archive:
+                archive.writestr("AndroidManifest.xml", "<manifest/>")
+                archive.writestr("assets/index.html", "<h1>UI</h1>")
+            with patch("shutil.which", return_value=None):
+                report = recover_apk(str(apk), str(root / "out"), use_jadx=True)
+            self.assertEqual(report["recovery_tools"]["jadx"]["status"], "unavailable")
+            self.assertTrue((root / "out/recovered/source_candidates/assets/index.html").is_file())
+
+
 class ProjectInspectionTests(unittest.TestCase):
     def test_inventory_detects_stack_and_hashes_without_running_project(self):
         with tempfile.TemporaryDirectory() as tmp:

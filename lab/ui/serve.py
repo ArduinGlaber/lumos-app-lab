@@ -27,7 +27,6 @@ from ai_provider import (  # noqa: E402
 )
 from project_store import ProjectConflictError, ProjectStore, ProjectStoreError  # noqa: E402
 from register_project import register_project_data  # noqa: E402
-from project_creation import create_project_from_spec, create_project_tool_definition  # noqa: E402
 
 
 PROJECT_PATH = re.compile(r"^/api/projects/([a-z0-9][a-z0-9-]{1,48})$")
@@ -136,11 +135,6 @@ class LabUIHandler(SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         if path == "/healthz":
             return self._json_response({"status": "ok", "service": "lumos-lab-ui"})
-        if path == "/api/ai/status":
-            try:
-                return self._json_response(public_provider_status())
-            except AIProviderError as error:
-                return self._json_response({"configured": False, "error": str(error)}, 503)
         if path == "/api/projects":
             return self._json_response(self._store().list_projects())
         if path == "/api/activity":
@@ -161,62 +155,6 @@ class LabUIHandler(SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         try:
             payload = self._read_json()
-            if path == "/api/chat":
-                mission_path = Path(__file__).resolve().parents[2] / "docs" / "mission-charter.md"
-                mission = mission_path.read_text(encoding="utf-8") if mission_path.is_file() else (
-                    "Lumos App Lab is a general-purpose application factory. "
-                    "Do not invent capabilities or claim actions that were not executed."
-                )
-                system_prompt = (
-                    "You are the conversational development assistant for Lumos App Lab. "
-                    "Follow this governing mission charter:\n\n" + mission + "\n\n"
-                    "Be concise and practical. Ask only for essential missing product decisions. "
-                    "You have one project-creation tool. Call it only when the user explicitly asks you "
-                    "to create a new application and you have enough information to draft its contract. "
-                    "Do not call it for brainstorming, explanations or modification requests. "
-                    "The generic generator currently creates a Python/WebView Android scaffold across domains; "
-                    "it does not implement the app's business workflows, build an APK or publish remotely. "
-                    "Never claim those later stages are complete. Never ask the user to paste passwords, "
-                    "API keys or tokens into chat; use server-side environment variables or secret references."
-                )
-                result = complete_ai_message(
-                    payload.get("messages"),
-                    system_prompt,
-                    tools=create_project_tool_definition(),
-                )
-                tool_calls = result["tool_calls"]
-                if tool_calls:
-                    if len(tool_calls) != 1:
-                        raise AIProviderError("Only one project-creation action may run per message.")
-                    if not isinstance(tool_calls[0], dict):
-                        raise AIProviderError("The assistant returned an invalid project action.")
-                    function = tool_calls[0].get("function", {})
-                    if not isinstance(function, dict):
-                        raise AIProviderError("The assistant returned an invalid project action.")
-                    if function.get("name") != "create_project_from_spec":
-                        raise AIProviderError("The assistant requested an unsupported Lab action.")
-                    arguments = function.get("arguments", "{}")
-                    if isinstance(arguments, str):
-                        try:
-                            arguments = json.loads(arguments)
-                        except json.JSONDecodeError:
-                            raise AIProviderError("The assistant returned invalid project-tool arguments.") from None
-                    if not isinstance(arguments, dict) or set(arguments) != {"project_spec"}:
-                        raise AIProviderError("The assistant returned an invalid project specification.")
-                    try:
-                        project_result = create_project_from_spec(
-                            arguments["project_spec"], self._store().database_path
-                        )
-                    except (ValueError, RuntimeError, OSError) as error:
-                        return self._json_response({
-                            "reply": "No pude completar la creación del proyecto: " + str(error),
-                            "project": {"status": "error"},
-                        })
-                    return self._json_response({
-                        "reply": project_result["message"],
-                        "project": project_result,
-                    })
-                return self._json_response({"reply": result["content"]})
             if path == "/api/projects/register":
                 state = register_project_data(payload, self._store().database_path)
                 return self._json_response(state, 201)
@@ -237,10 +175,6 @@ class LabUIHandler(SimpleHTTPRequestHandler):
                 evidence_id = self._store().record_evidence(match.group(1), payload)
                 return self._json_response({"evidence_id": evidence_id}, 201)
             return self._json_response({"error": "API route not found."}, 404)
-        except AIProviderNotConfigured as error:
-            return self._json_response({"error": str(error)}, 503)
-        except AIProviderError as error:
-            return self._json_response({"error": str(error)}, 502)
         except (ProjectStoreError, ValueError) as error:
             return self._api_error(error)
 

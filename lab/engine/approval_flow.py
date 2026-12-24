@@ -12,7 +12,6 @@ from typing import Any
 from project_store import ProjectStore
 
 CHECKPOINTS = (
-    "brief_review",
     "implementation_plan",
     "implementation",
     "verification",

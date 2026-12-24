@@ -230,8 +230,8 @@ def create_project_from_spec(
             "contract_version": contract["schema_version"],
             "adapter_id": adapter_id,
             "status": "active",
-            "current_task": "Generic application scaffold generated and locally versioned.",
-            "next_action": "Implement and verify the project's domain-specific requirements and acceptance criteria.",
+            "current_task": "Application source generated and locally versioned.",
+            "next_action": "Review the generation report and implement any requirements outside the selected adapter capabilities.",
         })
         registered = True
         store.record_event(project_id, "project_source_generated", {
@@ -282,7 +282,7 @@ def create_project_from_spec(
                 f"Creé y registré «{project['name']}» en {output_dir}. "
                 f"El código está en la rama local main, commit {commit_sha[:12]}. "
                 f"Comprobaciones: {verification}. "
-                "Es un scaffold genérico: todavía faltan los flujos de negocio específicos, "
+                "La generación cubre las capacidades declaradas en el informe; quedan fuera de alcance: "
                 "la compilación de APK y cualquier publicación remota."
             ),
             "project_revision": record["revision"],

@@ -199,7 +199,7 @@ class Handler(BaseHTTPRequestHandler):
         if target != root and root not in target.parents or not target.is_file():
             return self._send(404, {"error": "Not found"})
         body = target.read_bytes()
-        content_type = "text/html; charset=utf-8" if target.suffix == ".html" else "text/css; charset=utf-8" if target.suffix == ".css" else "application/javascript; charset=utf-8"
+        content_type = "text/html; charset=utf-8" if target.suffix == ".html" else "text/css; charset=utf-8" if target.suffix == ".css" else "application/json; charset=utf-8" if target.suffix == ".json" else "application/javascript; charset=utf-8"
         self.send_response(200)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))

@@ -113,6 +113,31 @@ class ApkRecoveryTests(unittest.TestCase):
                 recover_apk(str(symlink_apk), str(root / "symlink-output"))
 
 
+    def test_apktool_decode_and_rebuild_are_reported_separately(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            apk = root / "sample.apk"
+            with zipfile.ZipFile(apk, "w") as archive:
+                archive.writestr("AndroidManifest.xml", "<manifest/>")
+            output = root / "out"
+
+            def fake_run(command, **_kwargs):
+                if command[1] == "d":
+                    (output / "apktool").mkdir(parents=True, exist_ok=True)
+                elif command[1] == "b":
+                    Path(command[command.index("-o") + 1]).write_bytes(b"rebuilt-apk")
+                return SimpleNamespace(returncode=0)
+
+            with patch("shutil.which", return_value="/usr/bin/apktool"), patch("subprocess.run", side_effect=fake_run):
+                report = recover_apk(str(apk), str(output), use_apktool=True)
+            self.assertEqual(report["recovery_tools"]["apktool"]["status"], "success")
+            self.assertEqual(report["recovery_tools"]["apktool_build"]["status"], "success")
+            self.assertEqual(len(report["recovery_tools"]["apktool_build"]["sha256"]), 64)
+            self.assertFalse(report["recovery_assessment"]["buildable_project_reconstructed"])
+
+
 class ProjectInspectionTests(unittest.TestCase):
     def test_inventory_detects_stack_and_hashes_without_running_project(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -46,6 +46,26 @@ A specification is ready for generation only when:
 
 A request to discuss, explore, estimate, draft or revise an application is not approval to generate it. The creation engine independently rejects any contract containing unresolved brief.open_questions; this is a safety gate, not a replacement for conversational approval.
 
+## Staged approvals during project work
+
+The reviewed brief and the user's approval to create it are handled by the intake boundary above. Once a project is registered, subsequent work uses these ordered checkpoints:
+
+1. **Implementation plan** — present the proposed work breakdown, affected components, dependencies, risks and verification plan.
+2. **Implementation** — present the bounded implementation slice and its expected behavior before making that slice's changes.
+3. **Verification** — present the test/build/device checks to be run and their scope before treating the result as accepted.
+4. **Delivery** — present the resulting artifacts, evidence, known limitations and handoff before considering the work complete.
+
+For each checkpoint, ChatGPT must:
+- State the checkpoint's goal, exact deliverable, assumptions/dependencies and known blockers.
+- Stop and wait for an explicit user decision before beginning the next checkpoint or its state-changing work.
+- Treat **approved**, **rejected** and **changes requested** as distinct outcomes. Rejection or requested changes never unlock the next checkpoint.
+- After a material correction, revise and re-present the affected deliverable; do not silently continue using the old version.
+- Report what changed, what remained untouched, and what evidence was actually produced.
+
+The reusable controller is `lab/engine/approval_flow.py`. It records checkpoint requests and decisions as append-only events through `ProjectStore`, enforces the order above, prevents overlapping pending checkpoints, and exposes `require_checkpoint_approval` for callers to gate their next action. The event history survives reopening the SQLite project store.
+
+**Important boundary:** these records reflect decisions supplied by the ChatGPT conversation. They are not cryptographic proof of the user's identity or of message origin. The controller is a workflow/audit mechanism, not an authentication or authorization security boundary. A caller must explicitly invoke `require_checkpoint_approval` before its protected action; this helper does not automatically wrap every existing generator or CI operation.
+
 ## Corrections during intake
 
 The user may correct any requirement at any time. ChatGPT must update the working specification, identify affected requirements and acceptance criteria, and present the revised brief for confirmation when the change is material. Earlier assumptions must be replaced when contradicted by the user's correction. Do not discard unrelated confirmed decisions.

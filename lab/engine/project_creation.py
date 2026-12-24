@@ -167,7 +167,9 @@ def _smoke_test_generated_web(output_dir: Path) -> None:
             )
             with urlopen(request, timeout=5) as response:
                 body = response.read()
-                return response.status, json.loads(body) if body else None
+                content_type = response.headers.get("Content-Type", "")
+                value = json.loads(body) if "application/json" in content_type else body.decode("utf-8")
+                return response.status, value
 
         try:
             status, html_body = call("/")

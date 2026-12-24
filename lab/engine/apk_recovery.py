@@ -153,6 +153,8 @@ def recover_apk(path: str, output_dir: str, *, use_jadx: bool = False, use_apkto
     apk_path = Path(path).resolve()
     report = inspect_apk(str(apk_path))
     destination = Path(output_dir).resolve()
+    if destination.exists() and not destination.is_dir():
+        raise ApkInspectionError(f"Recovery output path is not a directory: {destination}")
     if destination.exists() and any(destination.iterdir()):
         raise ApkInspectionError(f"Recovery output directory is not empty: {destination}")
     destination.mkdir(parents=True, exist_ok=True)
@@ -237,11 +239,16 @@ def recover_apk(path: str, output_dir: str, *, use_jadx: bool = False, use_apkto
         except OSError as exc:
             tool_results[tool_name] = {"status": "failed", "reason": str(exc)[:300]}
 
+    if tool_home.exists():
+        import shutil
+        shutil.rmtree(tool_home, ignore_errors=True)
     report["recovery_tools"] = tool_results
+    report["recovery_assessment"]["decompiled_sources_available"] = tool_results.get("jadx", {}).get("status") == "success"
+    report["recovery_assessment"]["decoded_resources_available"] = tool_results.get("apktool", {}).get("status") == "success"
     report["extraction"] = {
         "files_extracted": len(extracted),
         "files": extracted,
-        "source_candidates_extracted": sum(item["category"] == "assets" for item in extracted),
+        "source_candidates_extracted": sum(PurePosixPath(item["archive_path"]).suffix.lower() in SOURCE_SUFFIXES for item in extracted),
         "buildable_project_reconstructed": False,
         "status": "assets_and_binary_components_extracted" if extracted else "inventory_only",
     }

@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "project": {
+    "id": "library-catalog",
+    "name": "Library Catalog",
+    "description": "Manage a small library catalog.",
+    "domain": "library"
+  },
+  "brief": {
+    "user_goal": "Create a browser-based library catalog to add, search, update and remove book records.",
+    "mode": "create",
+    "assumptions": [
+      "Single local operator",
+      "No user accounts or remote deployment",
+      "Book records are stored locally in SQLite"
+    ]
+  },
+  "target": {
+    "platform": "web",
+    "application_type": "web",
+    "stack": "python-web",
+    "frontend": "html-css-js",
+    "backend": "python"
+  },
+  "requirements": [
+    {
+      "id": "BOOKS",
+      "description": "Create, view, update and delete book records.",
+      "kind": "functional",
+      "priority": "P0"
+    },
+    {
+      "id": "BOOK-SEARCH",
+      "description": "Search book titles and authors.",
+      "kind": "functional",
+      "priority": "P1"
+    },
+    {
+      "id": "BOOK-PAGES",
+      "description": "Store the number of pages as an integer.",
+      "kind": "functional",
+      "priority": "P1"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "LIB-AC-01",
+      "given": "the library catalog is open",
+      "when": "a valid book is created",
+      "then": "the book is stored in SQLite and appears in the list"
+    },
+    {
+      "id": "LIB-AC-02",
+      "given": "books exist",
+      "when": "a user searches by title",
+      "then": "matching books are returned"
+    },
+    {
+      "id": "LIB-AC-03",
+      "given": "a book exists",
+      "when": "its title is edited",
+      "then": "the updated title persists"
+    }
+  ],
+  "privacy": {
+    "data_classification": "internal",
+    "real_data_allowed_in_ci": false,
+    "secrets_required": false
+  },
+  "data_model": {
+    "entities": [
+      {
+        "id": "book",
+        "name": "Book",
+        "plural_name": "Books",
+        "fields": [
+          {
+            "id": "title",
+            "label": "Book title",
+            "type": "text",
+            "required": true,
+            "searchable": true,
+            "max_length": 240
+          },
+          {
+            "id": "author",
+            "label": "Author",
+            "type": "text",
+            "required": true,
+            "searchable": true,
+            "max_length": 160
+          },
+          {
+            "id": "genre",
+            "label": "Genre",
+            "type": "text",
+            "searchable": true,
+            "max_length": 80
+          },
+          {
+            "id": "pages",
+            "label": "Pages",
+            "type": "integer",
+            "required": true
+          }
+        ]
+      }
+    ]
+  }
+}

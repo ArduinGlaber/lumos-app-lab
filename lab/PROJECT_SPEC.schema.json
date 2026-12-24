@@ -108,7 +108,8 @@
             "python-kivy",
             "python-beeware",
             "kotlin-compose",
-            "flutter"
+            "flutter",
+            "python-web"
           ]
         },
         "frontend": {

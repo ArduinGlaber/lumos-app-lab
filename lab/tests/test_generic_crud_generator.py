@@ -77,6 +77,49 @@ class GenericCrudGeneratorTests(unittest.TestCase):
         status, listing = module.dispatch("GET", "/api/book", {}, None)
         self.assertEqual(listing["items"], [])
 
+
+    def test_generated_http_server_serves_ui_and_real_crud_requests(self):
+        from threading import Thread
+        from urllib.request import Request, urlopen
+        path = self.root / "project.json"
+        path.write_text(json.dumps(self.contract), encoding="utf-8")
+        output = self.root / "http-generated"
+        generate(path, output)
+        spec = importlib.util.spec_from_file_location("generated_http_server", output / "server.py")
+        module = importlib.util.module_from_spec(spec)
+        assert spec.loader is not None
+        spec.loader.exec_module(module)
+        server = module.ThreadingHTTPServer(("127.0.0.1", 0), module.Handler)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        try:
+            with urlopen(base + "/", timeout=3) as response:
+                self.assertEqual(response.status, 200)
+                self.assertIn(b"app.js", response.read())
+            with urlopen(base + "/project-model.json", timeout=3) as response:
+                self.assertEqual(json.load(response)["project"]["id"], "library-catalog")
+            request = Request(base + "/api/book", data=json.dumps({
+                "title": "A Wizard of Earthsea", "author": "Ursula K. Le Guin"
+            }).encode(), headers={"Content-Type": "application/json"}, method="POST")
+            with urlopen(request, timeout=3) as response:
+                created = json.load(response)
+                self.assertEqual(response.status, 201)
+            with urlopen(base + "/api/book?q=earthsea", timeout=3) as response:
+                listing = json.load(response)
+                self.assertEqual(len(listing["items"]), 1)
+                record_id = listing["items"][0]["id"]
+            update = Request(base + f"/api/book/{record_id}", data=b'{"year":1968}', headers={"Content-Type":"application/json"}, method="PUT")
+            with urlopen(update, timeout=3) as response:
+                self.assertEqual(json.load(response)["item"]["year"], 1968)
+            delete = Request(base + f"/api/book/{record_id}", data=b"{}", headers={"Content-Type":"application/json"}, method="DELETE")
+            with urlopen(delete, timeout=3) as response:
+                self.assertTrue(json.load(response)["deleted"])
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=3)
+
     def test_rejects_invalid_entity_or_field_identifiers(self):
         model = json.loads(json.dumps(self.contract["data_model"]))
         model["entities"][0]["id"] = "book; DROP TABLE records_book"

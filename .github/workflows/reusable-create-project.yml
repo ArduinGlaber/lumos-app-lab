@@ -1,0 +1,158 @@
+name: Reusable Lumos project creation
+
+on:
+  workflow_call:
+    inputs:
+      project_spec:
+        description: Repository-relative path to the validated Lumos project contract
+        required: true
+        type: string
+      engine_ref:
+        description: Immutable commit SHA of Lumos App Lab containing the trusted generator
+        required: true
+        type: string
+      output_directory:
+        description: Repository-relative directory for generated source when publish is enabled
+        required: false
+        default: generated
+        type: string
+      publish:
+        description: Commit generated source to the same-repository pull request branch
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  generate:
+    name: Generate, run and verify the requested application
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the client project revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: true
+
+      - name: Check out the pinned Lumos generator
+        uses: actions/checkout@v4
+        with:
+          repository: ArduinGlaber/lumos-app-lab
+          ref: ${{ inputs.engine_ref }}
+          path: .lumos-engine
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install contract validator
+        run: python -m pip install --disable-pip-version-check 'jsonschema>=4.23,<5'
+
+      - name: Validate paths and prepare isolated workspace
+        id: paths
+        shell: bash
+        env:
+          PROJECT_SPEC: ${{ inputs.project_spec }}
+          OUTPUT_DIRECTORY: ${{ inputs.output_directory }}
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          root = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
+          spec = Path(os.environ["PROJECT_SPEC"])
+          output = Path(os.environ["OUTPUT_DIRECTORY"])
+          if spec.is_absolute() or ".." in spec.parts:
+              raise SystemExit("project_spec must be a safe repository-relative path")
+          spec_path = (root / spec).resolve()
+          if root not in spec_path.parents or not spec_path.is_file() or spec_path.is_symlink():
+              raise SystemExit("project_spec must identify a regular file inside the client repository")
+          if os.environ["PUBLISH"].lower() == "true":
+              if output.is_absolute() or not output.parts or ".." in output.parts:
+                  raise SystemExit("output_directory must be a safe repository-relative directory")
+              workspace = (root / output).resolve()
+              if root not in workspace.parents or workspace == root or workspace.is_symlink():
+                  raise SystemExit("output_directory must be a new directory inside the client repository")
+          else:
+              workspace = Path(os.environ["RUNNER_TEMP"]) / "lumos-generated-projects"
+          workspace.parent.mkdir(parents=True, exist_ok=True)
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as stream:
+              stream.write(f"spec_path={spec_path}\n")
+              stream.write(f"workspace={workspace}\n")
+              stream.write(f"output_directory={output.as_posix()}\n")
+          PY
+
+      - name: Generate project and run live HTTP CRUD smoke test
+        shell: bash
+        env:
+          SPEC_PATH: ${{ steps.paths.outputs.spec_path }}
+          WORKSPACE: ${{ steps.paths.outputs.workspace }}
+        run: |
+          set -euo pipefail
+          python .lumos-engine/lab/engine/project_creation.py "$SPEC_PATH" \
+            --database "$RUNNER_TEMP/lumos-projects.sqlite3" \
+            --workspace "$WORKSPACE" | tee "$RUNNER_TEMP/lumos-create-result.json"
+          python -m json.tool "$RUNNER_TEMP/lumos-create-result.json" >/dev/null
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          result = json.loads(Path(os.environ["RUNNER_TEMP"], "lumos-create-result.json").read_text())
+          if result.get("status") != "created":
+              raise SystemExit(f"Project creation did not complete: {result.get('status')}")
+          required = {"project_contract_validation", "generated_application_http_crud_smoke"}
+          missing = required - set(result.get("checks", []))
+          if missing:
+              raise SystemExit(f"Required creation checks are missing: {sorted(missing)}")
+          print(f"Created {result['project_id']} at {result['workspace_path']}")
+          PY
+
+      - name: Check generated source syntax
+        shell: bash
+        env:
+          WORKSPACE: ${{ steps.paths.outputs.workspace }}
+        run: |
+          set -euo pipefail
+          PROJECT_DIR="$(python -c 'import json,os; print(json.load(open(os.path.join(os.environ["RUNNER_TEMP"], "lumos-create-result.json")) )["workspace_path"])')"
+          python -m compileall -q "$PROJECT_DIR"
+          node --check "$PROJECT_DIR/web/app.js"
+
+      - name: Publish generated source to the pull request branch
+        if: ${{ inputs.publish }}
+        shell: bash
+        env:
+          OUTPUT_DIRECTORY: ${{ steps.paths.outputs.output_directory }}
+          PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" != "pull_request" || "$PR_HEAD_REPOSITORY" != "$REPOSITORY" ]]; then
+            echo "Publishing is allowed only to a same-repository pull request branch." >&2
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "$OUTPUT_DIRECTORY"
+          if git diff --cached --quiet; then
+            echo "Generated source is already up to date."
+          else
+            git commit -m "build: generate application from Lumos project contract"
+            git push origin "HEAD:$PR_HEAD_REF"
+          fi
+
+      - name: Upload generated project and creation evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumos-generated-project
+          path: |
+            ${{ steps.paths.outputs.workspace }}
+            ${{ runner.temp }}/lumos-create-result.json
+          if-no-files-found: error
+          retention-days: 14

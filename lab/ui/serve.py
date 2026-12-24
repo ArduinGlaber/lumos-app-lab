@@ -19,12 +19,6 @@ if str(ENGINE_ROOT) not in sys.path:
 if str(WEB_ROOT) not in sys.path:
     sys.path.insert(0, str(WEB_ROOT))
 
-from ai_provider import (  # noqa: E402
-    AIProviderError,
-    AIProviderNotConfigured,
-    complete_message as complete_ai_message,
-    public_provider_status,
-)
 from project_store import ProjectConflictError, ProjectStore, ProjectStoreError  # noqa: E402
 from register_project import register_project_data  # noqa: E402
 

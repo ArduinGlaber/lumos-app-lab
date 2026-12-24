@@ -34,44 +34,44 @@ class ApprovalFlowTests(unittest.TestCase):
         self.temp.cleanup()
 
     def test_checkpoints_must_be_requested_and_approved_in_order(self):
-        with self.assertRaisesRegex(ApprovalFlowError, "expected 'brief_review'"):
+        with self.assertRaisesRegex(ApprovalFlowError, "expected 'implementation_plan'"):
             request_checkpoint(self.store, "sample-project", "implementation_plan", "Plan")
 
-        request_checkpoint(self.store, "sample-project", "brief_review", "Review the brief")
+        request_checkpoint(self.store, "sample-project", "implementation_plan", "Review the brief")
         with self.assertRaisesRegex(ApprovalFlowError, "already awaiting"):
-            request_checkpoint(self.store, "sample-project", "brief_review", "Duplicate request")
+            request_checkpoint(self.store, "sample-project", "implementation_plan", "Duplicate request")
         with self.assertRaises(ApprovalRequiredError):
-            require_checkpoint_approval(self.store, "sample-project", "brief_review")
+            require_checkpoint_approval(self.store, "sample-project", "implementation_plan")
 
-        resolve_checkpoint(self.store, "sample-project", "brief_review", "approved")
-        require_checkpoint_approval(self.store, "sample-project", "brief_review")
+        resolve_checkpoint(self.store, "sample-project", "implementation_plan", "approved")
+        require_checkpoint_approval(self.store, "sample-project", "implementation_plan")
         request_checkpoint(self.store, "sample-project", "implementation_plan", "Review implementation plan")
 
     def test_rejection_or_requested_changes_do_not_unlock_next_checkpoint(self):
-        request_checkpoint(self.store, "sample-project", "brief_review", "Review the brief")
-        resolve_checkpoint(self.store, "sample-project", "brief_review", "changes_requested", "Clarify scope")
+        request_checkpoint(self.store, "sample-project", "implementation_plan", "Review the brief")
+        resolve_checkpoint(self.store, "sample-project", "implementation_plan", "changes_requested", "Clarify scope")
         with self.assertRaises(ApprovalRequiredError):
-            require_checkpoint_approval(self.store, "sample-project", "brief_review")
-        with self.assertRaisesRegex(ApprovalFlowError, "expected 'brief_review'"):
+            require_checkpoint_approval(self.store, "sample-project", "implementation_plan")
+        with self.assertRaisesRegex(ApprovalFlowError, "expected 'implementation_plan'"):
             request_checkpoint(self.store, "sample-project", "implementation_plan", "Plan")
 
-        request_checkpoint(self.store, "sample-project", "brief_review", "Review revised brief")
-        resolve_checkpoint(self.store, "sample-project", "brief_review", "rejected", "Not approved")
+        request_checkpoint(self.store, "sample-project", "implementation_plan", "Review revised brief")
+        resolve_checkpoint(self.store, "sample-project", "implementation_plan", "rejected", "Not approved")
         with self.assertRaises(ApprovalRequiredError):
-            require_checkpoint_approval(self.store, "sample-project", "brief_review")
+            require_checkpoint_approval(self.store, "sample-project", "implementation_plan")
 
     def test_decision_must_match_the_pending_checkpoint_and_valid_vocabulary(self):
-        request_checkpoint(self.store, "sample-project", "brief_review", "Review the brief")
+        request_checkpoint(self.store, "sample-project", "implementation_plan", "Review the brief")
         with self.assertRaisesRegex(ApprovalFlowError, "not the pending"):
             resolve_checkpoint(self.store, "sample-project", "implementation_plan", "approved")
         with self.assertRaisesRegex(ApprovalFlowError, "decision must be"):
-            resolve_checkpoint(self.store, "sample-project", "brief_review", "maybe")
+            resolve_checkpoint(self.store, "sample-project", "implementation_plan", "maybe")
 
     def test_checkpoint_history_survives_store_reopening(self):
-        request_checkpoint(self.store, "sample-project", "brief_review", "Review the brief")
-        resolve_checkpoint(self.store, "sample-project", "brief_review", "approved")
+        request_checkpoint(self.store, "sample-project", "implementation_plan", "Review the brief")
+        resolve_checkpoint(self.store, "sample-project", "implementation_plan", "approved")
         reopened = ProjectStore(self.database)
-        require_checkpoint_approval(reopened, "sample-project", "brief_review")
+        require_checkpoint_approval(reopened, "sample-project", "implementation_plan")
         events = reopened.events_for("sample-project")
         self.assertEqual(
             [event["event_type"] for event in events],

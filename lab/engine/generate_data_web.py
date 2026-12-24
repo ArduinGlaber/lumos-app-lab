@@ -303,7 +303,7 @@ def generate(project_path: Path, output_dir: Path) -> dict[str, Any]:
     files = {
         output_dir / "server.py": _server_source(project),
         output_dir / "project.json": json.dumps(project, indent=2, ensure_ascii=False) + "\n",
-        output_dir / "project-model.json": json.dumps({"project": project["project"], "brief": project["brief"], "data_model": model}, ensure_ascii=False, indent=2) + "\n",
+        web / "project-model.json": json.dumps({"project": project["project"], "brief": project["brief"], "data_model": model}, ensure_ascii=False, indent=2) + "\n",
         web / "index.html": HTML.replace("<title>Lumos application</title>", "<title>" + html.escape(project["project"]["name"]) + "</title>"),
         web / "style.css": CSS,
         web / "app.js": JS,

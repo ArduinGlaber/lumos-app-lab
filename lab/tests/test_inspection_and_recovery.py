@@ -92,6 +92,27 @@ class ApkRecoveryTests(unittest.TestCase):
             self.assertTrue((root / "out/recovered/source_candidates/assets/index.html").is_file())
 
 
+    def test_rejects_windows_path_separators_and_zip_symlinks(self):
+        import stat
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            bad_path = root / "backslash.apk"
+            with zipfile.ZipFile(bad_path, "w") as archive:
+                archive.writestr("assets\\..\\escape.txt", "unsafe")
+            with self.assertRaisesRegex(ApkInspectionError, "Unsafe archive path"):
+                inspect_apk(str(bad_path))
+
+            symlink_apk = root / "symlink.apk"
+            info = zipfile.ZipInfo("assets/link")
+            info.create_system = 3
+            info.external_attr = (stat.S_IFLNK | 0o777) << 16
+            with zipfile.ZipFile(symlink_apk, "w") as archive:
+                archive.writestr("AndroidManifest.xml", "<manifest/>")
+                archive.writestr(info, "outside-target")
+            with self.assertRaisesRegex(ApkInspectionError, "Symbolic link"):
+                recover_apk(str(symlink_apk), str(root / "symlink-output"))
+
+
 class ProjectInspectionTests(unittest.TestCase):
     def test_inventory_detects_stack_and_hashes_without_running_project(self):
         with tempfile.TemporaryDirectory() as tmp:

@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 import sys
 sys.path.insert(0, str(ROOT / "engine"))
-from apk_recovery import ApkInspectionError, inspect_apk
+from apk_recovery import ApkInspectionError, inspect_apk, recover_apk
 from project_inspection import inspect_project
 
 
@@ -43,6 +43,39 @@ class ApkRecoveryTests(unittest.TestCase):
                 archive.writestr("AndroidManifest.xml", "x" * (65 * 1024 * 1024))
             with self.assertRaisesRegex(ApkInspectionError, "size limit"):
                 inspect_apk(str(apk))
+
+
+    def test_extracts_packaged_assets_and_compiled_components_without_claiming_reconstruction(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            apk = root / "bundle.apk"
+            with zipfile.ZipFile(apk, "w") as archive:
+                archive.writestr("AndroidManifest.xml", "<manifest package='org.example.demo'/>")
+                archive.writestr("classes.dex", b"dex\\n035\\x00" + b"compiled-bytecode")
+                archive.writestr("assets/index.html", "<h1>Packaged UI</h1>")
+                archive.writestr("assets/app.js", "console.log('bundled');")
+                archive.writestr("res/drawable/icon.xml", "<vector/>")
+            output = root / "recovery"
+            report = recover_apk(str(apk), str(output))
+            self.assertEqual(report["extraction"]["files_extracted"], 4)
+            self.assertTrue((output / "recovered/source_candidates/assets/index.html").is_file())
+            self.assertTrue((output / "recovered/compiled_components/classes.dex").is_file())
+            self.assertTrue((output / "recovery-report.json").is_file())
+            self.assertFalse(report["extraction"]["buildable_project_reconstructed"])
+            self.assertFalse(report["recovery_assessment"]["original_source_recovered"])
+
+    def test_recovery_rejects_nonempty_destination(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            apk = root / "sample.apk"
+            with zipfile.ZipFile(apk, "w") as archive:
+                archive.writestr("AndroidManifest.xml", "<manifest/>")
+            output = root / "existing"
+            output.mkdir()
+            (output / "keep.txt").write_text("preserve", encoding="utf-8")
+            with self.assertRaisesRegex(ApkInspectionError, "not empty"):
+                recover_apk(str(apk), str(output))
+            self.assertEqual((output / "keep.txt").read_text(encoding="utf-8"), "preserve")
 
 
 class ProjectInspectionTests(unittest.TestCase):

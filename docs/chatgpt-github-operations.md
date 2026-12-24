@@ -68,3 +68,21 @@ A project is not "created in GitHub" merely because a local scaffold exists. Rep
 - Keep default branches protected by convention even when GitHub branch protection is absent.
 - Do not merge or close pull requests without explicit user authorization.
 - Report the exact repository, branch, commit, PR URL, tests, artifacts and remaining blockers. A successful API write is not proof of a successful build or runtime test.
+
+## Concrete GitHub connection boundary
+
+The currently available ChatGPT GitHub connection supports repository/branch/tree/file reads, branch creation, individual file create/update operations, pull-request creation and Actions run/job/artifact inspection. It does not provide a general-purpose remote shell or guarantee that arbitrary client build/test commands can be executed on demand.
+
+For a reviewed file set, ChatGPT must run the repository's pure validate_remote_change_bundle pre-publication gate with the exact inspected base SHA. It rejects stale bases, unsafe/duplicate paths, unsupported file modes, oversized files and possible embedded credentials. The gate is local validation only; it does not publish anything.
+
+Publication sequence:
+
+1. Re-fetch the requested base branch and confirm its head still equals the inspected 40-character SHA. If it changed, discard the prepared patch and repeat inspection/impact analysis.
+2. Create the working branch from that exact SHA, not merely from a moving branch name.
+3. For each changed path, fetch the current file/blob SHA when it exists and use update_file; use create_file only for paths confirmed absent. Never issue concurrent writes to the same path.
+4. If any file write fails, stop. Do not open a PR for an incomplete file set. Report the branch and successful/failed paths; do not claim atomic publication.
+5. Re-fetch every changed path and the branch head. Compare the observed content hashes and commit ancestry with the validated manifest.
+6. Open the PR only after the published file set is complete and verified.
+7. Inspect Actions runs associated with the resulting head commit. Report client tests only when a client workflow actually ran and completed. No workflow run means no client build/test evidence.
+
+The local git_patch_executor.py remains useful when a trusted local clone exists: it creates an isolated worktree and applies a reviewed unified diff, but deliberately does not commit, push or run project code. Remote GitHub file operations are performed by ChatGPT, not by that local Python module.

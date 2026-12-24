@@ -116,6 +116,16 @@ class ProjectCreationToolTests(unittest.TestCase):
             create_project_from_spec(contract, self.database, self.workspace)
         self.assertFalse((self.workspace / "inventory-manager").exists())
 
+    def test_unresolved_conversational_brief_questions_block_generation(self):
+        contract = copy.deepcopy(self.contract)
+        contract["brief"]["open_questions"] = [
+            "Should records be shared across multiple users?"
+        ]
+        with self.assertRaisesRegex(ValueError, "unresolved questions"):
+            create_project_from_spec(contract, self.database, self.workspace)
+        self.assertFalse(self.workspace.exists())
+        self.assertFalse(self.database.exists())
+
     def test_tool_rejects_modification_contracts(self):
         contract = copy.deepcopy(self.contract)
         contract["brief"]["mode"] = "modify"

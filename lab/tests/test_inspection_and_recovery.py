@@ -57,7 +57,7 @@ class ApkRecoveryTests(unittest.TestCase):
                 archive.writestr("res/drawable/icon.xml", "<vector/>")
             output = root / "recovery"
             report = recover_apk(str(apk), str(output))
-            self.assertEqual(report["extraction"]["files_extracted"], 4)
+            self.assertEqual(report["extraction"]["files_extracted"], 5)
             self.assertTrue((output / "recovered/source_candidates/assets/index.html").is_file())
             self.assertTrue((output / "recovered/compiled_components/classes.dex").is_file())
             self.assertTrue((output / "recovery-report.json").is_file())

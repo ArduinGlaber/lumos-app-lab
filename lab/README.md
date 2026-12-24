@@ -32,4 +32,12 @@ Extract packaged assets, resources, DEX and native components to a new or empty 
 python3 lab/engine/apk_recovery.py path/to/application.apk --out /tmp/recovered-application
 ```
 
+If JADX and/or Apktool are already installed and you explicitly want to invoke those external parsers:
+
+```sh
+python3 lab/engine/apk_recovery.py path/to/application.apk --out /tmp/recovered-application --jadx --apktool
+```
+
+The tools run with a sanitized HOME, without a shell, with output discarded and a 5-minute timeout. They are optional; unavailable or failed tools are reported in the recovery report. Review APKs as untrusted input and run this workflow in an isolated environment.
+
 The bundle contains `recovery-report.json`, a README, extracted files and SHA-256 hashes. Packaged assets may include source-like HTML/JavaScript or other files, but DEX is compiled bytecode. This workflow does not claim to recover original source or reconstruct a buildable application when the APK does not contain the required source/build metadata.

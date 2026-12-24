@@ -25,7 +25,7 @@ class ApkInspectionError(ValueError):
 
 def _safe_member(name: str) -> bool:
     path = PurePosixPath(name)
-    return not path.is_absolute() and bool(path.parts) and all(part not in {"", ".", ".."} for part in path.parts) and "\\\\" not in name
+    return not path.is_absolute() and bool(path.parts) and all(part not in {"", ".", ".."} for part in path.parts) and "\\" not in name
 
 
 def _classify(name: str) -> str:
@@ -141,3 +141,91 @@ def inspect_apk(path: str) -> dict[str, Any]:
 def write_report(report: dict[str, Any], destination: str) -> None:
     from pathlib import Path
     Path(destination).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def recover_apk(path: str, output_dir: str) -> dict[str, Any]:
+    """Extract packaged assets into a reviewable bundle without executing APK code."""
+    from pathlib import Path
+
+    report = inspect_apk(path)
+    destination = Path(output_dir).resolve()
+    if destination.exists() and any(destination.iterdir()):
+        raise ApkInspectionError(f"Recovery output directory is not empty: {destination}")
+    destination.mkdir(parents=True, exist_ok=True)
+    roots = {
+        "assets": destination / "recovered" / "source_candidates",
+        "resources": destination / "recovered" / "packaged_resources",
+        "compiled": destination / "recovered" / "compiled_components",
+    }
+    extracted: list[dict[str, Any]] = []
+    try:
+        with zipfile.ZipFile(path, "r") as archive:
+            for info in archive.infolist():
+                if info.is_dir():
+                    continue
+                if not _safe_member(info.filename):
+                    raise ApkInspectionError(f"Unsafe archive path rejected: {info.filename!r}")
+                mode = (info.external_attr >> 16) & 0xFFFF
+                if mode and (mode & 0o170000) == 0o120000:
+                    raise ApkInspectionError(f"Symbolic link entry rejected: {info.filename!r}")
+                if info.file_size > MAX_MEMBER_SIZE:
+                    raise ApkInspectionError(f"Archive member exceeds size limit: {info.filename}")
+                category = _classify(info.filename)
+                if category == "assets":
+                    root = roots["assets"]
+                elif category == "resources":
+                    root = roots["resources"]
+                elif category in {"manifest", "compiled_resources", "bytecode", "native_library"}:
+                    root = roots["compiled"]
+                else:
+                    continue
+                relative = PurePosixPath(info.filename)
+                target = (root / Path(*relative.parts)).resolve()
+                if root.resolve() not in target.parents:
+                    raise ApkInspectionError(f"Extraction path escaped output root: {info.filename!r}")
+                target.parent.mkdir(parents=True, exist_ok=True)
+                digest = hashlib.sha256()
+                with archive.open(info, "r") as source, target.open("wb") as output:
+                    while True:
+                        chunk = source.read(1024 * 1024)
+                        if not chunk:
+                            break
+                        output.write(chunk)
+                        digest.update(chunk)
+                extracted.append({
+                    "archive_path": info.filename,
+                    "recovered_path": target.relative_to(destination).as_posix(),
+                    "size": target.stat().st_size,
+                    "sha256": digest.hexdigest(),
+                    "category": category,
+                })
+    except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
+        raise ApkInspectionError(f"APK extraction failed safely: {exc}") from exc
+
+    report["extraction"] = {
+        "files_extracted": len(extracted),
+        "files": extracted,
+        "source_candidates_extracted": sum(item["category"] == "assets" for item in extracted),
+        "buildable_project_reconstructed": False,
+        "status": "assets_and_binary_components_extracted" if extracted else "inventory_only",
+    }
+    report["recovery_assessment"]["buildable_project_reconstructed"] = False
+    report["recovery_assessment"]["limitations"].extend([
+        "Packaged assets and compiled components were extracted without executing them.",
+        "A buildable project requires reconstruction of application logic, resources, dependencies and build configuration.",
+        "Original Java/Kotlin/Python source cannot be inferred reliably from DEX or native machine code alone.",
+    ])
+    write_report(report, str(destination / "recovery-report.json"))
+    readme = (
+        "# APK recovery bundle\n\n"
+        f"- Input SHA-256: {report['input']['sha256']}\n"
+        f"- APK format confirmed: {report['format'] == 'android-apk'}\n"
+        f"- Extracted files: {len(extracted)}\n"
+        "- Original source recovered: NO\n"
+        "- Buildable project reconstructed: NO\n\n"
+        "Packaged assets, resources and compiled components are preserved under recovered/.\n"
+        "DEX files are compiled bytecode, not original source. Binary Android XML and resource\n"
+        "tables require dedicated decoding tools. Review extracted files as untrusted input.\n"
+    )
+    (destination / "README.md").write_text(readme, encoding="utf-8")
+    return report

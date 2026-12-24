@@ -134,3 +134,7 @@ Lumos App Lab is operated through ChatGPT, not by embedding a second AI chat pro
 - **Truthfulness is mandatory.** Never invent repository contents, current branches/PRs, capabilities, integrations, test runs, results or evidence. State what was actually inspected or executed; distinguish verified facts from inference and pending verification. If not checked, say so.
 
 This section is a permanent architectural constraint and overrides earlier provider-centric, API-backed or standalone-chat proposals wherever they conflict. Historical code or PRs that conflict must be reviewed and reconciled; do not silently claim they have been removed or adapted.
+
+## 10. Manual GitHub repository handoff
+
+Client repositories are created manually by the user in GitHub. The user supplies the repository URL through the ChatGPT conversation; ChatGPT verifies repository identity, access and base revision, then operates only through authorized GitHub actions on an isolated working branch and reviewable pull request. The local Lab engine is not assumed to have GitHub credentials or remote execution capability. Creation, remote publication, build, test, artifact and PR outcomes must be reported separately. The default branch is never modified directly, and merge, release or deployment requires explicit authorization. The operational protocol is [`docs/chatgpt-github-operations.md`](chatgpt-github-operations.md).

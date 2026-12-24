@@ -143,11 +143,15 @@ def write_report(report: dict[str, Any], destination: str) -> None:
     Path(destination).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
-def recover_apk(path: str, output_dir: str) -> dict[str, Any]:
+def recover_apk(path: str, output_dir: str, *, use_jadx: bool = False, use_apktool: bool = False) -> dict[str, Any]:
     """Extract packaged assets into a reviewable bundle without executing APK code."""
+    import os
+    import shutil
+    import subprocess
     from pathlib import Path
 
-    report = inspect_apk(path)
+    apk_path = Path(path).resolve()
+    report = inspect_apk(str(apk_path))
     destination = Path(output_dir).resolve()
     if destination.exists() and any(destination.iterdir()):
         raise ApkInspectionError(f"Recovery output directory is not empty: {destination}")
@@ -202,6 +206,36 @@ def recover_apk(path: str, output_dir: str) -> dict[str, Any]:
     except (OSError, zipfile.BadZipFile, RuntimeError) as exc:
         raise ApkInspectionError(f"APK extraction failed safely: {exc}") from exc
 
+    tool_results: dict[str, Any] = {}
+    tool_home = destination / ".tool-home"
+    tool_home.mkdir(exist_ok=True)
+    tool_env = {"PATH": os.environ.get("PATH", ""), "HOME": str(tool_home)}
+    for requested, tool_name, command in (
+        (use_jadx, "jadx", lambda executable: [executable, "-d", str(destination / "decompiled"), str(apk_path)]),
+        (use_apktool, "apktool", lambda executable: [executable, "d", "-f", "-o", str(destination / "apktool"), str(apk_path)]),
+    ):
+        if not requested:
+            continue
+        executable = shutil.which(tool_name)
+        if not executable:
+            tool_results[tool_name] = {"status": "unavailable", "reason": f"{tool_name} executable not found"}
+            continue
+        try:
+            result = subprocess.run(
+                command(executable), cwd=str(destination), env=tool_env,
+                capture_output=True, text=True, timeout=300, check=False,
+            )
+            tool_results[tool_name] = {
+                "status": "success" if result.returncode == 0 else "failed",
+                "return_code": result.returncode,
+                "output_directory": "decompiled" if tool_name == "jadx" else "apktool",
+            }
+        except subprocess.TimeoutExpired:
+            tool_results[tool_name] = {"status": "timeout", "timeout_seconds": 300}
+        except OSError as exc:
+            tool_results[tool_name] = {"status": "failed", "reason": str(exc)[:300]}
+
+    report["recovery_tools"] = tool_results
     report["extraction"] = {
         "files_extracted": len(extracted),
         "files": extracted,
@@ -236,11 +270,15 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Inspect or safely extract an Android APK.")
     parser.add_argument("apk", help="Path to an APK file.")
     parser.add_argument("--out", help="Empty output directory for extracted recovery bundle.")
+    parser.add_argument("--jadx", action="store_true", help="Opt in to external JADX decompilation when installed.")
+    parser.add_argument("--apktool", action="store_true", help="Opt in to external Apktool resource decoding when installed.")
     args = parser.parse_args()
     try:
         if args.out:
-            result = recover_apk(args.apk, args.out)
+            result = recover_apk(args.apk, args.out, use_jadx=args.jadx, use_apktool=args.apktool)
         else:
+            if args.jadx or args.apktool:
+                parser.error("--jadx and --apktool require --out")
             result = inspect_apk(args.apk)
         print(json.dumps(result, indent=2, ensure_ascii=False))
         return 0

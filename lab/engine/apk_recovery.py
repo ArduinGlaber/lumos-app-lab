@@ -1,0 +1,143 @@
+"""Conservative APK inspection and partial-recovery inventory.
+
+This module never executes APK contents. Android binary XML/resources are identified,
+not falsely presented as decoded source. All archive paths and expansion sizes are checked.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import zipfile
+from pathlib import PurePosixPath
+from typing import Any
+
+MAX_ENTRIES = 20_000
+MAX_TOTAL_UNCOMPRESSED = 512 * 1024 * 1024
+MAX_MEMBER_SIZE = 64 * 1024 * 1024
+SOURCE_SUFFIXES = {".py", ".js", ".mjs", ".html", ".css", ".java", ".kt", ".kts", ".dart", ".xml", ".json", ".properties", ".gradle"}
+DEX_STRING = re.compile(rb"[ -~]{6,}")
+
+
+class ApkInspectionError(ValueError):
+    """Raised when an APK is invalid or exceeds safe inspection limits."""
+
+
+def _safe_member(name: str) -> bool:
+    path = PurePosixPath(name)
+    return not path.is_absolute() and bool(path.parts) and all(part not in {"", ".", ".."} for part in path.parts) and "\\\\" not in name
+
+
+def _classify(name: str) -> str:
+    lower = name.lower()
+    if lower == "androidmanifest.xml":
+        return "manifest"
+    if lower == "resources.arsc":
+        return "compiled_resources"
+    if re.fullmatch(r"classes(?:[0-9]+)?\\.dex", lower):
+        return "bytecode"
+    if lower.startswith("assets/"):
+        return "assets"
+    if lower.startswith("res/"):
+        return "resources"
+    if lower.startswith("lib/") and lower.endswith(".so"):
+        return "native_library"
+    if lower.startswith("meta-inf/"):
+        return "signing_metadata"
+    if lower.startswith("kotlin/"):
+        return "kotlin_runtime"
+    return "other"
+
+
+def inspect_apk(path: str) -> dict[str, Any]:
+    """Inspect APK structure, checksums and recoverable text; never run packaged code."""
+    try:
+        archive = zipfile.ZipFile(path, "r")
+    except (OSError, zipfile.BadZipFile) as exc:
+        raise ApkInspectionError(f"Cannot open APK as a valid ZIP archive: {exc}") from exc
+
+    with archive:
+        infos = archive.infolist()
+        if len(infos) > MAX_ENTRIES:
+            raise ApkInspectionError(f"APK contains too many entries ({len(infos)} > {MAX_ENTRIES}).")
+        total = sum(item.file_size for item in infos)
+        if total > MAX_TOTAL_UNCOMPRESSED:
+            raise ApkInspectionError("APK exceeds the maximum expanded inspection size.")
+        entries = []
+        source_candidates = []
+        dex_strings: list[str] = []
+        manifest = None
+        for info in infos:
+            if not _safe_member(info.filename):
+                raise ApkInspectionError(f"Unsafe archive path rejected: {info.filename!r}")
+            if info.file_size > MAX_MEMBER_SIZE:
+                raise ApkInspectionError(f"Archive member exceeds size limit: {info.filename}")
+            if info.is_dir():
+                continue
+            category = _classify(info.filename)
+            item = {"path": info.filename, "size": info.file_size, "compressed_size": info.compress_size, "category": category}
+            entries.append(item)
+            suffix = PurePosixPath(info.filename).suffix.lower()
+            if suffix in SOURCE_SUFFIXES and category in {"assets", "other"}:
+                source_candidates.append(info.filename)
+            if category == "manifest":
+                raw = archive.read(info)
+                manifest = {"encoding": "text" if raw.lstrip().startswith(b"<") else "android-binary-xml", "size": len(raw)}
+                if manifest["encoding"] == "text":
+                    try:
+                        import xml.etree.ElementTree as ET
+                        root = ET.fromstring(raw)
+                        manifest["root_tag"] = root.tag
+                        manifest["package"] = root.attrib.get("package")
+                    except ET.ParseError:
+                        manifest["encoding"] = "unparsed-text-xml"
+            if category == "bytecode":
+                raw = archive.read(info)
+                for match in DEX_STRING.findall(raw):
+                    value = match.decode("ascii", errors="ignore")
+                    if len(value) >= 6 and value not in dex_strings:
+                        dex_strings.append(value)
+                        if len(dex_strings) >= 500:
+                            break
+
+        names = [item["path"] for item in entries]
+        has_manifest = "AndroidManifest.xml" in names
+        has_dex = any(item["category"] == "bytecode" for item in entries)
+        digest = hashlib.sha256()
+        with open(path, "rb") as source:
+            for chunk in iter(lambda: source.read(1024 * 1024), b""):
+                digest.update(chunk)
+        recoverable = bool(source_candidates)
+        return {
+            "report_version": 1,
+            "input": {"name": PurePosixPath(path).name, "sha256": digest.hexdigest(), "size": __import__("os").path.getsize(path)},
+            "format": "android-apk" if has_manifest else "zip-not-confirmed-apk",
+            "manifest": manifest,
+            "summary": {
+                "entry_count": len(entries),
+                "expanded_size": total,
+                "has_manifest": has_manifest,
+                "has_dex_bytecode": has_dex,
+                "has_compiled_resources": "resources.arsc" in names,
+                "native_libraries": sum(item["category"] == "native_library" for item in entries),
+                "source_candidates": len(source_candidates),
+            },
+            "inventory": entries,
+            "recoverable_source_candidates": source_candidates,
+            "sampled_dex_strings": dex_strings[:200],
+            "recovery_assessment": {
+                "status": "partial_source_candidates_found" if recoverable else "binary_reconstruction_required",
+                "original_source_recovered": False,
+                "limitations": [
+                    "DEX bytecode is not the original source code.",
+                    "Binary AndroidManifest.xml and resources.arsc are inventoried but not decoded by this dependency-free inspector.",
+                    "Obfuscated, encrypted, packed or dynamically downloaded code may not be represented by this inventory.",
+                    "No APK code is executed and no signing identity is trusted by this report.",
+                ],
+            },
+        }
+
+
+def write_report(report: dict[str, Any], destination: str) -> None:
+    from pathlib import Path
+    Path(destination).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")

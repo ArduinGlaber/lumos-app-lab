@@ -18,6 +18,25 @@ python3 /tmp/inventory-catalog/server.py
 
 Open `http://127.0.0.1:8000` in a browser. The generated server binds only to loopback. This adapter is a local single-operator CRUD foundation, not a production deployment: authentication, multi-user authorization, TLS, backup/migration policy, relational workflows and production hardening are not included. The generated report lists these limits.
 
+## Create a complete local project from a contract
+
+The project-creation engine validates the contract, resolves a supported adapter, generates the project outside the Lab source tree, runs syntax checks and (for the generic web CRUD adapter) starts the generated application on an ephemeral loopback port and exercises its HTTP CRUD flow against a temporary SQLite database. It then initializes a local Git repository, registers the project and stores test/artifact evidence.
+
+```sh
+python3 lab/engine/project_creation.py \
+  lab/examples/inventory-catalog-web.project.json \
+  --database ~/.local/share/lumos-app-lab/projects.sqlite3 \
+  --workspace ~/LumosProjects
+```
+
+The command prints a JSON result containing the generated workspace, local commit, checks and skipped checks. Start the generated web app with:
+
+```sh
+python3 ~/LumosProjects/inventory-catalog/server.py
+```
+
+This creates a local project only. It does not create a GitHub repository or publish to a remote; create the client repository manually and use the ChatGPT/GitHub handoff protocol when remote publication is required. Only the generic Python/SQLite web CRUD adapter receives the live HTTP CRUD smoke test; the Android WebView adapter remains a starter scaffold.
+
 ## APK inspection and recovery bundle
 
 Inspect an APK without executing its contents:

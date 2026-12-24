@@ -1,0 +1,119 @@
+{
+  "schema_version": 1,
+  "project": {
+    "id": "inventory-catalog",
+    "name": "Inventory Catalog",
+    "description": "Track products and available stock.",
+    "domain": "inventory"
+  },
+  "brief": {
+    "user_goal": "Create a browser-based inventory catalog to add, search, update and remove products and track stock quantities.",
+    "mode": "create",
+    "assumptions": [
+      "Single local operator",
+      "No user accounts or remote deployment"
+    ]
+  },
+  "target": {
+    "platform": "web",
+    "application_type": "web",
+    "stack": "python-web",
+    "frontend": "html-css-js",
+    "backend": "python"
+  },
+  "requirements": [
+    {
+      "id": "PRODUCTS",
+      "description": "Create, view, update and delete product records.",
+      "kind": "functional",
+      "priority": "P0"
+    },
+    {
+      "id": "SEARCH",
+      "description": "Search product names and descriptions.",
+      "kind": "functional",
+      "priority": "P1"
+    },
+    {
+      "id": "STOCK",
+      "description": "Store integer stock quantities.",
+      "kind": "functional",
+      "priority": "P0"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "given": "the inventory catalog is open",
+      "when": "a valid product is created",
+      "then": "the product is saved in SQLite and appears in the list"
+    },
+    {
+      "id": "AC-02",
+      "given": "products exist",
+      "when": "a user searches by a product name",
+      "then": "matching products are returned"
+    },
+    {
+      "id": "AC-03",
+      "given": "a product exists",
+      "when": "its stock quantity is updated",
+      "then": "the new integer quantity persists"
+    }
+  ],
+  "privacy": {
+    "data_classification": "internal",
+    "real_data_allowed_in_ci": false,
+    "secrets_required": false
+  },
+  "data_model": {
+    "entities": [
+      {
+        "id": "product",
+        "name": "Product",
+        "plural_name": "Products",
+        "fields": [
+          {
+            "id": "name",
+            "label": "Product name",
+            "type": "text",
+            "required": true,
+            "searchable": true,
+            "max_length": 200
+          },
+          {
+            "id": "description",
+            "label": "Description",
+            "type": "long_text",
+            "searchable": true,
+            "max_length": 2000
+          },
+          {
+            "id": "sku",
+            "label": "SKU",
+            "type": "text",
+            "searchable": true,
+            "max_length": 100
+          },
+          {
+            "id": "quantity",
+            "label": "Quantity",
+            "type": "integer",
+            "required": true
+          },
+          {
+            "id": "unit_price",
+            "label": "Unit price",
+            "type": "number",
+            "required": true
+          },
+          {
+            "id": "active",
+            "label": "Active",
+            "type": "boolean"
+          }
+        ]
+      }
+    ]
+  }
+}

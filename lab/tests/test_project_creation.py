@@ -27,6 +27,8 @@ class ProjectCreationToolTests(unittest.TestCase):
         self.contract["project"]["name"] = "Inventory Manager"
         self.contract["project"]["domain"] = "inventory"
         self.contract["brief"]["user_goal"] = "Create an inventory management application."
+        # This fixture represents a reviewed, complete brief; unresolved-question behavior is tested separately.
+        self.contract["brief"]["open_questions"] = []
         self.contract["target"]["stack"] = "auto"
 
     def tearDown(self):

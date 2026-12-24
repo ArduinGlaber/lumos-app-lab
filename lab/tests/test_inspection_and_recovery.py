@@ -1,0 +1,75 @@
+from __future__ import annotations
+
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+import sys
+sys.path.insert(0, str(ROOT / "engine"))
+from apk_recovery import ApkInspectionError, inspect_apk
+from project_inspection import inspect_project
+
+
+class ApkRecoveryTests(unittest.TestCase):
+    def test_inspects_apk_structure_and_does_not_claim_original_source(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = Path(tmp) / "sample.apk"
+            with zipfile.ZipFile(apk, "w") as archive:
+                archive.writestr("AndroidManifest.xml", "<manifest package='org.example.demo'/>")
+                archive.writestr("classes.dex", b"dex\\n035\\x00" + b"hello-visible-string")
+                archive.writestr("assets/index.html", "<h1>Bundled UI</h1>")
+                archive.writestr("resources.arsc", b"compiled")
+            report = inspect_apk(str(apk))
+            self.assertEqual(report["format"], "android-apk")
+            self.assertEqual(report["manifest"]["package"], "org.example.demo")
+            self.assertIn("assets/index.html", report["recoverable_source_candidates"])
+            self.assertFalse(report["recovery_assessment"]["original_source_recovered"])
+            self.assertTrue(report["summary"]["has_dex_bytecode"])
+
+    def test_rejects_path_traversal(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = Path(tmp) / "bad.apk"
+            with zipfile.ZipFile(apk, "w") as archive:
+                archive.writestr("../escape.txt", "no")
+            with self.assertRaisesRegex(ApkInspectionError, "Unsafe archive path"):
+                inspect_apk(str(apk))
+
+    def test_rejects_expansion_limit(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            apk = Path(tmp) / "large.apk"
+            with zipfile.ZipFile(apk, "w") as archive:
+                archive.writestr("AndroidManifest.xml", "x" * (65 * 1024 * 1024))
+            with self.assertRaisesRegex(ApkInspectionError, "size limit"):
+                inspect_apk(str(apk))
+
+
+class ProjectInspectionTests(unittest.TestCase):
+    def test_inventory_detects_stack_and_hashes_without_running_project(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "pyproject.toml").write_text("[project]\\nname='demo'\\n", encoding="utf-8")
+            (root / "main.py").write_text("print('not executed')", encoding="utf-8")
+            report = inspect_project(root)
+            self.assertEqual(report["detected_stacks"], ["python"])
+            self.assertEqual(report["file_count"], 2)
+            self.assertFalse(report["modification_readiness"]["tests_executed"])
+            self.assertEqual(len(report["files"][0]["sha256"]), 64)
+
+    def test_skips_symlinked_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            outside = root.parent / (root.name + "-outside")
+            outside.write_text("private", encoding="utf-8")
+            try:
+                (root / "link").symlink_to(outside)
+                report = inspect_project(root)
+                self.assertEqual(report["skipped"]["symlinks"], 1)
+                self.assertEqual(report["file_count"], 0)
+            finally:
+                outside.unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    unittest.main()

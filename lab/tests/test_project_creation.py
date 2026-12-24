@@ -161,6 +161,7 @@ class ProjectCreationToolTests(unittest.TestCase):
         output = Path(result["workspace_path"])
         self.assertEqual(result["status"], "created")
         self.assertEqual(result["adapter_id"], "python-web-crud")
+        self.assertIn("generated_application_http_crud_smoke", result["checks"])
         self.assertTrue((output / "server.py").is_file())
         self.assertTrue((output / "web" / "app.js").is_file())
         self.assertTrue((output / "data").is_dir() is False)

@@ -163,3 +163,60 @@ def pull_request_body(
         f"## Known limitations\n{bullets(known_limitations)}\n\n"
         "No merge, release or deployment is performed by this pull request."
     )
+
+
+def validate_remote_change_bundle(
+    expected_base_commit: str,
+    observed_base_commit: str,
+    files: list[dict[str, Any]],
+    *,
+    max_files: int = 200,
+    max_file_bytes: int = 1_000_000,
+) -> list[dict[str, str]]:
+    """Validate a reviewed remote change set against the exact inspected base SHA.
+
+    This is a local pre-publication gate. It does not create a GitHub commit or prove
+    that a remote branch still points at the inspected base; ChatGPT must re-fetch
+    and compare the branch head immediately before publication.
+    """
+    expected = validate_base_commit(expected_base_commit)
+    observed = validate_base_commit(observed_base_commit)
+    if expected != observed:
+        raise GitHubHandoffError("Repository base changed after inspection; rebuild the change set.")
+    if not isinstance(files, list) or not files or len(files) > max_files:
+        raise GitHubHandoffError(f"Change set must contain between 1 and {max_files} files.")
+    manifest: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for item in files:
+        if not isinstance(item, dict):
+            raise GitHubHandoffError("Every change entry must be an object.")
+        path = item.get("path")
+        content = item.get("content")
+        mode = item.get("mode", "100644")
+        if not isinstance(path, str) or not path or not isinstance(content, str):
+            raise GitHubHandoffError("Every change requires a relative path and UTF-8 text content.")
+        pure = PurePosixPath(path)
+        if (
+            pure.is_absolute()
+            or "\\" in path
+            or any(part in {"", ".", "..", ".git"} for part in pure.parts)
+            or path.startswith("/")
+        ):
+            raise GitHubHandoffError(f"Unsafe publication path: {path!r}")
+        if path in seen:
+            raise GitHubHandoffError(f"Duplicate publication path: {path}")
+        seen.add(path)
+        if mode not in {"100644", "100755"}:
+            raise GitHubHandoffError(f"Unsupported Git file mode for {path}: {mode}")
+        encoded = content.encode("utf-8")
+        if len(encoded) > max_file_bytes:
+            raise GitHubHandoffError(f"File exceeds publication size limit: {path}")
+        if any(pattern.search(content) for pattern in SECRET_PATTERNS):
+            raise GitHubHandoffError(f"Possible credential detected in publication file: {path}")
+        manifest.append({
+            "path": path,
+            "content": content,
+            "sha256": hashlib.sha256(encoded).hexdigest(),
+            "mode": mode,
+        })
+    return sorted(manifest, key=lambda entry: entry["path"])

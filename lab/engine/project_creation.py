@@ -54,7 +54,6 @@ def create_project_tool_definition() -> list[dict[str, Any]]:
     schema = load_json(SCHEMA_PATH)
     schema.pop("$schema", None)
     schema.pop("$id", None)
-    schema.pop("allOf", None)
     schema["properties"]["brief"]["properties"]["mode"] = {"const": "create"}
     return [{
         "type": "function",
@@ -62,9 +61,10 @@ def create_project_tool_definition() -> list[dict[str, Any]]:
             "name": "create_project_from_spec",
             "description": (
                 "Create a new application project only after the user explicitly asks to create it. "
-                "Supply a complete Lumos project contract. The current generic source generator supports "
-                "Android projects using Python/WebView across application domains; unsupported targets "
-                "are recorded as blocked and no source is generated."
+                "Supply a complete Lumos project contract. The implemented domain-neutral generator "
+                "supports browser-based Python/SQLite web apps with an explicit entity data model. "
+                "The Android Python/WebView adapter currently generates a starter scaffold. Unsupported "
+                "targets are recorded as blocked and no source is generated."
             ),
             "parameters": {
                 "type": "object",

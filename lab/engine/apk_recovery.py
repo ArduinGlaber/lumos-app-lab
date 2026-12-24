@@ -144,7 +144,7 @@ def write_report(report: dict[str, Any], destination: str) -> None:
 
 
 def recover_apk(path: str, output_dir: str, *, use_jadx: bool = False, use_apktool: bool = False) -> dict[str, Any]:
-    """Extract packaged assets into a reviewable bundle without executing APK code."""
+    """Extract assets and optionally run explicitly requested JADX/Apktool parsers."""
     import os
     import shutil
     import subprocess
@@ -208,8 +208,9 @@ def recover_apk(path: str, output_dir: str, *, use_jadx: bool = False, use_apkto
 
     tool_results: dict[str, Any] = {}
     tool_home = destination / ".tool-home"
-    tool_home.mkdir(exist_ok=True)
     tool_env = {"PATH": os.environ.get("PATH", ""), "HOME": str(tool_home)}
+    if use_jadx or use_apktool:
+        tool_home.mkdir(exist_ok=True)
     for requested, tool_name, command in (
         (use_jadx, "jadx", lambda executable: [executable, "-d", str(destination / "decompiled"), str(apk_path)]),
         (use_apktool, "apktool", lambda executable: [executable, "d", "-f", "-o", str(destination / "apktool"), str(apk_path)]),
@@ -223,7 +224,8 @@ def recover_apk(path: str, output_dir: str, *, use_jadx: bool = False, use_apkto
         try:
             result = subprocess.run(
                 command(executable), cwd=str(destination), env=tool_env,
-                capture_output=True, text=True, timeout=300, check=False,
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                timeout=300, check=False,
             )
             tool_results[tool_name] = {
                 "status": "success" if result.returncode == 0 else "failed",

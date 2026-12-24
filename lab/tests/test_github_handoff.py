@@ -14,6 +14,7 @@ from github_handoff import (
     normalize_repository_locator,
     pull_request_body,
     validate_base_commit,
+    validate_remote_change_bundle,
     verify_repository_metadata,
     working_branch_name,
 )
@@ -91,6 +92,33 @@ class PublicationManifestTests(unittest.TestCase):
             (root / "image.bin").write_bytes(b"\xff\xfe")
             with self.assertRaisesRegex(GitHubHandoffError, "UTF-8"):
                 build_publication_manifest(root)
+
+
+class RemoteChangeBundleTests(unittest.TestCase):
+    def test_change_bundle_requires_exact_inspected_base_and_hashes_files(self):
+        sha = "a" * 40
+        result = validate_remote_change_bundle(sha, sha, [
+            {"path": "src/app.py", "content": "print('ok')\n"},
+            {"path": "README.md", "content": "# Demo\n"},
+        ])
+        self.assertEqual([item["path"] for item in result], ["README.md", "src/app.py"])
+        self.assertEqual(len(result[0]["sha256"]), 64)
+
+    def test_change_bundle_rejects_stale_base(self):
+        with self.assertRaisesRegex(GitHubHandoffError, "changed after inspection"):
+            validate_remote_change_bundle("a" * 40, "b" * 40, [{"path": "a.py", "content": "pass"}])
+
+    def test_change_bundle_rejects_traversal_symlink_duplicate_and_secrets(self):
+        sha = "a" * 40
+        invalid = [
+            [{"path": "../escape.py", "content": "pass"}],
+            [{"path": "link", "content": "target", "mode": "120000"}],
+            [{"path": "a.py", "content": "pass"}, {"path": "a.py", "content": "pass"}],
+            [{"path": "settings.py", "content": "api_key=abcdefghijklmnopqrstuvwxyz123456"}],
+        ]
+        for files in invalid:
+            with self.subTest(files=files), self.assertRaises(GitHubHandoffError):
+                validate_remote_change_bundle(sha, sha, files)
 
 
 class BranchAndPullRequestTests(unittest.TestCase):

@@ -415,3 +415,39 @@ def create_project_from_spec(
         if not registered:
             shutil.rmtree(output_dir, ignore_errors=True)
         raise
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Create a project locally from a validated JSON project contract."""
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("project_spec", type=Path, help="Path to a Lumos project contract JSON file.")
+    parser.add_argument(
+        "--database",
+        type=Path,
+        default=Path(os.environ.get(
+            "LUMOS_PROJECT_DB",
+            str(Path.home() / ".local" / "share" / "lumos-app-lab" / "projects.sqlite3"),
+        )),
+        help="Project registry SQLite database path.",
+    )
+    parser.add_argument(
+        "--workspace",
+        type=Path,
+        default=Path(os.environ["LUMOS_PROJECTS_DIR"]) if os.environ.get("LUMOS_PROJECTS_DIR") else None,
+        help="Directory where generated client projects are stored.",
+    )
+    args = parser.parse_args(argv)
+    try:
+        contract = load_json(args.project_spec)
+        result = create_project_from_spec(contract, args.database, args.workspace)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result.get("status") == "created" else 2
+    except (ValueError, RuntimeError, OSError) as error:
+        print(json.dumps({"status": "error", "message": str(error)}, ensure_ascii=False, indent=2), file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

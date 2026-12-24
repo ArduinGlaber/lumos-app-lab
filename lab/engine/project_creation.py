@@ -62,7 +62,7 @@ def create_project_tool_definition() -> list[dict[str, Any]]:
             "description": (
                 "Create a new application project only after the user explicitly asks to create it. "
                 "Supply a complete Lumos project contract. The implemented domain-neutral generator "
-                "supports browser-based Python/SQLite web apps with an explicit entity data model. "
+                "supports browser-based Python/SQLite CRUD apps with an explicit entity data model. "
                 "The Android Python/WebView adapter currently generates a starter scaffold. Unsupported "
                 "targets are recorded as blocked and no source is generated."
             ),
@@ -95,6 +95,128 @@ def _run(command: list[str], cwd: Path, timeout: int = 30) -> str:
         detail = (result.stderr or result.stdout or "command failed").strip()
         raise RuntimeError(f"Project setup failed ({command[0]}): {detail[-500:]}")
     return result.stdout.strip()
+
+
+
+
+def _smoke_test_generated_web(output_dir: Path) -> None:
+    """Exercise a generated CRUD app over HTTP using an isolated temporary SQLite DB."""
+    import importlib.util
+    from threading import Thread
+    from urllib.parse import quote
+    from urllib.request import Request, urlopen
+
+    server_path = output_dir / "server.py"
+    spec = importlib.util.spec_from_file_location("lumos_generated_web_smoke", server_path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("Cannot load the generated web application server.")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+
+    entities = module.MODEL.get("entities", [])
+    if not entities:
+        raise RuntimeError("Generated application has no entities to smoke-test.")
+    entity = entities[0]
+    fields = entity.get("fields", [])
+    values: dict[str, Any] = {}
+    for field in fields:
+        if not field.get("required"):
+            continue
+        kind = field["type"]
+        if kind in {"text", "long_text"}:
+            values[field["id"]] = "Lumos smoke record"
+        elif kind == "email":
+            values[field["id"]] = "smoke@example.test"
+        elif kind == "date":
+            values[field["id"]] = "2026-01-01"
+        elif kind == "integer":
+            values[field["id"]] = 7
+        elif kind == "number":
+            values[field["id"]] = 1.5
+        elif kind == "boolean":
+            values[field["id"]] = True
+    if not values:
+        raise RuntimeError("Generated entity has no required fields for a meaningful CRUD smoke test.")
+
+    searchable = next(
+        (field for field in fields
+         if field.get("searchable", True) and field["type"] in {"text", "long_text"}),
+        None,
+    )
+    mutable = next(
+        (field for field in fields if field["id"] in values),
+        None,
+    )
+    if mutable is None:
+        raise RuntimeError("Generated entity has no field that can be updated in the smoke test.")
+
+    with tempfile.TemporaryDirectory(prefix="lumos-generated-app-smoke-") as temporary:
+        module.DB_PATH = Path(temporary) / "smoke.sqlite3"
+        server = module.ThreadingHTTPServer(("127.0.0.1", 0), module.Handler)
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        base = f"http://127.0.0.1:{server.server_port}"
+
+        def call(path: str, method: str = "GET", payload: dict[str, Any] | None = None):
+            data = None if payload is None else json.dumps(payload).encode("utf-8")
+            request = Request(
+                base + path,
+                data=data,
+                headers={"Content-Type": "application/json"},
+                method=method,
+            )
+            with urlopen(request, timeout=5) as response:
+                body = response.read()
+                return response.status, json.loads(body) if body else None
+
+        try:
+            status, html_body = call("/")
+            if status != 200 or b"<main" not in html_body.encode("utf-8"):
+                raise RuntimeError("Generated application did not serve its HTML interface.")
+            status, model_body = call("/project-model.json")
+            if status != 200 or model_body.get("data_model", {}).get("entities", [])[0]["id"] != entity["id"]:
+                raise RuntimeError("Generated application did not serve its project model.")
+            status, js_body = call("/app.js")
+            if status != 200 or "addEventListener" not in js_body:
+                raise RuntimeError("Generated application did not serve its interactive JavaScript.")
+
+            status, created = call("/api/" + entity["id"], "POST", values)
+            if status != 201 or not created or not created.get("item", {}).get("id"):
+                raise RuntimeError("Generated application failed to create a record.")
+            record_id = created["item"]["id"]
+
+            query = quote(str(values[searchable["id"]])) if searchable else ""
+            suffix = "?q=" + query if searchable else ""
+            status, listing = call("/api/" + entity["id"] + suffix)
+            if status != 200 or not any(item["id"] == record_id for item in listing.get("items", [])):
+                raise RuntimeError("Generated application failed to list/search the created record.")
+
+            field_id = mutable["id"]
+            old_value = values[field_id]
+            if isinstance(old_value, str):
+                new_value = old_value + " updated"
+            elif isinstance(old_value, bool):
+                new_value = not old_value
+            elif isinstance(old_value, int):
+                new_value = old_value + 1
+            else:
+                new_value = old_value + 1.0
+            status, updated = call(
+                f"/api/{entity['id']}/{record_id}", "PUT", {field_id: new_value}
+            )
+            if status != 200 or updated.get("item", {}).get(field_id) != new_value:
+                raise RuntimeError("Generated application failed to update a record.")
+
+            status, deleted = call(f"/api/{entity['id']}/{record_id}", "DELETE", {})
+            if status != 200 or not deleted.get("deleted"):
+                raise RuntimeError("Generated application failed to delete a record.")
+            status, listing = call("/api/" + entity["id"])
+            if status != 200 or any(item["id"] == record_id for item in listing.get("items", [])):
+                raise RuntimeError("Deleted record remained in the generated application.")
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=5)
 
 
 def _blocked_project(
@@ -141,11 +263,7 @@ def create_project_from_spec(
     database_path: str | Path,
     workspace_root: str | Path | None = None,
 ) -> dict[str, Any]:
-    """Validate, generate, verify and locally version a new project scaffold.
-
-    Only the domain-neutral python-webview-starter generator is executed. Generated
-    application code is never run by this operation; only syntax checks are performed.
-    """
+    """Validate, generate, smoke-test supported web CRUD apps and locally version them."""
     contract = validate_data(project_spec, SCHEMA_PATH)
     _reject_embedded_secrets(contract)
     if contract["brief"].get("mode") != "create":
@@ -207,6 +325,10 @@ def create_project_from_spec(
             checks.append("javascript_syntax")
         else:
             skipped.append("javascript_syntax: Node.js is not installed on the Lab host")
+
+        if adapter_id == "python-web-crud":
+            _smoke_test_generated_web(output_dir)
+            checks.append("generated_application_http_crud_smoke")
 
         if not shutil.which("git"):
             raise RuntimeError("Git is required to version the generated project locally.")

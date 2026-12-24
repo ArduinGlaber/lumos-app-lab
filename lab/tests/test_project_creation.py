@@ -133,5 +133,41 @@ class ProjectCreationToolTests(unittest.TestCase):
         self.assertEqual(marker.read_text(encoding="utf-8"), "preserve")
 
 
+    def test_creates_a_domain_neutral_web_crud_application(self):
+        contract = copy.deepcopy(self.contract)
+        contract["project"]["id"] = "library-catalog"
+        contract["project"]["name"] = "Library Catalog"
+        contract["project"]["domain"] = "library"
+        contract["brief"]["user_goal"] = "Manage a catalog of books and their availability."
+        contract["target"] = {
+            "platform": "web",
+            "application_type": "web",
+            "stack": "python-web",
+            "frontend": "html-css-js",
+            "backend": "python",
+        }
+        contract["data_model"] = {
+            "entities": [{
+                "id": "book",
+                "name": "Book",
+                "plural_name": "Books",
+                "fields": [
+                    {"id": "title", "label": "Title", "type": "text", "required": True, "searchable": True},
+                    {"id": "author", "label": "Author", "type": "text", "required": True, "searchable": True},
+                ],
+            }]
+        }
+        result = create_project_from_spec(contract, self.database, self.workspace)
+        output = Path(result["workspace_path"])
+        self.assertEqual(result["status"], "created")
+        self.assertEqual(result["adapter_id"], "python-web-crud")
+        self.assertTrue((output / "server.py").is_file())
+        self.assertTrue((output / "web" / "app.js").is_file())
+        self.assertTrue((output / "data").is_dir() is False)
+        self.assertEqual(ProjectStore(self.database).get_project("library-catalog")["adapter_id"], "python-web-crud")
+        report = json.loads((output / "generation-report.json").read_text(encoding="utf-8"))
+        self.assertEqual(report["status"], "generic_crud_application_generated")
+
+
 if __name__ == "__main__":
     unittest.main()

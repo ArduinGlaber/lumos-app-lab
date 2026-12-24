@@ -60,8 +60,9 @@ def create_project_tool_definition() -> list[dict[str, Any]]:
         "function": {
             "name": "create_project_from_spec",
             "description": (
-                "Create a new application project only after the user explicitly asks to create it. "
-                "Supply a complete Lumos project contract. The implemented domain-neutral generator "
+                "Create a new application project only after the user has reviewed the conversational brief "
+                "and explicitly approved creation. Supply a complete Lumos project contract with no unresolved "
+                "brief.open_questions. The implemented domain-neutral generator "
                 "supports browser-based Python/SQLite web apps with an explicit entity data model. "
                 "The Android Python/WebView adapter currently generates a starter scaffold. Unsupported "
                 "targets are recorded as blocked and no source is generated."
@@ -150,6 +151,14 @@ def create_project_from_spec(
     _reject_embedded_secrets(contract)
     if contract["brief"].get("mode") != "create":
         raise ValueError("The create-project tool accepts only contracts with brief.mode='create'.")
+
+    open_questions = contract["brief"].get("open_questions", [])
+    if open_questions:
+        questions = "; ".join(str(question) for question in open_questions)
+        raise ValueError(
+            "Project brief has unresolved questions; resolve them with the user before generation: "
+            + questions
+        )
 
     project = contract["project"]
     project_id = project["id"]

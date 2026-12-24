@@ -50,6 +50,8 @@ class LabUITests(unittest.TestCase):
         for nav in ('data-nav="projects"', 'data-nav="activity"'):
             self.assertIn(nav, html)
         self.assertIn("prefers-reduced-motion", css)
+        self.assertIn("grid-template-columns:repeat(2,minmax(0,1fr))", css)
+        self.assertEqual(html.count("data-nav="), 2)
         self.assertIn('id="project-list"', html)
         self.assertIn('id="activity-list"', html)
         self.assertIn('fetch("/api/projects"', js)

@@ -283,7 +283,7 @@ def create_project_from_spec(
                 f"El código está en la rama local main, commit {commit_sha[:12]}. "
                 f"Comprobaciones: {verification}. "
                 "La generación cubre las capacidades declaradas en el informe; quedan fuera de alcance: "
-                "la compilación de APK y cualquier publicación remota."
+                "las capacidades pendientes del generation-report.json y la publicación remota."
             ),
             "project_revision": record["revision"],
         }

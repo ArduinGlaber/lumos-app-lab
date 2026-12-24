@@ -22,6 +22,7 @@ if str(ENGINE_ROOT) not in sys.path:
 from project_store import ProjectStore, ProjectStoreError  # noqa: E402
 from validate_project import build_plan, load_json, validate_data  # noqa: E402
 from generate_webview_starter import generate as generate_webview_starter  # noqa: E402
+from generate_data_web import generate as generate_data_web  # noqa: E402
 
 
 SECRET_PATTERNS = (
@@ -164,7 +165,7 @@ def create_project_from_spec(
     plan = build_plan(contract)
     if not plan.get("source_generation_ready"):
         return _blocked_project(contract, plan, store)
-    if plan.get("resolved_adapter") != "python-webview-starter":
+    if plan.get("resolved_adapter") not in {"python-webview-starter", "python-web-crud"}:
         return _blocked_project(
             contract,
             plan,
@@ -192,7 +193,9 @@ def create_project_from_spec(
                 json.dumps(contract, ensure_ascii=False, indent=2) + "\n",
                 encoding="utf-8",
             )
-            report = generate_webview_starter(contract_path, output_dir)
+            adapter_id = plan["resolved_adapter"]
+            generator = generate_data_web if adapter_id == "python-web-crud" else generate_webview_starter
+            report = generator(contract_path, output_dir)
 
         checks = ["project_contract_validation", "python_source_compilation"]
         skipped: list[str] = []
@@ -225,14 +228,14 @@ def create_project_from_spec(
             "branch": "main",
             "commit_sha": commit_sha,
             "contract_version": contract["schema_version"],
-            "adapter_id": "python-webview-starter",
+            "adapter_id": adapter_id,
             "status": "active",
             "current_task": "Generic application scaffold generated and locally versioned.",
             "next_action": "Implement and verify the project's domain-specific requirements and acceptance criteria.",
         })
         registered = True
         store.record_event(project_id, "project_source_generated", {
-            "adapter_id": "python-webview-starter",
+            "adapter_id": adapter_id,
             "workspace_path": str(output_dir),
             "commit_sha": commit_sha,
             "generated_files": report["generated_files"],
@@ -268,7 +271,7 @@ def create_project_from_spec(
             "status": "created",
             "project_id": project_id,
             "name": project["name"],
-            "adapter_id": "python-webview-starter",
+            "adapter_id": adapter_id,
             "workspace_path": str(output_dir),
             "branch": "main",
             "commit_sha": commit_sha,

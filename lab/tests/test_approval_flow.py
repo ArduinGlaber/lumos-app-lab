@@ -45,7 +45,7 @@ class ApprovalFlowTests(unittest.TestCase):
 
         resolve_checkpoint(self.store, "sample-project", "implementation_plan", "approved")
         require_checkpoint_approval(self.store, "sample-project", "implementation_plan")
-        request_checkpoint(self.store, "sample-project", "implementation_plan", "Review implementation plan")
+        request_checkpoint(self.store, "sample-project", "implementation", "Review implementation slice")
 
     def test_rejection_or_requested_changes_do_not_unlock_next_checkpoint(self):
         request_checkpoint(self.store, "sample-project", "implementation_plan", "Review the brief")

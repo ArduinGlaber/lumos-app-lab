@@ -41,24 +41,27 @@ class LabUITests(unittest.TestCase):
             body = response.read()
             return response.status, json.loads(body) if body else None, response.headers
 
-    def test_ui_assets_keep_the_three_approved_sections(self):
+    def test_ui_assets_are_a_chatgpt_hosted_read_only_dashboard(self):
         html = (UI / "index.html").read_text(encoding="utf-8")
         css = (UI / "styles.css").read_text(encoding="utf-8")
         js = (UI / "app.js").read_text(encoding="utf-8")
-        for section in ('data-screen="chat"', 'data-screen="projects"', 'data-screen="activity"'):
+        for section in ('data-screen="projects"', 'data-screen="activity"'):
             self.assertIn(section, html)
-        for nav in ('data-nav="chat"', 'data-nav="projects"', 'data-nav="activity"'):
+        for nav in ('data-nav="projects"', 'data-nav="activity"'):
             self.assertIn(nav, html)
         self.assertIn("prefers-reduced-motion", css)
-        self.assertIn('id="send-message"', html)
-        self.assertIn('id="conversation"', html)
-        self.assertIn('fetch("/api/chat"', js)
-        self.assertIn('fetch("/api/ai/status"', js)
+        self.assertIn('id="project-list"', html)
+        self.assertIn('id="activity-list"', html)
         self.assertIn('fetch("/api/projects"', js)
         self.assertIn('fetch("/api/activity"', js)
-        self.assertIn("renderLiveProjects(projectRows);", js)
-        self.assertIn("renderLiveActivity(activityRows);", js)
+        self.assertIn("renderProjects(projectRows);", js)
+        self.assertIn("renderActivity(activityRows);", js)
         self.assertIn("Aún no hay actividad registrada en SQLite local.", js)
+        self.assertNotIn('data-screen="chat"', html)
+        self.assertNotIn('data-nav="chat"', html)
+        self.assertNotIn("/api/chat", html + js)
+        self.assertNotIn("/api/ai/status", html + js)
+        self.assertNotIn("LUMOS_AI_API_KEY", html + js)
         self.assertNotIn("sessionStorage", js)
         self.assertNotIn("lumos-ui-drafts", js)
         self.assertNotIn("Fichas Lumos", html + js)
@@ -80,11 +83,6 @@ class LabUITests(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(projects, [])
         self.assertEqual(headers.get("Cache-Control"), "no-store")
-
-        status, ai_status, _ = self.request_json("/api/ai/status")
-        self.assertEqual(status, 200)
-        self.assertIsInstance(ai_status["configured"], bool)
-        self.assertNotIn("api_key", ai_status)
 
     def test_project_api_persists_state_events_and_evidence(self):
         project = {

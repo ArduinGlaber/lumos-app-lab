@@ -34,7 +34,7 @@ def _classify(name: str) -> str:
         return "manifest"
     if lower == "resources.arsc":
         return "compiled_resources"
-    if re.fullmatch(r"classes(?:[0-9]+)?\\.dex", lower):
+    if re.fullmatch(r"classes(?:[0-9]+)?\.dex", lower):
         return "bytecode"
     if lower.startswith("assets/"):
         return "assets"
@@ -140,4 +140,4 @@ def inspect_apk(path: str) -> dict[str, Any]:
 
 def write_report(report: dict[str, Any], destination: str) -> None:
     from pathlib import Path
-    Path(destination).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    Path(destination).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

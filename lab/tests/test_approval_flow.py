@@ -35,7 +35,7 @@ class ApprovalFlowTests(unittest.TestCase):
 
     def test_checkpoints_must_be_requested_and_approved_in_order(self):
         with self.assertRaisesRegex(ApprovalFlowError, "expected 'implementation_plan'"):
-            request_checkpoint(self.store, "sample-project", "implementation_plan", "Plan")
+            request_checkpoint(self.store, "sample-project", "implementation", "Plan")
 
         request_checkpoint(self.store, "sample-project", "implementation_plan", "Review the brief")
         with self.assertRaisesRegex(ApprovalFlowError, "already awaiting"):
@@ -53,7 +53,7 @@ class ApprovalFlowTests(unittest.TestCase):
         with self.assertRaises(ApprovalRequiredError):
             require_checkpoint_approval(self.store, "sample-project", "implementation_plan")
         with self.assertRaisesRegex(ApprovalFlowError, "expected 'implementation_plan'"):
-            request_checkpoint(self.store, "sample-project", "implementation_plan", "Plan")
+            request_checkpoint(self.store, "sample-project", "implementation", "Plan")
 
         request_checkpoint(self.store, "sample-project", "implementation_plan", "Review revised brief")
         resolve_checkpoint(self.store, "sample-project", "implementation_plan", "rejected", "Not approved")
@@ -63,7 +63,7 @@ class ApprovalFlowTests(unittest.TestCase):
     def test_decision_must_match_the_pending_checkpoint_and_valid_vocabulary(self):
         request_checkpoint(self.store, "sample-project", "implementation_plan", "Review the brief")
         with self.assertRaisesRegex(ApprovalFlowError, "not the pending"):
-            resolve_checkpoint(self.store, "sample-project", "implementation_plan", "approved")
+            resolve_checkpoint(self.store, "sample-project", "implementation", "approved")
         with self.assertRaisesRegex(ApprovalFlowError, "decision must be"):
             resolve_checkpoint(self.store, "sample-project", "implementation_plan", "maybe")
 

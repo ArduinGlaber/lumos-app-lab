@@ -5,7 +5,6 @@ import argparse
 import html
 import json
 import re
-import shutil
 from pathlib import Path
 from typing import Any
 
@@ -46,6 +45,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, parse_qs
@@ -123,7 +123,7 @@ def dispatch(method, path, query, payload):
     if entity is None:
         return 404, {"error": "Unknown entity"}
     table = "records_" + entity["id"]
-    with connect() as db:
+    with closing(connect()) as db, db:
         if len(parts) == 2 and method == "GET":
             rows = db.execute(f"SELECT * FROM {table} ORDER BY id DESC").fetchall()
             q = (query.get("q") or [""])[0].strip().casefold()

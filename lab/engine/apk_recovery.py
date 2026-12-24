@@ -229,3 +229,24 @@ def recover_apk(path: str, output_dir: str) -> dict[str, Any]:
     )
     (destination / "README.md").write_text(readme, encoding="utf-8")
     return report
+
+
+def main() -> int:
+    import argparse
+    parser = argparse.ArgumentParser(description="Inspect or safely extract an Android APK.")
+    parser.add_argument("apk", help="Path to an APK file.")
+    parser.add_argument("--out", help="Empty output directory for extracted recovery bundle.")
+    args = parser.parse_args()
+    try:
+        if args.out:
+            result = recover_apk(args.apk, args.out)
+        else:
+            result = inspect_apk(args.apk)
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 0
+    except (ApkInspectionError, OSError) as exc:
+        parser.exit(2, f"{exc}\n")
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

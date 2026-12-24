@@ -234,6 +234,21 @@ def recover_apk(path: str, output_dir: str, *, use_jadx: bool = False, use_apkto
                 "return_code": result.returncode,
                 "output_directory": "decompiled" if tool_name == "jadx" else "apktool",
             }
+            if tool_name == "apktool" and result.returncode == 0:
+                rebuilt = destination / "apktool-rebuilt.apk"
+                build_result = subprocess.run(
+                    [executable, "b", str(destination / "apktool"), "-o", str(rebuilt)],
+                    cwd=str(destination), env=tool_env,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                    timeout=300, check=False,
+                )
+                build_ok = build_result.returncode == 0 and rebuilt.is_file()
+                tool_results["apktool_build"] = {
+                    "status": "success" if build_ok else "failed",
+                    "return_code": build_result.returncode,
+                    "artifact": rebuilt.name if build_ok else None,
+                    "sha256": hashlib.sha256(rebuilt.read_bytes()).hexdigest() if build_ok else None,
+                }
         except subprocess.TimeoutExpired:
             tool_results[tool_name] = {"status": "timeout", "timeout_seconds": 300}
         except OSError as exc:
@@ -245,6 +260,7 @@ def recover_apk(path: str, output_dir: str, *, use_jadx: bool = False, use_apkto
     report["recovery_tools"] = tool_results
     report["recovery_assessment"]["decompiled_sources_available"] = tool_results.get("jadx", {}).get("status") == "success"
     report["recovery_assessment"]["decoded_resources_available"] = tool_results.get("apktool", {}).get("status") == "success"
+    report["recovery_assessment"]["apktool_project_rebuildable"] = tool_results.get("apktool_build", {}).get("status") == "success"
     report["extraction"] = {
         "files_extracted": len(extracted),
         "files": extracted,

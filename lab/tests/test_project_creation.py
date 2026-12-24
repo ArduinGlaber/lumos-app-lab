@@ -169,6 +169,49 @@ class ProjectCreationToolTests(unittest.TestCase):
         report = json.loads((output / "generation-report.json").read_text(encoding="utf-8"))
         self.assertEqual(report["status"], "generic_crud_application_generated")
 
+    def test_creation_cli_generates_and_reports_a_project(self):
+        import subprocess
+        spec_path = self.root / "library-catalog.project.json"
+        contract = copy.deepcopy(self.contract)
+        contract["project"]["id"] = "library-cli"
+        contract["project"]["name"] = "Library CLI"
+        contract["project"]["domain"] = "library"
+        contract["brief"]["user_goal"] = "Manage a small library catalog."
+        contract["target"] = {
+            "platform": "web",
+            "application_type": "web",
+            "stack": "python-web",
+            "frontend": "html-css-js",
+            "backend": "python",
+        }
+        contract["data_model"] = {
+            "entities": [{
+                "id": "book",
+                "name": "Book",
+                "fields": [{"id": "title", "label": "Title", "type": "text", "required": True}],
+            }]
+        }
+        spec_path.write_text(json.dumps(contract), encoding="utf-8")
+        completed = subprocess.run(
+            [
+                sys.executable,
+                str(ENGINE / "project_creation.py"),
+                str(spec_path),
+                "--database",
+                str(self.root / "cli.sqlite3"),
+                "--workspace",
+                str(self.root / "cli-projects"),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=30,
+        )
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)
+        self.assertEqual(result["status"], "created")
+        self.assertIn("generated_application_http_crud_smoke", result["checks"])
+        self.assertTrue((Path(result["workspace_path"]) / "server.py").is_file())
 
 if __name__ == "__main__":
     unittest.main()

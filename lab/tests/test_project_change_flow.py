@@ -84,6 +84,8 @@ class ProjectChangeFlowTests(unittest.TestCase):
         self.assertEqual(state["active_revisions"]["specification"]["requirements"],
                          ["list items", "search items"])
         self.assertEqual(state["pending_changes"], [])
+        self.assertEqual(state["tasks"]["catalog-search"]["status"], "stale")
+        self.assertEqual(state["tasks"]["catalog-list"]["status"], "in_progress")
 
         fresh_context = begin_project_task(self.store, "sample-project", "catalog-search")
         self.assertEqual(fresh_context["specification_revision"], 2)

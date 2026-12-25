@@ -85,14 +85,15 @@ jobs:
           cp lab/adapters/android-webview/e2e/ForceStopPersistenceVerifyTest.java "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated/"
           cd "$RUNNER_TEMP/android-app"
           gradle --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
-          mkdir -p "$RUNNER_TEMP/apk"
-          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/lumos-field-notes-reference-debug.apk"
-          sha256sum "$RUNNER_TEMP/apk/lumos-field-notes-reference-debug.apk" | tee "$RUNNER_TEMP/apk/SHA256SUMS.txt"
-      - name: Upload debug APK and checksum
+          mkdir -p "$RUNNER_TEMP/apk" "$RUNNER_TEMP/emulator-apk"
+          cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk "$RUNNER_TEMP/apk/lumos-field-notes-arm64-v8a-debug.apk"
+          cp app/build/outputs/apk/debug/app-x86_64-debug.apk "$RUNNER_TEMP/emulator-apk/lumos-field-notes-x86_64-debug.apk"
+          sha256sum "$RUNNER_TEMP/apk/lumos-field-notes-arm64-v8a-debug.apk" | tee "$RUNNER_TEMP/apk/SHA256SUMS.txt"
+      - name: Upload lightweight ARM64 APK and checksum
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: lumos-field-notes-android-reference
+          name: lumos-android-arm64-light
           path: ${{ runner.temp }}/apk/
           if-no-files-found: warn
           retention-days: 7
@@ -118,7 +119,7 @@ jobs:
           disable-animations: true
           script: |
             set -eu
-            adb install "$RUNNER_TEMP/apk/lumos-field-notes-reference-debug.apk"
+            adb install "$RUNNER_TEMP/emulator-apk/lumos-field-notes-x86_64-debug.apk"
             adb shell am start -n org.lumos.generated/.MainActivity
             sleep 8
             adb shell pidof org.lumos.generated

@@ -102,6 +102,8 @@ No se añaden CL-041+: durante las pruebas de este bloque no se registró un fal
 
 ## 6. Estado de verificación
 
-La ejecución de CI para la rama y los resultados finales de la suite se añadirán aquí cuando GitHub Actions complete los workflows disparados por el PR de este bloque. Hasta entonces, la verificación remota del commit de esta rama queda pendiente.
+La validación de fábrica [GitHub Actions #51849713438](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849713438) terminó en **success** para el commit `39cb047aa85859ce99b30d48dfe23a1dcfeaf93b`. El job de contrato/generador ejecutó **104 pruebas de laboratorio, todas aprobadas**, incluyendo las dos pruebas nuevas de creación/modificación y las tres pruebas del parser binario de manifest. También terminó correctamente la regresión del generador especializado Field Notes y la notificación final. El workflow realizó además la validación de contrato, las pruebas del catálogo de lecciones y la comprobación de sintaxis JavaScript.
+
+El workflow Android de referencia [#51849713451](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849713451) fue activado por el filtro de rutas del repositorio, pero seguía `pending` sin jobs disponibles al cerrar este registro. No forma parte de la aceptación del Bloque 3 y no se utiliza para reabrir ni revalidar el Bloque 2.
 
 MEmu sigue **NO VERIFICADO** según el cierre del Bloque 2; este bloque no reabre ni modifica esa validación.

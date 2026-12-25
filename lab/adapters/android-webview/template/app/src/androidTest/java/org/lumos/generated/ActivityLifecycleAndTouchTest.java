@@ -130,14 +130,17 @@ public final class ActivityLifecycleAndTouchTest {
         try (ActivityScenario<MainActivity> scenario =
                      ActivityScenario.launch(MainActivity.class)) {
             waitFor(scenario, "window.__lumosAuthReady === true");
+            UiDevice device = UiDevice.getInstance(
+                    InstrumentationRegistry.getInstrumentation());
+            // Recovery may relaunch MainActivity. Complete it before seeding the form,
+            // otherwise the relaunch discards the values prepared for the real tap.
+            recoverTransientLauncherAnr(device);
+            waitFor(scenario, "window.__lumosAuthReady === true");
             evaluate(scenario, "(function(){"
                     + "document.querySelector('#title').value='UI Automator tap';"
                     + "document.querySelector('#body').value='Saved with a device tap';"
                     + "return true;})()");
 
-            UiDevice device = UiDevice.getInstance(
-                    InstrumentationRegistry.getInstrumentation());
-            recoverTransientLauncherAnr(device);
             // Resolve by semantic control class and exact accessible name, never text alone.
             try {
                 AndroidAccessibilityTestSupport.tapUniqueButton(device, "Save note", 10_000);

@@ -150,16 +150,22 @@ public final class WebViewNotesE2ETest {
                         && rect.getDouble("y") < dom.getDouble("viewport"));
         int[] location = new int[2];
         AtomicReference<Float> scale = new AtomicReference<>(1f);
+        AtomicReference<Float> density = new AtomicReference<>(1f);
         scenario.onActivity(activity -> {
             WebView view = activity.findViewById(R.id.lumos_webview);
             assertNotNull("MainActivity must expose its WebView", view);
             view.getLocationOnScreen(location);
             scale.set(view.getScale());
+            density.set(view.getResources().getDisplayMetrics().density);
         });
+        // DOM rectangles are CSS pixels; UiDevice.click expects physical screen pixels.
+        // Convert by Android display density and WebView page scale before adding
+        // the WebView's physical screen origin.
+        float cssToScreen = density.get() * scale.get();
         int x = location[0] + Math.round((float)
-                ((rect.getDouble("x") + width / 2.0) * scale.get()));
+                ((rect.getDouble("x") + width / 2.0) * cssToScreen));
         int y = location[1] + Math.round((float)
-                ((rect.getDouble("y") + height / 2.0) * scale.get()));
+                ((rect.getDouble("y") + height / 2.0) * cssToScreen));
         assertTrue("DOM-derived tap point must remain inside the WebView",
                 x >= location[0] && y >= location[1]);
         assertTrue("Real tap at the exact DOM control must be dispatched",

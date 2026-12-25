@@ -368,3 +368,30 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Evidence:** Run 51702948014; final passing run [51799038894](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51799038894).
 - **General lesson:** Shell-local exports are not workflow-wide state; use explicit parameters or durable handoff files.
 - **Status:** Closed for the tested workflow.
+
+
+## CL-035 — Recover the Android Activity before preparing the UI fixture
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android real-tap instrumentation, PR #71.
+- **Observed failure:** `saveAndDeleteButtonsRespondToRealDeviceTaps` timed out waiting for the note created by the Save button.
+- **Root cause:** The test populated the WebView form and only then called `recoverTransientLauncherAnr`. When the launcher ANR was present, recovery relaunched `MainActivity`, replacing the WebView document and discarding the prepared form values. The later real tap therefore submitted an empty required title.
+- **Responsible layer:** Android UI instrumentation / test sequencing.
+- **Correction:** Detect and recover the launcher ANR first, wait for the relaunched WebView session to become authenticated, then populate the form and tap Save.
+- **Regression:** `ActivityLifecycleAndTouchTest.saveAndDeleteButtonsRespondToRealDeviceTaps`.
+- **Evidence:** PR #71 run [51811854634](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51811854634), attempt 1; XML reports the Save assertion timeout, and the test source shows recovery relaunched MainActivity after form population.
+- **General lesson:** Complete any lifecycle recovery before creating transient UI state that the recovery can destroy.
+- **Status:** Fix implemented; CI verification pending.
+
+## CL-036 — Convert WebView CSS coordinates to physical Android screen coordinates
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android native picker instrumentation, PR #71.
+- **Observed failure:** `webViewPhotoInputOpensNativeAndroidDocumentPicker` did not bring the resolved picker handler to the foreground.
+- **Root cause:** The DOM-derived fallback tap used `getBoundingClientRect()` CSS pixels multiplied only by `WebView.getScale()`. `UiDevice.click()` expects physical screen pixels, so the conversion omitted Android display density when accessibility nodes were unavailable.
+- **Responsible layer:** Android WebView accessibility / UI test harness coordinate conversion.
+- **Correction:** Multiply CSS coordinates by `displayMetrics.density * webView.getScale()`, then add the WebView screen origin.
+- **Regression:** `WebViewNotesE2ETest.tapNativeButton` and `webViewPhotoInputOpensNativeAndroidDocumentPicker` retain a real UiDevice tap and assert that the native picker opens.
+- **Evidence:** PR #71 run [51811854634](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51811854634), attempt 1; the picker test's fallback path did not trigger the Activity, while the camera test's native accessibility-node tap succeeded.
+- **General lesson:** Coordinate spaces must be converted explicitly between CSS pixels, density-independent pixels and physical Android screen pixels.
+- **Status:** Fix implemented; CI verification pending.

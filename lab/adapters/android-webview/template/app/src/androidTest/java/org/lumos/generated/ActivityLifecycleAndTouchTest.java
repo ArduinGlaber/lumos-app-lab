@@ -118,7 +118,10 @@ public final class ActivityLifecycleAndTouchTest {
                     device.wait(Until.gone(
                             androidx.test.uiautomator.By.text("Pixel Launcher isn't responding")),
                             10_000));
-            device.executeShellCommand("am start -n org.lumos.generated/.MainActivity");
+            // Reuse the Activity owned by ActivityScenario instead of creating a
+            // second standard-mode instance that the scenario cannot observe.
+            device.executeShellCommand(
+                    "am start --activity-clear-top --activity-single-top -n org.lumos.generated/.MainActivity");
             assertTrue("Field Notes must return to foreground after launcher recovery",
                     device.wait(Until.hasObject(
                             androidx.test.uiautomator.By.pkg("org.lumos.generated")), 10_000));

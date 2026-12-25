@@ -423,6 +423,140 @@
         "Regression tests: test_creates_and_versions_a_project_for_an_unrelated_domain, test_unsupported_native_stack_is_registered_as_blocked_without_source, test_existing_output_is_never_overwritten and test_embedded_credentials_are_rejected_before_any_files_are_created"
       ],
       "regression": "Project-creation tests must verify isolated output, no overwrite, local commit provenance, blocked unsupported adapters, credential rejection and syntax-only validation."
+    },
+    {
+      "id": "CL-027",
+      "title": "Run force-stop persistence checks from an external orchestrator",
+      "areas": [
+        "android",
+        "lifecycle",
+        "test-harness",
+        "workflow"
+      ],
+      "status": "active",
+      "rule": "Do not invoke adb force-stop on the app under test from an instrumentation process hosted by that same app: force-stop can terminate the instrumentation runner before it reports. Orchestrate prepare → adb force-stop → relaunch → verify from a host-side shell/workflow, and keep the verification in a fresh process without reinstalling the app.",
+      "evidence": [
+        "PR #68: runs 51701997347 and 51712049730 exposed instrumentation termination and orchestration issues",
+        "PR #68 merged commit b00b6ba48c7a5a10e446abc9b028b4bc4458f27b; CI run 51799038894 passed"
+      ],
+      "regression": "ForceStopPersistencePrepareTest + run_force_stop_persistence.sh + ForceStopPersistenceVerifyTest; assert the same installed package and persisted record across the force-stop boundary."
+    },
+    {
+      "id": "CL-028",
+      "title": "Keep multi-phase Android persistence tests in one controlled install session",
+      "areas": [
+        "android",
+        "workflow",
+        "test-harness",
+        "lifecycle"
+      ],
+      "status": "active",
+      "rule": "When a test intentionally spans process death, do not insert a Gradle connected-test phase or helper that may reinstall/redeploy the target package between prepare and verify. Install once, record the package identity, run prepare → stop → relaunch → verify sequentially from the host shell, and fail with explicit diagnostics if package identity changes.",
+      "evidence": [
+        "PR #68 runs 51709349990 and 51776942898: Activity/package lifecycle and insufficient shell diagnostics",
+        "PR #68 run 51788632219 and 51799038894: sequential host-side orchestration and final successful verification"
+      ],
+      "regression": "run_force_stop_persistence.sh verifies package presence/identity before and after the force-stop sequence and checks the persisted record."
+    },
+    {
+      "id": "CL-029",
+      "title": "Declare Android 11 package visibility for PackageManager queries",
+      "areas": [
+        "android",
+        "security",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "On Android 11 and later, PackageManager resolveActivity queries can be filtered by package visibility. If code or tests query a system handler for a specific implicit intent, declare the matching intent under the manifest-level <queries> element. Do not interpret a null resolveActivity result as proof that the OS lacks a handler until visibility is checked. Keep the query narrow to the required action/category/MIME type.",
+      "evidence": [
+        "PR #68 run 51797371421: picker test failed at resolveActivity for ACTION_OPEN_DOCUMENT image/* before interacting with WebView",
+        "PR #68 commit 2020ca9bc69538b260e83ea0c77a1c005626b933 adds the narrow OPEN_DOCUMENT/OPENABLE/image/* query",
+        "PR #68 CI run 51799038894 completed successfully"
+      ],
+      "regression": "webViewPhotoInputOpensNativeAndroidDocumentPicker on the Android emulator; additionally validate the native picker on a physical Android device."
+    },
+    {
+      "id": "CL-030",
+      "title": "Do not hardcode one Android document-picker package",
+      "areas": [
+        "android",
+        "ui",
+        "test-harness",
+        "accessibility"
+      ],
+      "status": "active",
+      "rule": "The system document picker implementation/package can vary by Android image, OEM and installed handlers. Verify the ACTION_OPEN_DOCUMENT flow through the resolved handler or observed foreground system UI, not a hardcoded com.google.android.documentsui package. Distinguish handler visibility, intent launch, and actual foreground picker display as separate assertions.",
+      "evidence": [
+        "PR #68 picker investigation: earlier test assumed DocumentsUI package identity; final run 51799038894 passed after the handler visibility correction",
+        "User confirmed the photo picker works on the physical Redmi 10"
+      ],
+      "regression": "webViewPhotoInputOpensNativeAndroidDocumentPicker verifies that the real UI tap opens a native picker without requiring one vendor-specific package name."
+    },
+    {
+      "id": "CL-031",
+      "title": "Copy instrumentation test sources into the generated androidTest source set",
+      "areas": [
+        "android",
+        "build",
+        "test-harness",
+        "workflow"
+      ],
+      "status": "active",
+      "rule": "If Android E2E test classes are maintained in a shared Lab test directory but executed in a generated adapter project, explicitly copy or include them in the module's src/androidTest source set before Gradle compilation. A source file existing in the repository does not mean Gradle compiles it.",
+      "evidence": [
+        "PR #68 run 51792825766: ClassNotFoundException because test classes were not present in the generated template androidTest source set",
+        "PR #68 CI run 51799038894 completed successfully"
+      ],
+      "regression": "The Android workflow compiles and executes ForceStopPersistencePrepareTest, ForceStopPersistenceVerifyTest and WebViewNotesE2ETest from the generated project's androidTest source set."
+    },
+    {
+      "id": "CL-032",
+      "title": "Treat emulator launcher ANRs as system-UI recovery, not app assertions",
+      "areas": [
+        "android",
+        "emulator",
+        "ui",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "When UI Automator encounters a system launcher 'not responding' dialog, capture the evidence, handle the explicit system recovery action, wait for the dialog to disappear, relaunch the target Activity and then resume the interaction assertion. Do not classify a launcher ANR as an application UI failure without evidence tying it to the app.",
+      "evidence": [
+        "PR #68 run 51794293729: Pixel Launcher ANR caused the real-tap test to fail",
+        "PR #68 subsequent Android runs 51797371421 and 51799038894 passed the real UI tap coverage"
+      ],
+      "regression": "ActivityLifecycleAndTouchTest recovers the transient launcher ANR dialog and then verifies real UI Automator taps."
+    },
+    {
+      "id": "CL-033",
+      "title": "Use Android package appId terminology in package diagnostics",
+      "areas": [
+        "android",
+        "workflow",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "Do not parse dumpsys package output assuming a userId= field. Android package diagnostics commonly expose appId=; use the actual field observed on the target platform and make diagnostic parsing tolerant of platform output variations.",
+      "evidence": [
+        "PR #68 run 51788632219: package diagnostic parser expected userId= while dumpsys package exposed appId=",
+        "PR #68 run 51799038894 passed"
+      ],
+      "regression": "run_force_stop_persistence.sh obtains and validates package identity using the observed appId field and explicit package-presence checks."
+    },
+    {
+      "id": "CL-034",
+      "title": "Pass state explicitly across Android runner and shell boundaries",
+      "areas": [
+        "android",
+        "workflow",
+        "test-harness"
+      ],
+      "status": "active",
+      "rule": "Environment variables and working state set inside one android-emulator-runner invocation or shell process are not guaranteed to exist in another invocation. Persist required paths and identifiers through explicit arguments or a controlled shared file, and validate them before use; do not rely on implicit shell-local exports.",
+      "evidence": [
+        "PR #68 run 51702948014: TEST_DST was empty across separate runner invocations",
+        "PR #68 final sequential host-side script and CI run 51799038894 passed"
+      ],
+      "regression": "The force-stop workflow passes the destination/project path explicitly to the single orchestration script and fails early when required inputs are missing."
     }
   ]
 }

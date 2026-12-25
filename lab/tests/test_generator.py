@@ -39,6 +39,7 @@ class GeneratorTests(unittest.TestCase):
             generator.generate(contract, output)
             frontend = (output / "web" / "app.js").read_text()
             self.assertIn("lumos-auth-token", frontend)
+            self.assertIn("window.__lumosAuthReady=true", frontend.replace(" ", ""))
             self.assertIn("Authorization:'Bearer '+authToken", frontend)
             self.assertIn("location.port==='8765'", frontend)
 

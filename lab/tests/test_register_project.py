@@ -42,6 +42,18 @@ class RegisterProjectTests(unittest.TestCase):
             "project_created", "contract_registered"
         ])
 
+    def test_registers_hello_lumos_with_generic_python_webview_starter(self):
+        hello_spec = ROOT / "examples" / "hello-lumos.project.json"
+        state = register_module.register_project(hello_spec, self.database)
+        self.assertEqual(state["project"]["project_id"], "hello-lumos")
+        self.assertEqual(state["project"]["adapter_id"], "python-webview-starter")
+        self.assertEqual(state["project"]["status"], "planning")
+        self.assertEqual(state["project"]["next_action"], "generate_domain_neutral_webview_scaffold")
+        self.assertEqual(
+            [event["event_type"] for event in state["events"]],
+            ["project_created", "contract_registered"],
+        )
+
     def test_registers_whatsapp_bulk_kotlin_compose_contract_as_blocked_without_python_fallback(self):
         wbs_spec = ROOT / "examples" / "whatsapp-bulk.project.json"
         state = register_module.register_project(wbs_spec, self.database)
@@ -55,6 +67,23 @@ class RegisterProjectTests(unittest.TestCase):
             for item in state["project"]["known_failures"]
         ))
 
+    def test_kotlin_modify_contract_remains_blocked_without_native_patch_adapter(self):
+        project = json.loads(
+            (ROOT / "examples" / "whatsapp-bulk.project.json").read_text(encoding="utf-8")
+        )
+        project["brief"]["mode"] = "modify"
+        project["source"] = {
+            "repository": "owner/whatsapp-bulk",
+            "base_ref": "main",
+            "working_branch": "lumos/whatsapp-change",
+        }
+        path = self.write_contract(project, "whatsapp-modify.json")
+        state = register_module.register_project(path, self.database)
+        self.assertEqual(state["project"]["adapter_id"], "kotlin-compose")
+        self.assertEqual(state["project"]["status"], "blocked")
+        self.assertTrue(any("No executable modification adapter" in item["message"]
+                            for item in state["project"]["known_failures"]))
+
     def test_registers_modify_contract_with_repository_and_executor_blocker(self):
         project = json.loads(PROJECT_SPEC.read_text(encoding="utf-8"))
         project["brief"]["mode"] = "modify"
@@ -67,8 +96,9 @@ class RegisterProjectTests(unittest.TestCase):
         state = register_module.register_project(path, self.database)
         self.assertEqual(state["project"]["repository"], "owner/field-notes")
         self.assertEqual(state["project"]["branch"], "lumos/modify-field-notes")
-        self.assertEqual(state["project"]["status"], "blocked")
-        self.assertTrue(any("no repository checkout/edit/commit executor" in item["message"]
+        self.assertEqual(state["project"]["status"], "planning")
+        self.assertEqual(state["project"]["next_action"], "inspect_existing_repository")
+        self.assertTrue(any("existing local clone and a reviewed unified diff" in item["message"]
                             for item in state["project"]["known_failures"]))
 
 

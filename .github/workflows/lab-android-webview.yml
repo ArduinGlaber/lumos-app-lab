@@ -1,5 +1,9 @@
 name: Lumos Lab - Field Notes Android WebView reference app
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
   pull_request:
@@ -9,14 +13,26 @@ on:
       - 'docs/learning-log.md'
       - 'AGENTS.md'
       - 'lab/engine/generate_web_python.py'
+      - 'lab/engine/generate_webview_starter.py'
       - 'lab/examples/simple-field-notes.project.json'
+      - 'lab/examples/hello-lumos.project.json'
+      - 'lab/adapters/registry.json'
+      - 'lab/adapters/ADAPTER.schema.json'
+      - 'lab/tests/test_webview_starter_generator.py'
+      - 'lab/tests/test_validate_project.py'
       - '.github/workflows/lab-android-webview.yml'
   push:
     branches: [main]
     paths:
       - 'lab/adapters/android-webview/**'
       - 'lab/engine/generate_web_python.py'
+      - 'lab/engine/generate_webview_starter.py'
       - 'lab/examples/simple-field-notes.project.json'
+      - 'lab/examples/hello-lumos.project.json'
+      - 'lab/adapters/registry.json'
+      - 'lab/adapters/ADAPTER.schema.json'
+      - 'lab/tests/test_webview_starter_generator.py'
+      - 'lab/tests/test_validate_project.py'
       - '.github/workflows/lab-android-webview.yml'
 
 permissions:
@@ -58,6 +74,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/android-app"
           cp -a lab/adapters/android-webview/template/. "$RUNNER_TEMP/android-app/"
           mkdir -p "$RUNNER_TEMP/android-app/app/src/main/python/web"
+          cp lab/adapters/android-webview/runtime/loopback_host.py "$RUNNER_TEMP/android-app/app/src/main/python/loopback_host.py"
           cp -a "$RUNNER_TEMP/generated/web/." "$RUNNER_TEMP/android-app/app/src/main/python/web/"
           cd "$RUNNER_TEMP/android-app"
           gradle --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
@@ -100,6 +117,11 @@ jobs:
             adb shell pidof org.lumos.generated
             adb forward tcp:8765 tcp:8765
             python3 "$GITHUB_WORKSPACE/lab/adapters/android-webview/smoke_test.py"
+            # The API smoke probe launches MainActivity to obtain its debug-only token.
+            # Stop that probe instance before ActivityScenario starts the isolated UI tests;
+            # otherwise an extra WebView/renderer remains alive throughout instrumentation.
+            adb shell am force-stop org.lumos.generated
+            sleep 2
             gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon --stacktrace :app:connectedDebugAndroidTest
             adb logcat -d -t 3000 | grep -E "Python|Chaquopy|chromium|AndroidRuntime|Lumos" | tail -100 || true
       - name: Upload Android instrumentation reports
@@ -113,14 +135,121 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
 
+  build-and-smoke-test-generic:
+    if: always()
+    needs: [build-and-smoke-test]
+    name: Build and test independent Hello Lumos application
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - name: Checkout Lumos App Lab
+        uses: actions/checkout@v4
+      - name: Test domain-neutral host and generic starter adapter
+        run: |
+          python3 -m pip install jsonschema
+          python3 -m unittest discover -s lab/adapters/android-webview/tests -p 'test_domain_neutral_host.py' -v
+          python3 -m unittest discover -s lab/tests -p 'test_webview_starter_generator.py' -v
+          python3 -m unittest discover -s lab/tests -p 'test_validate_project.py' -v
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.6.0'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - name: Assemble independent sample and instrumentation test
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP="$RUNNER_TEMP/hello-lumos-android"
+          GENERATED="$RUNNER_TEMP/generated-hello-lumos"
+          mkdir -p "$APP"
+          python3 lab/engine/generate_webview_starter.py lab/examples/hello-lumos.project.json --out "$GENERATED"
+          node --check "$GENERATED/web/app.js"
+          cp -a lab/adapters/android-webview/template/. "$APP/"
+          PY="$APP/app/src/main/python"
+          mkdir -p "$PY/web"
+          cp "$GENERATED/server.py" "$PY/server.py"
+          cp lab/adapters/android-webview/runtime/loopback_host.py "$PY/loopback_host.py"
+          cp -a "$GENERATED/web/." "$PY/web/"
+          TEST="$APP/app/src/androidTest/java/org/lumos/generated"
+          mkdir -p "$TEST"
+          cp lab/adapters/android-webview/examples/hello-lumos/GenericWebViewSmokeTest.java "$TEST/"
+          cd "$APP"
+          gradle --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
+          mkdir -p "$RUNNER_TEMP/hello-lumos-apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/hello-lumos-apk/hello-lumos-debug.apk"
+          cp -a "$GENERATED" "$RUNNER_TEMP/hello-lumos-apk/generated-source"
+          cd "$RUNNER_TEMP/hello-lumos-apk"
+          zip -qr hello-lumos-generated-source.zip generated-source
+          sha256sum hello-lumos-debug.apk hello-lumos-generated-source.zip > SHA256SUMS.txt
+          printf '{"commit":"%s","workflow_run_id":"%s","project_contract":"lab/examples/hello-lumos.project.json","adapter_id":"python-webview-starter","generator":"lab/engine/generate_webview_starter.py"}\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > provenance.json
+      - name: Upload independent sample APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumos-hello-generic-webview-smoke
+          path: ${{ runner.temp }}/hello-lumos-apk/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Prepare KVM acceleration
+        run: |
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - name: Run independent app on Android emulator
+        uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          emulator-boot-timeout: 600
+          target: google_apis
+          arch: x86_64
+          profile: pixel_5
+          cores: 4
+          ram-size: 4096M
+          heap-size: 1024M
+          disk-size: 4G
+          force-avd-creation: true
+          emulator-options: -no-snapshot-load -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front none -no-metrics
+          disable-animations: true
+          script: |
+            set -eu
+            adb install "$RUNNER_TEMP/hello-lumos-apk/hello-lumos-debug.apk"
+            adb shell am start -n org.lumos.generated/.MainActivity
+            sleep 8
+            adb shell pidof org.lumos.generated
+            adb forward tcp:8765 tcp:8765
+            python3 "$GITHUB_WORKSPACE/lab/adapters/android-webview/examples/hello-lumos/smoke_test.py"
+            # The API smoke probe launches MainActivity to read its debug-only token.
+            # Remove that probe instance before ActivityScenario owns the instrumentation run.
+            adb shell am force-stop org.lumos.generated
+            sleep 2
+            gradle --project-dir "$RUNNER_TEMP/hello-lumos-android" --no-daemon --stacktrace :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.lumos.generated.GenericWebViewSmokeTest
+            adb logcat -d -t 2500 | grep -E "Python|Chaquopy|chromium|AndroidRuntime|Lumos" | tail -80 || true
+      - name: Upload independent app instrumentation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumos-hello-webview-instrumentation
+          path: |
+            ${{ runner.temp }}/hello-lumos-android/app/build/outputs/androidTest-results/connected/
+            ${{ runner.temp }}/hello-lumos-android/app/build/reports/androidTests/connected/
+          if-no-files-found: warn
+          retention-days: 7
+
   notify:
     name: Notify completion in GitHub
     if: always()
-    needs: [build-and-smoke-test]
+    needs: [build-and-smoke-test, build-and-smoke-test-generic]
     uses: ./.github/workflows/notify-action-completion.yml
     with:
       workflow_name: Field Notes Android reference app
-      result: ${{ needs.build-and-smoke-test.result }}
+      result: ${{ needs.build-and-smoke-test.result == 'success' && needs.build-and-smoke-test-generic.result == 'success' && 'success' || 'failure' }}
       pull_request_number: ${{ github.event.pull_request.number || 0 }}
       notify_user: ${{ github.repository_owner }}
     permissions:

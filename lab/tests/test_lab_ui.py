@@ -55,6 +55,10 @@ class LabUITests(unittest.TestCase):
         self.assertIn('fetch("/api/projects"', js)
         self.assertIn('fetch("/api/activity"', js)
         self.assertIn("renderLiveProjects", js)
+        self.assertIn("renderLiveProjects(projectRows);", js)
+        self.assertIn("renderLiveActivity(activityRows);", js)
+        self.assertIn("Aún no hay actividad registrada en SQLite local.", js)
+        self.assertNotIn("if(!items.length)return;", js)
         self.assertIn("Estado persistido recuperado como borrador", js)
         self.assertIn("todavía no se envía", html)
 
@@ -151,6 +155,17 @@ class LabUITests(unittest.TestCase):
             [event["event_type"] for event in notes_state["events"]],
             ["project_created", "contract_registered"],
         )
+
+        hello_lumos = json.loads(
+            (ROOT / "examples" / "hello-lumos.project.json").read_text(encoding="utf-8")
+        )
+        status, hello_state, _ = self.request_json(
+            "/api/projects/register", hello_lumos, "POST"
+        )
+        self.assertEqual(status, 201)
+        self.assertEqual(hello_state["project"]["project_id"], "hello-lumos")
+        self.assertEqual(hello_state["project"]["adapter_id"], "python-webview-starter")
+        self.assertEqual(hello_state["project"]["status"], "planning")
 
         whatsapp_bulk = json.loads(
             (ROOT / "examples" / "whatsapp-bulk.project.json").read_text(encoding="utf-8")

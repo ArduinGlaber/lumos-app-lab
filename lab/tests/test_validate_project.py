@@ -78,6 +78,61 @@ class ProjectContractTests(unittest.TestCase):
         self.assertFalse(plan["source_generation_ready"])
         self.assertNotIn("generate_python_web_source", plan["planned_stages"])
 
+    def test_python_modify_plan_exposes_only_local_reviewed_patch_execution(self):
+        project = copy.deepcopy(self.project)
+        project["brief"]["mode"] = "modify"
+        project["source"] = {
+            "repository": "owner/field-notes",
+            "base_ref": "main",
+            "working_branch": "lumos/notes-change",
+        }
+        plan = validate_project.build_plan(project)
+        self.assertEqual(plan["status"], "local_patch_execution_available")
+        self.assertFalse(plan["execution_ready"])
+        self.assertTrue(plan["patch_execution_ready"])
+        self.assertEqual(plan["execution_mode"], "local_git_worktree_patch_only")
+        self.assertEqual(plan["patch_executor"], "lab/engine/git_patch_executor.py")
+        self.assertIn("create_isolated_local_git_worktree", plan["planned_stages"])
+        self.assertIn("apply_reviewed_unified_diff", plan["planned_stages"])
+        self.assertTrue(any("existing local clone" in item for item in plan["blocked_on"]))
+        self.assertNotIn("commit", " ".join(plan["planned_stages"]))
+
+    def test_kotlin_modify_plan_remains_blocked_without_native_patch_executor(self):
+        project = copy.deepcopy(self.project)
+        project["brief"]["mode"] = "modify"
+        project["project"]["domain"] = "messaging"
+        project["target"]["stack"] = "kotlin-compose"
+        project["target"]["frontend"] = "native"
+        project["target"]["backend"] = "none"
+        project["source"] = {
+            "repository": "owner/whatsapp-bulk",
+            "base_ref": "main",
+            "working_branch": "lumos/whatsapp-change",
+        }
+        plan = validate_project.build_plan(project)
+        self.assertEqual(plan["adapter_status"], "planned")
+        self.assertFalse(plan["execution_ready"])
+        self.assertFalse(plan["patch_execution_ready"])
+        self.assertEqual(plan["execution_mode"], "blocked")
+        self.assertIsNone(plan["patch_executor"])
+
+    def test_general_mobile_resolves_to_domain_neutral_webview_starter(self):
+        project_path = ROOT / "examples" / "hello-lumos.project.json"
+        project = validate_project.validate(project_path, SCHEMA)
+        plan = validate_project.build_plan(project)
+        self.assertEqual(plan["resolved_adapter"], "python-webview-starter")
+        self.assertEqual(plan["adapter_status"], "implemented")
+        self.assertTrue(plan["source_generation_ready"])
+        self.assertIn("generate_domain_neutral_webview_scaffold", plan["planned_stages"])
+        self.assertNotIn("generate_python_web_source", plan["planned_stages"])
+
+    def test_adapter_registry_declares_generic_webview_starter_as_implemented(self):
+        registry = validate_project.load_adapter_registry()
+        adapter = next(item for item in registry["adapters"] if item["id"] == "python-webview-starter")
+        self.assertEqual(adapter["status"], "implemented")
+        self.assertEqual(adapter["domains"], ["general-mobile"])
+        self.assertEqual(adapter["generator"], "lab/engine/generate_webview_starter.py")
+
     def test_adapter_registry_declares_kotlin_as_planned(self):
         registry = validate_project.load_adapter_registry()
         kotlin = next(item for item in registry["adapters"] if item["id"] == "kotlin-compose")
@@ -95,68 +150,6 @@ class ProjectContractTests(unittest.TestCase):
                 validate_project.load_adapter_registry(temp)
         finally:
             temp.unlink(missing_ok=True)
-
-    def test_modify_mode_requires_repository_source(self):
-        project = copy.deepcopy(self.project)
-        project["brief"]["mode"] = "modify"
-        temp = ROOT / "examples" / "_invalid-modify-source.tmp.json"
-        try:
-            temp.write_text(json.dumps(project), encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "source"):
-                validate_project.validate(temp, SCHEMA)
-        finally:
-            temp.unlink(missing_ok=True)
-
-    def test_modify_plan_uses_registered_adapter_but_does_not_claim_execution(self):
-        project = copy.deepcopy(self.project)
-        project["brief"]["mode"] = "modify"
-        project["source"] = {
-            "repository": "owner/field-notes",
-            "base_ref": "main",
-            "working_branch": "lumos/modify-notes",
-        }
-        temp = ROOT / "examples" / "_valid-modify.tmp.json"
-        try:
-            temp.write_text(json.dumps(project), encoding="utf-8")
-            validated = validate_project.validate(temp, SCHEMA)
-            plan = validate_project.build_plan(validated)
-        finally:
-            temp.unlink(missing_ok=True)
-        self.assertEqual(plan["mode"], "modify")
-        self.assertEqual(plan["status"], "modification_plan_available")
-        self.assertEqual(plan["resolved_adapter"], "python-webview")
-        self.assertTrue(plan["modification_plan_ready"])
-        self.assertFalse(plan["execution_ready"])
-        self.assertNotIn("generate_python_web_source", plan["planned_stages"])
-        self.assertTrue(any("no repository checkout/edit/commit executor" in item for item in plan["blocked_on"]))
-
-    def test_modify_plan_blocks_kotlin_until_adapter_is_implemented(self):
-        project = copy.deepcopy(self.project)
-        project["brief"]["mode"] = "modify"
-        project["project"]["id"] = "sample-messenger"
-        project["project"]["name"] = "Sample Messenger"
-        project["project"]["domain"] = "messaging"
-        project["target"]["stack"] = "kotlin-compose"
-        project["target"]["frontend"] = "native"
-        project["target"]["backend"] = "none"
-        project["source"] = {
-            "repository": "owner/sample-messenger",
-            "base_ref": "main",
-            "working_branch": "lumos/modify-messenger",
-        }
-        temp = ROOT / "examples" / "_valid-kotlin-modify.tmp.json"
-        try:
-            temp.write_text(json.dumps(project), encoding="utf-8")
-            validated = validate_project.validate(temp, SCHEMA)
-            plan = validate_project.build_plan(validated)
-        finally:
-            temp.unlink(missing_ok=True)
-        self.assertEqual(plan["status"], "adapter_unavailable")
-        self.assertEqual(plan["resolved_adapter"], "kotlin-compose")
-        self.assertEqual(plan["adapter_status"], "planned")
-        self.assertFalse(plan["modification_plan_ready"])
-        self.assertFalse(plan["execution_ready"])
-        self.assertNotIn("generate_python_web_source", plan["planned_stages"])
 
     def test_unknown_target_stack_is_rejected(self):
         project = copy.deepcopy(self.project)

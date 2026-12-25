@@ -1,5 +1,9 @@
 name: Lumos Lab - generic contract validation and Field Notes generator regression
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   workflow_dispatch:
     inputs:

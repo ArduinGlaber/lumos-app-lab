@@ -1,0 +1,76 @@
+{
+  "schema_version": 1,
+  "project": {
+    "id": "hello-lumos",
+    "name": "Hello Lumos",
+    "description": "A minimal domain-neutral Android WebView starter generated from a Lumos project contract.",
+    "domain": "general-mobile"
+  },
+  "brief": {
+    "user_goal": "Create a minimal Android application scaffold with a bundled HTML, CSS and JavaScript interface, a Python backend, an authenticated local API, and a visible service health check.",
+    "mode": "create",
+    "assumptions": [
+      "This is a starter scaffold used to validate the generic runtime, not a finished domain-specific product.",
+      "The first sample API exposes only health, project metadata and an echo probe."
+    ],
+    "open_questions": [
+      "What domain-specific screens and workflows should be implemented after the starter is generated?"
+    ]
+  },
+  "target": {
+    "platform": "android",
+    "application_type": "mobile",
+    "stack": "python-webview",
+    "frontend": "html-css-js",
+    "backend": "python",
+    "min_android_api": 30
+  },
+  "requirements": [
+    {
+      "id": "WEB-SHELL",
+      "description": "The application serves its bundled HTML, CSS and JavaScript interface without requiring network connectivity.",
+      "kind": "functional",
+      "priority": "P0"
+    },
+    {
+      "id": "LOCAL-AUTH",
+      "description": "Every local API route requires a per-Activity Bearer token and binds only to loopback.",
+      "kind": "security",
+      "priority": "P0"
+    },
+    {
+      "id": "HEALTH-CHECK",
+      "description": "The user can see whether the app-owned Python service is ready.",
+      "kind": "functional",
+      "priority": "P1"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "given": "The app is launched on Android",
+      "when": "The WebView loads the bundled frontend",
+      "then": "The app name and project goal are visible without an internet connection."
+    },
+    {
+      "id": "AC-02",
+      "given": "The local API is running",
+      "when": "The frontend calls its health route with the Activity token",
+      "then": "It receives an authenticated success response and displays service readiness."
+    }
+  ],
+  "privacy": {
+    "data_classification": "internal",
+    "real_data_allowed_in_ci": false,
+    "secrets_required": false
+  },
+  "delivery": {
+    "artifacts": [
+      "apk",
+      "source-archive",
+      "test-report",
+      "build-evidence"
+    ],
+    "release_to_production": false
+  }
+}

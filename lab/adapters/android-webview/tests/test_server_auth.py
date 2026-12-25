@@ -18,6 +18,8 @@ PYTHON_DIR = (
     / "main"
     / "python"
 )
+RUNTIME_DIR = Path(__file__).resolve().parents[1] / "runtime"
+sys.path.insert(0, str(RUNTIME_DIR))
 sys.path.insert(0, str(PYTHON_DIR))
 from server import create_handler, start_server, stop_server  # noqa: E402
 
@@ -78,6 +80,7 @@ class LoopbackApiAuthTests(unittest.TestCase):
                 status, headers, _ = self.request(path, method, payload)
                 self.assertEqual(status, 401)
                 self.assertEqual(headers.get("Cache-Control"), "no-store")
+                self.assertEqual(headers.get("WWW-Authenticate"), "Bearer")
             with self.subTest(path=path, method=method, token="wrong"):
                 status, _, _ = self.request(path, method, payload, WRONG_TOKEN)
                 self.assertEqual(status, 401)

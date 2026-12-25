@@ -37,6 +37,13 @@
         "sqlite-persistence",
         "offline-web-ui",
         "private-photo-attachments"
+      ],
+      "patch_executor": "lab/engine/git_patch_executor.py",
+      "modification_stages": [
+        "create_isolated_local_git_worktree",
+        "apply_reviewed_unified_diff",
+        "run_git_diff_check",
+        "export_diff_and_provenance"
       ]
     },
     {
@@ -61,7 +68,56 @@
       "verification_stages": [],
       "platform_stages": [],
       "platform_blockers": [],
-      "capabilities": []
+      "capabilities": [],
+      "patch_executor": null,
+      "modification_stages": []
+    },
+    {
+      "id": "python-webview-starter",
+      "stack": "python-webview",
+      "status": "implemented",
+      "platforms": [
+        "android"
+      ],
+      "domains": [
+        "general-mobile"
+      ],
+      "frontends": [
+        "html-css-js"
+      ],
+      "backends": [
+        "python"
+      ],
+      "generator": "lab/engine/generate_webview_starter.py",
+      "generation_stages": [
+        "generate_domain_neutral_webview_scaffold"
+      ],
+      "verification_stages": [
+        "run_starter_generator_unit_tests",
+        "run_generated_python_and_static_checks"
+      ],
+      "platform_stages": [
+        "build_debug_apk",
+        "run_android_emulator_smoke",
+        "run_webview_instrumentation"
+      ],
+      "platform_blockers": [
+        "This adapter generates a domain-neutral starter scaffold, not domain-specific business workflows; implement and test the project's requirements before release.",
+        "Android emulator evidence is not physical-device acceptance."
+      ],
+      "capabilities": [
+        "contract-driven-project-scaffold",
+        "authenticated-loopback-api",
+        "offline-html-css-js-shell",
+        "project-metadata-endpoint"
+      ],
+      "patch_executor": "lab/engine/git_patch_executor.py",
+      "modification_stages": [
+        "create_isolated_local_git_worktree",
+        "apply_reviewed_unified_diff",
+        "run_git_diff_check",
+        "export_diff_and_provenance"
+      ]
     }
   ]
 }

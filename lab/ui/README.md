@@ -48,5 +48,5 @@ This is an incremental integration slice, not the completed product backend.
 - The SQLite store has an initial schema but no migration framework yet.
 
 The next integration slice should add a project-creation orchestration path, repository inspection/execution services, and secure provider configuration.
-- The workspace UI does not yet provide a conversational AI provider or create projects automatically from a chat request; records must currently be created through the project API.
+- The workspace UI does not yet provide a conversational AI provider or create projects automatically from a chat request; records can be registered through the project API or `python lab/engine/register_project.py contract.json`.
  Keep those services separate from the generated-app runtime under `lab/engine` and `lab/adapters`.

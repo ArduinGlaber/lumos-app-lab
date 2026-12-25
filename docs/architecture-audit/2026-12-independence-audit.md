@@ -157,3 +157,15 @@ Branch `feat/adapter-aware-modify-plans` ports the useful modify-mode contract i
 
 
 Modification-plan validation: run `51401282071` passed all 27 Lab tests, including required modify-source metadata, adapter-aware Field Notes planning, and Kotlin/Compose blocking. The plan remains non-executable by design.
+
+
+## Contract-to-workspace registration API
+
+The local workspace API now has a contract-level registration route in addition to its low-level project-record endpoint:
+- `POST /api/projects/register` accepts a project contract object.
+- It validates the schema and duplicate requirement/acceptance IDs, resolves the registered adapter, and writes the initial project plus `contract_registered` event to SQLite.
+- A supported Field Notes contract enters planning with the Python/WebView adapter.
+- The independent WhatsApp Bulk contract enters blocked state with the Kotlin/Compose adapter selected as planned; no Python fallback occurs.
+- Duplicate IDs and invalid contracts are rejected rather than silently overwritten.
+
+This is a real contract-registration path into the workspace. It still does not provide a conversational AI provider, automatic contract generation from the chat composer, repository checkout or source execution.

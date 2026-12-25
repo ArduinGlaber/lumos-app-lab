@@ -18,6 +18,7 @@ if str(ENGINE_ROOT) not in sys.path:
     sys.path.insert(0, str(ENGINE_ROOT))
 
 from project_store import ProjectConflictError, ProjectStore, ProjectStoreError  # noqa: E402
+from register_project import register_project_data  # noqa: E402
 
 
 PROJECT_PATH = re.compile(r"^/api/projects/([a-z0-9][a-z0-9-]{1,48})$")
@@ -146,6 +147,9 @@ class LabUIHandler(SimpleHTTPRequestHandler):
         path = urlsplit(self.path).path
         try:
             payload = self._read_json()
+            if path == "/api/projects/register":
+                state = register_project_data(payload, self._store().database_path)
+                return self._json_response(state, 201)
             if path == "/api/projects":
                 project = self._store().create_project(payload)
                 return self._json_response(project, 201)

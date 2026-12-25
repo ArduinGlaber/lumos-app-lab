@@ -9,12 +9,10 @@ from pathlib import Path
 from typing import Any
 
 from project_store import ProjectStore
-from validate_project import build_plan, validate
+from validate_project import build_plan, validate, validate_data
 
 
-def register_project(project_path: Path, database_path: Path) -> dict[str, Any]:
-    lab_root = Path(__file__).resolve().parents[1]
-    contract = validate(project_path, lab_root / "PROJECT_SPEC.schema.json")
+def _register_validated_contract(contract: dict[str, Any], database_path: Path) -> dict[str, Any]:
     plan = build_plan(contract)
     mode = contract["brief"].get("mode", "create")
     source = contract.get("source", {})
@@ -63,6 +61,20 @@ def register_project(project_path: Path, database_path: Path) -> dict[str, Any]:
         },
     )
     return store.resume_project(record["project_id"])
+
+
+def register_project_data(contract: dict[str, Any], database_path: Path) -> dict[str, Any]:
+    """Validate and register a contract object received from a trusted caller."""
+    lab_root = Path(__file__).resolve().parents[1]
+    validated = validate_data(contract, lab_root / "PROJECT_SPEC.schema.json")
+    return _register_validated_contract(validated, database_path)
+
+
+def register_project(project_path: Path, database_path: Path) -> dict[str, Any]:
+    """Validate and register a contract read from a JSON file."""
+    lab_root = Path(__file__).resolve().parents[1]
+    contract = validate(project_path, lab_root / "PROJECT_SPEC.schema.json")
+    return _register_validated_contract(contract, database_path)
 
 
 def main() -> int:

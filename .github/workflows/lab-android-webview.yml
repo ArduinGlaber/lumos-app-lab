@@ -125,11 +125,9 @@ jobs:
             gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon --stacktrace :app:connectedDebugAndroidTest
             # Force-stop persistence is orchestrated outside instrumentation: force-stopping
             # the target package also kills an instrumentation process hosted in that package.
-            TEST_SRC="$GITHUB_WORKSPACE/lab/adapters/android-webview/e2e"
-            TEST_DST="$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated"
-            mkdir -p "$TEST_DST"
-            cp "$TEST_SRC/ForceStopPersistencePrepareTest.java" "$TEST_DST/"
-            cp "$TEST_SRC/ForceStopPersistenceVerifyTest.java" "$TEST_DST/"
+            mkdir -p "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated"
+            cp "$GITHUB_WORKSPACE/lab/adapters/android-webview/e2e/ForceStopPersistencePrepareTest.java" "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated/"
+            cp "$GITHUB_WORKSPACE/lab/adapters/android-webview/e2e/ForceStopPersistenceVerifyTest.java" "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated/"
             gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon :app:assembleDebugAndroidTest
             gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.lumos.generated.ForceStopPersistencePrepareTest
             adb shell am force-stop org.lumos.generated

@@ -6,7 +6,7 @@ import threading
 import unittest
 from http.server import ThreadingHTTPServer
 from pathlib import Path
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 PYTHON_DIR = (
@@ -18,7 +18,7 @@ PYTHON_DIR = (
     / "python"
 )
 sys.path.insert(0, str(PYTHON_DIR))
-from server import create_handler  # noqa: E402
+from server import create_handler, start_server, stop_server  # noqa: E402
 
 TOKEN = "a" * 64
 WRONG_TOKEN = "b" * 64
@@ -110,6 +110,29 @@ class LoopbackApiAuthTests(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         self.assertTrue(json.loads(body)["deleted"])
+
+
+    def test_activity_session_rotation_and_idempotent_server_shutdown(self):
+        base = start_server(self.temp_dir.name, TOKEN)
+        self.assertEqual(base, "http://127.0.0.1:8765/")
+
+        with urlopen(Request(base + "api/notes", headers={"Authorization": f"Bearer {TOKEN}"}), timeout=5) as response:
+            self.assertEqual(response.status, 200)
+
+        # A newer Activity session takes ownership; a stale Activity cannot stop it.
+        self.assertEqual(start_server(self.temp_dir.name, WRONG_TOKEN), base)
+        self.assertFalse(stop_server(TOKEN))
+        with self.assertRaises(HTTPError) as unauthorized:
+            urlopen(Request(base + "api/notes", headers={"Authorization": f"Bearer {TOKEN}"}), timeout=5)
+        self.assertEqual(unauthorized.exception.code, 401)
+
+        with urlopen(Request(base + "api/notes", headers={"Authorization": f"Bearer {WRONG_TOKEN}"}), timeout=5) as response:
+            self.assertEqual(response.status, 200)
+
+        self.assertTrue(stop_server(WRONG_TOKEN))
+        self.assertFalse(stop_server(WRONG_TOKEN))
+        with self.assertRaises(URLError):
+            urlopen(base, timeout=2)
 
 
 if __name__ == "__main__":

@@ -88,11 +88,25 @@ public final class MainActivity extends Activity {
             setContentView(webView);
             webView.loadUrl(url);
         } catch (Exception error) {
+            stopPythonServer();
+            deleteFile("lumos-debug-token");
             TextView failure = new TextView(this);
             failure.setText("Could not start the application: " + error.getMessage());
             failure.setPadding(32, 32, 32, 32);
             setContentView(failure);
         }
+    }
+
+    private void stopPythonServer() {
+        String sessionToken = apiToken;
+        apiToken = null;
+        if (sessionToken == null || !Python.isStarted()) return;
+        try {
+            Python.getInstance().getModule("server").callAttr("stop_server", sessionToken);
+        } catch (Exception error) {
+            android.util.Log.e("Lumos", "Could not stop the embedded Python server", error);
+        }
+        deleteFile("lumos-debug-token");
     }
 
     @Override public void onBackPressed() {
@@ -101,7 +115,12 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
-        if (webView != null) webView.destroy();
+        stopPythonServer();
+        if (webView != null) {
+            webView.stopLoading();
+            webView.destroy();
+            webView = null;
+        }
         super.onDestroy();
     }
 }

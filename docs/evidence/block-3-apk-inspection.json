@@ -1,0 +1,78 @@
+{
+  "report_version": 1,
+  "block": "3",
+  "capability": "apk_inspection_and_partial_recovery",
+  "execution": "executed",
+  "artifact_source": {
+    "workflow_run": "https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118",
+    "artifact_id": 17867637025,
+    "artifact_name": "lumos-android-arm64-light"
+  },
+  "command_equivalent": "python3 lab/engine/apk_recovery.py <extracted-apk> --out <empty-output-directory> --jadx --apktool",
+  "input": {
+    "name": "lumos-field-notes-arm64-v8a-debug.apk",
+    "size_bytes": 24138700,
+    "sha256": "5cae5ebe1aaf057b49db040f14acd389d02e1454825b5a994940cf9c2351340d",
+    "format": "android-apk"
+  },
+  "manifest": {
+    "encoding": "android-binary-xml",
+    "size_bytes": 6356,
+    "package": "org.lumos.generated",
+    "sdk": {
+      "minSdkVersion": 24,
+      "targetSdkVersion": 35
+    },
+    "requested_permissions": [
+      "android.permission.INTERNET",
+      "org.lumos.generated.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    ],
+    "declared_permissions": [
+      "org.lumos.generated.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    ],
+    "application": {
+      "debuggable": true,
+      "allowBackup": false,
+      "usesCleartextTraffic": true
+    },
+    "interpretation": "Permission and selected manifest metadata were decoded by the bounded binary-XML metadata parser. This is not a complete text reconstruction of AndroidManifest.xml."
+  },
+  "inventory": {
+    "zip_entries": 131,
+    "expanded_size_bytes": 27393540,
+    "extracted_files": 108,
+    "extracted_categories": {
+      "assets": 20,
+      "bytecode": 4,
+      "compiled_resources": 1,
+      "manifest": 1,
+      "native_library": 9,
+      "resources": 73
+    },
+    "source_like_candidates_reported_by_inspector": 1,
+    "candidate_note": "The candidate is packaged Chaquopy build metadata, not original application source."
+  },
+  "optional_tools": {
+    "jadx": {
+      "status": "unavailable",
+      "reason": "jadx executable not found"
+    },
+    "apktool": {
+      "status": "unavailable",
+      "reason": "apktool executable not found"
+    }
+  },
+  "recovery_assessment": {
+    "packaged_assets_and_components_extracted": true,
+    "original_source_recovered": false,
+    "buildable_project_reconstructed": false,
+    "apktool_rebuild_attempted": false,
+    "limitations": [
+      "DEX files are compiled bytecode; sampled strings are not source recovery.",
+      "Nine native libraries were extracted as binaries and not decompiled.",
+      "Seventy-three res/ entries and resources.arsc were extracted, but resource-table decoding was not run.",
+      "JADX and Apktool were requested but unavailable in the execution environment.",
+      "The APK is a debuggable reference artifact; usesCleartextTraffic=true and debuggable=true mean it must not be represented as a production release."
+    ]
+  }
+}

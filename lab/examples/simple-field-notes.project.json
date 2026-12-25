@@ -10,7 +10,8 @@
     "mode": "create",
     "assumptions": [
       "The first release stores notes locally on the device.",
-      "Photo attachments remain private to the application."
+      "Photo attachments remain private to the application.",
+      "Camera capture is user-initiated through the Android system camera application."
     ],
     "open_questions": [
       "Should notes later synchronize across devices?"
@@ -48,6 +49,12 @@
       "description": "Notes and photos are not uploaded to CI or public build artifacts.",
       "kind": "security",
       "priority": "P0"
+    },
+    {
+      "id": "CAMERA-CAPTURE",
+      "description": "Users can capture a new photo with the device camera and attach it to a note.",
+      "kind": "functional",
+      "priority": "P1"
     }
   ],
   "acceptance": [
@@ -68,6 +75,12 @@
       "given": "A note has been created and the device can access local photos",
       "when": "The user attaches multiple photos, saves the note, and later reopens it",
       "then": "The photos remain visible offline, can be removed individually, and are deleted from private storage when the note is deleted"
+    },
+    {
+      "id": "AC-04",
+      "given": "The device has a camera application available",
+      "when": "The user chooses Take photo and captures an image",
+      "then": "The captured image is attached to the note and remains available offline in app-private storage"
     }
   ],
   "privacy": {

@@ -1,6 +1,8 @@
 package org.lumos.generated;
 
 import android.webkit.WebView;
+import android.content.Intent;
+import android.content.pm.ResolveInfo;
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.platform.app.InstrumentationRegistry;
 import androidx.test.uiautomator.By;
@@ -158,10 +160,84 @@ public final class WebViewNotesE2ETest {
     }
 
     @Test
+    public void cameraCaptureInputIsAvailableToTheFrontend() throws Exception {
+        waitFor("window.__lumosAuthReady === true");
+        assertEquals("true", evaluate("document.querySelector('#camera-photo').accept === 'image/*'"
+                + " && document.querySelector('#camera-photo').getAttribute('capture') === 'environment'"
+                + " && document.querySelector('#take-photo').getAttribute('aria-label') === 'Take photo'"));
+    }
+
+    @Test
+    public void takePhotoLaunchesTheNativeSystemCamera() throws Exception {
+        waitFor("window.__lumosAuthReady === true");
+        Intent intent = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+        ResolveInfo camera = InstrumentationRegistry.getInstrumentation().getTargetContext()
+                .getPackageManager().resolveActivity(intent, 0);
+        assertNotNull("The Android test image must provide a camera activity", camera);
+        UiDevice device = UiDevice.getInstance(
+                InstrumentationRegistry.getInstrumentation());
+        // WebView accessibility may expose only controls intersecting its current viewport.
+        // Scroll the actual camera action into view, then retain the native UiAutomator tap.
+        evaluate("document.querySelector('#take-photo').scrollIntoView({block:'center',inline:'nearest'}); true");
+        waitFor("(function(){const r=document.querySelector('#take-photo').getBoundingClientRect();"
+                + "return r.width>0 && r.height>0 && r.bottom>0 && r.top<window.innerHeight;})()");
+        AndroidAccessibilityTestSupport.tapUniqueButton(device, "Take photo", 10_000);
+        assertTrue("Take photo must open the system camera activity",
+                device.wait(Until.hasObject(By.pkg(camera.activityInfo.packageName)), 10_000));
+
+        // Capture through the native camera UI, not by fabricating a WebView file input.
+        String cameraPackage = camera.activityInfo.packageName;
+        androidx.test.uiautomator.UiObject2 shutter = device.wait(
+                Until.findObject(By.res(cameraPackage, "shutter_button")), 10_000);
+        assertNotNull("The system camera must expose its shutter control", shutter);
+        shutter.click();
+
+        // Camera capture intents commonly show a review screen with an explicit Done action.
+        androidx.test.uiautomator.UiObject2 done = device.wait(
+                Until.findObject(By.res(cameraPackage, "done_button")), 5_000);
+        if (done == null) done = device.wait(Until.findObject(By.text("Done")), 3_000);
+        if (done == null) done = device.wait(Until.findObject(By.desc("Done")), 3_000);
+        assertNotNull("The camera review screen must expose a confirmation action", done);
+        done.click();
+
+        waitFor("window.__lumosAuthReady === true"
+                + " && document.querySelector('#camera-photo').files.length === 1");
+        assertEquals("true", evaluate("document.querySelector('#camera-photo').files[0].size > 0"
+                + " && document.querySelector('#camera-photo').files[0].type === 'image/jpeg'"));
+
+        evaluate("(function(){document.querySelector('#title').value='Camera capture E2E';"
+                + "document.querySelector('#body').value='Captured by Android system camera';"
+                + "document.querySelector('#form').requestSubmit();return true;})()");
+        waitFor("document.querySelector('#notes').innerText.includes('Camera capture E2E')");
+        waitFor("document.querySelectorAll('#notes [data-photo]').length === 1");
+        evaluate("(async function(){const rows=await api('/api/notes');"
+                + "const note=rows.find(item=>item.title==='Camera capture E2E');"
+                + "const photo=note && note.photos[0];"
+                + "const response=photo?await fetch('/api/photos/'+photo.id,{headers:{Authorization:'Bearer '+authToken}}):null;"
+                + "window.__cameraCaptureProbe={saved:!!photo,ok:!!response&&response.ok,"
+                + "mime:response&&response.headers.get('Content-Type'),size:photo&&photo.size_bytes,"
+                + "noteId:note&&note.id};})()");
+        waitFor("window.__cameraCaptureProbe !== undefined");
+        assertEquals("true", evaluate("window.__cameraCaptureProbe.saved"
+                + " && window.__cameraCaptureProbe.ok"
+                + " && window.__cameraCaptureProbe.mime === 'image/jpeg'"
+                + " && window.__cameraCaptureProbe.size > 0"));
+        evaluate("(async function(){await api('/api/notes/'+window.__cameraCaptureProbe.noteId,"
+                + "{method:'DELETE'});await refresh();"
+                + "window.__cameraCaptureCleanup=!document.querySelector('#notes').innerText"
+                + ".includes('Camera capture E2E');})()");
+        waitFor("window.__cameraCaptureCleanup === true");
+    }
+
+    @Test
     public void webViewPhotoInputOpensNativeAndroidDocumentPicker() throws Exception {
         waitFor("window.__lumosAuthReady === true");
         UiDevice device = UiDevice.getInstance(
                 InstrumentationRegistry.getInstrumentation());
+        // Bring the visible file-picker action into the WebView viewport before a native tap.
+        evaluate("document.querySelector('#choose-photos').scrollIntoView({block:'center',inline:'nearest'}); true");
+        waitFor("(function(){const r=document.querySelector('#choose-photos').getBoundingClientRect();"
+                + "return r.width>0 && r.height>0 && r.bottom>0 && r.top<window.innerHeight;})()");
         // A real tap preserves Android's user-activation requirement for file chooser UI.
         AndroidAccessibilityTestSupport.tapUniqueButton(device, "Choose photos", 10_000);
         assertTrue("The accessible photo button must launch Android's document picker",

@@ -593,7 +593,7 @@
     },
     {
       "id": "CL-037",
-      "title": "Do not combine Android NDK ABI filters with ABI splits",
+      "title": "Use one authoritative Android ABI selector",
       "areas": [
         "android",
         "build",
@@ -601,11 +601,29 @@
         "artifacts"
       ],
       "status": "active",
-      "rule": "When producing per-ABI Android APKs with splits.abi, do not also declare ndk abiFilters for the same architectures in defaultConfig. Android Gradle treats the duplicate architecture selectors as conflicting configuration; keep one authoritative ABI selection mechanism and test the generated variant outputs.",
+      "rule": "Do not configure overlapping NDK abiFilters and splits.abi selectors. When a native build plugin requires ndk.abiFilters, retain that required selector and choose one ABI per build invocation rather than using Android ABI splits.",
       "evidence": [
-        "PR #71 lightweight APK experiment, run 51825587970: Gradle configuration failed because ndk abiFilters arm64-v8a,x86_64 conflicted with splits.abi filters x86_64,arm64-v8a."
+        "PR #71 lightweight APK experiment, run 51825587970: Gradle configuration failed because ndk abiFilters arm64-v8a,x86_64 conflicted with splits.abi filters x86_64,arm64-v8a.",
+        "Follow-up run 51825799331: removing ndk.abiFilters avoided the selector conflict but Chaquopy then rejected the build because it requires NDK ABI filters; the corrected strategy uses -PlumosAbis to select one ABI per build."
       ],
-      "regression": "lab/adapters/android-webview/tests/test_abi_packaging.py verifies the Android template uses ABI splits without ndk abiFilters and that the workflow publishes ARM64 while installing the x86_64 split in the emulator."
+      "regression": "lab/adapters/android-webview/tests/test_abi_packaging.py verifies the Chaquopy template has a single parameterized ndk.abiFilters selector and the workflow separately builds ARM64 and x86_64."
+    },
+    {
+      "id": "CL-038",
+      "title": "Build Chaquopy APKs separately for each target ABI",
+      "areas": [
+        "android",
+        "build",
+        "dependencies",
+        "workflow",
+        "artifacts"
+      ],
+      "status": "active",
+      "rule": "For Chaquopy Android builds that must serve both physical ARM64 devices and x86_64 emulators, pass a validated ABI list through a Gradle project property and build each target separately. Preserve the x86_64 APK for emulator installation and publish only the ARM64 APK to the user-facing artifact; do not ship a universal APK by default.",
+      "evidence": [
+        "PR #71 run 51825799331: after removing overlapping splits, Chaquopy reported that the debug variant requires ndk.abiFilters. This established that ABI selection must remain in defaultConfig and be parameterized per build."
+      ],
+      "regression": "The Android workflow builds with -PlumosAbis=x86_64 for emulator tests and -PlumosAbis=arm64-v8a for the downloadable APK; test_abi_packaging.py checks both invocations and artifact isolation."
     }
   ]
 }

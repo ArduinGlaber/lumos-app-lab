@@ -53,4 +53,7 @@ python3 lab/engine/apk_recovery.py path/to/application.apk --out /tmp/recovered-
 
 The tools run with a sanitized HOME, without a shell, with output discarded and a 5-minute timeout. They are optional; unavailable or failed tools are reported in the recovery report. Review APKs as untrusted input and run this workflow in an isolated environment.
 
-The bundle contains `recovery-report.json`, a README, extracted files and SHA-256 hashes. Packaged assets may include source-like HTML/JavaScript or other files, but DEX is compiled bytecode. This workflow does not claim to recover original source or reconstruct a buildable application when the APK does not contain the required source/build metadata.
+The bundle contains `recovery-report.json`, a README, extracted files and SHA-256 hashes. The inspector decodes selected binary-manifest metadata (package, SDK levels, requested/declared permissions and selected application flags); it does not reconstruct the complete manifest XML or decode the compiled resource table. Packaged assets may include source-like HTML/JavaScript or other files, but DEX is compiled bytecode. This workflow does not claim to recover original source or reconstruct a buildable application when the APK does not contain the required source/build metadata.
+
+
+See [Block 3 capability verification](../docs/block-3-verification.md) for the end-to-end creation/modification tests and a real APK inspection report.

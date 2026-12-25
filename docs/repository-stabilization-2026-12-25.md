@@ -33,7 +33,7 @@ Their final conclusions must be checked in GitHub Actions before declaring the p
 
 ## Branch inventory and disposition
 
-Snapshot at the time of consolidation: 42 branches including `main`.
+Snapshot at the time of inventory: 43 branches including `main` (42 non-main branches).
 
 ### Stable integration history
 

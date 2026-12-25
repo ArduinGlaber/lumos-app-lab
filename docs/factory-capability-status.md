@@ -16,3 +16,14 @@ This document describes what the current code can execute, not the long-term mis
 - A GitHub file write is not a client build/test.
 - APK extraction or decompilation is not proof of a reproducible, buildable recovered application.
 - No default branch is changed and no PR is merged by the Lab workflow without explicit authorization.
+
+## Android WebView reference validation — 2026-12-25
+
+The Android WebView reference path is now verified beyond compilation:
+
+- GitHub Actions run [51799038894](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51799038894) passed the Field Notes instrumentation job and the independent Hello Lumos job.
+- Instrumentation covers real UIAutomator interaction, native camera launch, native photo document picker, private photo attachment CRUD, Activity lifecycle, authenticated loopback API behavior, controlled HTTP errors, and persistence across an external `adb force-stop` followed by a fresh process launch without reinstalling.
+- The user confirmed the same working photo-picker/application flow on a physical Xiaomi Redmi 10.
+- PR #68 was merged to main as commit `b00b6ba48c7a5a10e446abc9b028b4bc4458f27b`.
+
+This is evidence for the tested Android WebView reference template and device path. It does not establish universal support for every Android OEM/version, every generated app, MEmu, production distribution, or every native Android stack. Kotlin/Compose remains a separate draft adapter, not part of the verified default path.

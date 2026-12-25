@@ -317,12 +317,13 @@ def resume_project_work(store: ProjectStore, project_id: str) -> dict[str, Any]:
     for task_id, event in task_events.items():
         completed = event["event_type"] == "project_task_completed"
         status = "completed" if completed else "in_progress"
-        try:
-            require_current_task_context(store, project_id, event["payload"])
-        except StaleWorkContextError as exc:
-            status = "paused_pending_change" if "awaits a decision" in str(exc) else (
-                "review_required" if completed else "stale"
-            )
+        if not completed or not pending:
+            try:
+                require_current_task_context(store, project_id, event["payload"])
+            except StaleWorkContextError as exc:
+                status = "paused_pending_change" if "awaits a decision" in str(exc) else (
+                    "review_required" if completed else "stale"
+                )
         task_states[task_id] = {
             "status": status,
             "last_event_id": event["event_id"],

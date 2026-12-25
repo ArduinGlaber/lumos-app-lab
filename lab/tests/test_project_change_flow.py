@@ -157,7 +157,7 @@ class ProjectChangeFlowTests(unittest.TestCase):
                 self.store, "sample-project", "bad-change", "Missing impact",
                 self.spec_v1, self.plan_v1, {"affected_tasks": []},
             )
-        with self.assertRaisesRegex(ProjectChangeError, "Use '\*' alone"):
+        with self.assertRaisesRegex(ProjectChangeError, r"Use '\*' alone"):
             request_project_change(
                 self.store, "sample-project", "bad-change", "Invalid wildcard",
                 self.spec_v1, self.plan_v1, {"affected_tasks": ["*", "catalog-list"]},

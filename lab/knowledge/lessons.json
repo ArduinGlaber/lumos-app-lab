@@ -584,7 +584,7 @@
         "webview",
         "accessibility"
       ],
-      "status": "active",
+      "status": "Superseded by CL-039: the density × WebView.getScale() calculation produced off-display tap coordinates in the latest CI run.",
       "rule": "WebView getBoundingClientRect() returns CSS-pixel coordinates, while UiDevice.click() expects physical screen pixels. Convert DOM coordinates using display density multiplied by WebView page scale, then add the WebView's physical screen origin. Do not use page scale alone; that mis-targets taps on devices whose density is not 1.",
       "evidence": [
         "PR #71 run 51811854634 attempt 1: webViewPhotoInputOpensNativeAndroidDocumentPicker could not open the picker; the test helper's DOM-coordinate fallback multiplied CSS coordinates by WebView page scale but omitted display density. The camera test used a native accessibility-node tap, so it did not exercise this fallback."
@@ -624,6 +624,23 @@
         "PR #71 run 51825799331: after removing overlapping splits, Chaquopy reported that the debug variant requires ndk.abiFilters. This established that ABI selection must remain in defaultConfig and be parameterized per build."
       ],
       "regression": "The Android workflow builds with -PlumosAbis=x86_64 for emulator tests and -PlumosAbis=arm64-v8a for the downloadable APK; test_abi_packaging.py checks both invocations and artifact isolation."
+    },
+    {
+      "id": "CL-039",
+      "title": "Map DOM tap coordinates through the measured WebView viewport",
+      "areas": [
+        "android",
+        "ui",
+        "test-harness",
+        "workflow"
+      ],
+      "status": "Active; CI validation pending.",
+      "rule": "When a WebView accessibility node is unavailable and a real UIAutomator tap must be derived from a DOM rectangle, convert CSS viewport coordinates using the measured WebView width divided by window.innerWidth, then add the WebView screen origin. Validate the resulting point against both the WebView bounds and physical display bounds before dispatch. Do not blindly multiply display density by WebView.getScale(); that combination can double-count scaling.",
+      "evidence": [
+        "PR #71 run 51826125066: the two photo-control tests failed in the DOM-derived fallback. Per-test logcat explicitly reported UiDevice: Cannot click. Point (1593, 3221) is outside display (1080, 2340).",
+        "The XML report shows the other 8/10 instrumentation tests passed, including the complete force-stop prepare/verify sequence. The failure was coordinate dispatch, not photo persistence or APK compilation."
+      ],
+      "regression": "WebViewNotesE2ETest.tapNativeButton must calculate the fallback point from the measured WebView width and DOM viewport width, assert it lies inside the WebView and physical display, then perform a real UiDevice click. Require both takePhotoLaunchesTheNativeSystemCamera and webViewPhotoInputOpensNativeAndroidDocumentPicker to pass and verify native system UI appears."
     }
   ]
 }

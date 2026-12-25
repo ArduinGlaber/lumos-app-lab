@@ -49,7 +49,7 @@ def _start_element(tag: int, attrs: list[tuple[int, str, int | str]]) -> bytes:
     ext = struct.pack("<IIHHHHHH", 0xFFFFFFFF, tag, 20, 20, len(attrs), 0, 0, 0)
     node = struct.pack("<II", 1, 0xFFFFFFFF)
     payload = node + ext + b"".join(values)
-    return struct.pack("<HHI", 0x0102, 16, 16 + len(payload)) + payload
+    return struct.pack("<HHI", 0x0102, 16, 8 + len(payload)) + payload
 
 
 def _binary_manifest() -> bytes:

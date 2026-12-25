@@ -263,3 +263,108 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Regression:** `test_creates_and_versions_a_project_for_an_unrelated_domain`, `test_unsupported_native_stack_is_registered_as_blocked_without_source`, `test_existing_output_is_never_overwritten` and `test_embedded_credentials_are_rejected_before_any_files_are_created`.
 - **Evidence:** Implementation commits `321c549`, `dcba096`, `3e3d081`, `55c3aad` and `58eaaaa` on `feat/project-creation-tools`.
 - **Status:** Active; CI validation pending.
+
+
+## CL-027 — Orchestrate force-stop persistence outside the instrumentation process
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android process-death and persistence E2E, PR #68.
+- **Observed failure:** Calling `adb force-stop` from an instrumentation process hosted by the application can terminate the process that is supposed to report the test result.
+- **Root cause:** The test runner and target app share the process/package lifecycle boundary being deliberately stopped.
+- **Responsible layer:** Android E2E orchestration / test harness.
+- **Correction:** Move the sequence to a host-side shell orchestrator: prepare data, force-stop the package externally, relaunch a fresh process, then run verification. Do not reinstall between the phases.
+- **Regression:** `ForceStopPersistencePrepareTest`, `run_force_stop_persistence.sh` and `ForceStopPersistenceVerifyTest`.
+- **Evidence:** PR #68 runs 51701997347 and 51712049730 exposed the original orchestration failures; merged commit `b00b6ba48c7a5a10e446abc9b028b4bc4458f27b`, run [51799038894](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51799038894) passed.
+- **General lesson:** Test process death from outside the process being killed; then verify durable storage from a newly launched process.
+- **Status:** Closed for the tested Android template and CI environment; physical Redmi 10 validation also confirmed by the user.
+
+## CL-028 — Preserve one installation across multi-phase persistence tests
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android force-stop persistence, PR #68.
+- **Observed failure:** The target package disappeared between prepare and verify phases when separate instrumentation/runner phases could redeploy or reinstall the app.
+- **Root cause:** The test workflow allowed an installation-changing Gradle phase between the two halves of a test that was intended to preserve app data.
+- **Responsible layer:** CI workflow orchestration / Android test harness.
+- **Correction:** Run prepare → force-stop → relaunch → verify sequentially from one host-side script, checking package presence and identity around the sequence.
+- **Regression:** `run_force_stop_persistence.sh` checks the installed package and verifies the prepared record after relaunch.
+- **Evidence:** Runs 51709349990, 51776942898, 51788632219 and final passing run [51799038894](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51799038894).
+- **General lesson:** A process-death test must not accidentally include an install/deploy operation that invalidates the data-preservation premise.
+- **Status:** Closed for the tested workflow.
+
+## CL-029 — Declare Android package visibility for intent-handler queries
+
+- **Date:** 2026-12-25
+- **Affected validation:** Native photo document picker, PR #68.
+- **Observed failure:** `PackageManager.resolveActivity(ACTION_OPEN_DOCUMENT, image/*)` returned null before the test interacted with the WebView picker control.
+- **Root cause:** Android 11+ package-visibility filtering can hide handlers from PackageManager queries when the app manifest does not declare the relevant intent query. The null result did not establish that the system picker was absent.
+- **Responsible layer:** Android manifest / test precondition.
+- **Correction:** Add a narrow manifest-level `<queries>` intent for `ACTION_OPEN_DOCUMENT`, `CATEGORY_OPENABLE` and MIME type `image/*`; retain the existing camera query.
+- **Regression:** `webViewPhotoInputOpensNativeAndroidDocumentPicker` plus the native UI foreground assertion.
+- **Evidence:** Run 51797371421 failed at the precondition; commit `2020ca9bc69538b260e83ea0c77a1c005626b933`; run [51799038894](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51799038894) passed. User confirmed operation on Redmi 10.
+- **General lesson:** On Android 11+, distinguish package-visibility filtering from actual absence of a system handler.
+- **Status:** Closed for the declared picker intent and tested environments.
+
+## CL-030 — Avoid vendor-specific document-picker package assumptions
+
+- **Date:** 2026-12-25
+- **Affected validation:** Native photo picker, PR #68.
+- **Observed failure:** A test assumption tied picker success to a particular DocumentsUI package name, although system handlers may vary across emulator images and OEM builds.
+- **Root cause:** The test asserted an implementation detail instead of the Android intent/UI contract.
+- **Responsible layer:** Android instrumentation assertion.
+- **Correction:** Verify the resolved intent handler and actual foreground native picker UI without requiring one vendor-specific package identifier.
+- **Regression:** `webViewPhotoInputOpensNativeAndroidDocumentPicker` uses a real UI Automator tap and confirms the native picker appears.
+- **Evidence:** PR #68 picker investigation and passing run [51799038894](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51799038894); physical Redmi 10 confirmation by the user.
+- **General lesson:** Test platform contracts and observable behavior, not one OEM's package naming.
+- **Status:** Closed for the tested picker flow.
+
+## CL-031 — Include shared instrumentation tests in the generated Android source set
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android E2E template compilation, PR #68.
+- **Observed failure:** Instrumentation reported `ClassNotFoundException` for test classes that existed in the Lab repository but were absent from the generated app module.
+- **Root cause:** The shared test sources were not copied into the generated module's `src/androidTest` source set before Gradle execution.
+- **Responsible layer:** Adapter template / workflow staging.
+- **Correction:** Explicitly stage the test classes into the generated Android module's instrumentation source set.
+- **Regression:** Compile and execute the prepare, verify, lifecycle/touch and WebView E2E classes in the Android workflow.
+- **Evidence:** Run 51792825766; final passing run [51799038894](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51799038894).
+- **General lesson:** Repository presence is not build inclusion; validate the actual source set consumed by the build tool.
+- **Status:** Closed for the Android WebView template workflow.
+
+## CL-032 — Recover transient emulator launcher ANRs separately from app failures
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android real-tap instrumentation, PR #68.
+- **Observed failure:** UI Automator encountered the Pixel Launcher "not responding" dialog, preventing the tap test from proceeding.
+- **Root cause:** The observed blocker was a transient emulator system-UI stall, not an assertion showing that the generated app's control was unresponsive.
+- **Responsible layer:** Emulator/test-harness resilience.
+- **Correction:** Detect and handle the explicit system recovery dialog, wait for it to disappear, relaunch the target Activity, then continue the real-tap assertions.
+- **Regression:** `ActivityLifecycleAndTouchTest` verifies the recovery and subsequent UI Automator interactions.
+- **Evidence:** Run 51794293729 exposed the ANR; runs 51797371421 and [51799038894](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51799038894) passed.
+- **General lesson:** Separate emulator system-UI instability from application defects, but preserve evidence and require the application interaction to pass after recovery.
+- **Status:** Closed for the tested emulator workflow.
+
+## CL-033 — Parse Android package diagnostics using observed platform fields
+
+- **Date:** 2026-12-25
+- **Affected validation:** Package identity diagnostics, PR #68.
+- **Observed failure:** The script expected a `userId=` field in `dumpsys package`, but the observed output exposed `appId=`.
+- **Root cause:** The diagnostic parser assumed a field name not present in the target platform output.
+- **Responsible layer:** Android shell diagnostics.
+- **Correction:** Parse the observed `appId=` field and keep package-presence checks explicit.
+- **Regression:** `run_force_stop_persistence.sh` validates package identity before and after process death.
+- **Evidence:** Run 51788632219; final passing run [51799038894](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51799038894).
+- **General lesson:** Build platform diagnostics from actual command output; do not substitute familiar field names.
+- **Status:** Closed for the tested Android image.
+
+## CL-034 — Pass state explicitly across runner and shell boundaries
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android emulator workflow, PR #68.
+- **Observed failure:** `TEST_DST` was empty in a later runner invocation.
+- **Root cause:** State set in one shell/runner process was assumed to survive into a separate invocation.
+- **Responsible layer:** CI workflow / shell process boundary.
+- **Correction:** Keep the sequence in one orchestrator and pass required paths/identifiers explicitly; validate required inputs before running.
+- **Regression:** `run_force_stop_persistence.sh` receives the target project path explicitly and fails early for missing inputs.
+- **Evidence:** Run 51702948014; final passing run [51799038894](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51799038894).
+- **General lesson:** Shell-local exports are not workflow-wide state; use explicit parameters or durable handoff files.
+- **Status:** Closed for the tested workflow.

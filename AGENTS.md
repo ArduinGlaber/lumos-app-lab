@@ -47,6 +47,9 @@ For every new application request, follow [the conversational creation protocol]
 - After project registration, use `lab/engine/approval_flow.py` for ordered implementation-plan, implementation, verification and delivery checkpoints; require the preceding checkpoint approval before the next protected action.
 - Treat checkpoint events as an audit/workflow record, not proof of user identity or message origin. Never claim cryptographic or authenticated approval.
 - A later user correction supersedes the relevant earlier draft decision; update the specification and re-present affected scope before continuing.
+- During active project work, use `lab/engine/project_change_flow.py` to initialize versioned specification/plan snapshots, record corrections as pending change proposals, and activate new revisions only after an approved decision.
+- Declare affected requirements, acceptance criteria and task IDs for every proposed change; use `*` only when all tasks are affected. Do not start tasks while a change is pending. Capture task revision context with `begin_project_task`, call `require_current_task_context` before continuing or completing work, and record completion through `complete_project_task`.
+- Use `resume_project_work` to reconstruct active revisions, pending changes, task state, events and evidence after interruption. Treat these records as workflow continuity, not user authentication.
 - ChatGPT remains the model and conversational interface. Do not add an external AI provider, API key, embedded chatbot or replacement chat interface.
 
 ## Manual GitHub repository handoff

@@ -18,6 +18,19 @@ python3 /tmp/inventory-catalog/server.py
 
 Open `http://127.0.0.1:8000` in a browser. The generated server binds only to loopback. This adapter is a local single-operator CRUD foundation, not a production deployment: authentication, multi-user authorization, TLS, backup/migration policy, relational workflows and production hardening are not included. The generated report lists these limits.
 
+## Live corrections and resumable project work
+
+The `project_change_flow.py` module builds on the existing append-only `ProjectStore` event log:
+
+- `initialize_project_revisions` stores the initial reviewed specification and plan snapshots as revision 1.
+- `request_project_change` records a proposed correction and its impact without changing the active revisions.
+- `resolve_project_change` activates new specification/plan revisions only when the decision is `approved`; rejected or changes-requested proposals do not activate.
+- `revise_project_change` resubmits a proposal after changes are requested.
+- `begin_project_task` captures the active revision context; `require_current_task_context` and `complete_project_task` reject work made stale by an approved change affecting that task.
+- `resume_project_work` reconstructs active revisions, pending changes, task state, events and evidence after reopening the store.
+
+Impact declarations must list affected task IDs, or use `["*"]` when the change affects all tasks. The controller pauses new task starts while a change is pending and does not automatically wrap generators or external tools; callers must invoke its gates. Project snapshots inherit the store's rejection of credential-like fields and must not contain secrets.
+
 ## APK inspection and recovery bundle
 
 Inspect an APK without executing its contents:

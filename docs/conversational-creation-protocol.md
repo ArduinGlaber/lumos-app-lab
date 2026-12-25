@@ -70,6 +70,21 @@ The reusable controller is `lab/engine/approval_flow.py`. It records checkpoint 
 
 The user may correct any requirement at any time. ChatGPT must update the working specification, identify affected requirements and acceptance criteria, and present the revised brief for confirmation when the change is material. Earlier assumptions must be replaced when contradicted by the user's correction. Do not discard unrelated confirmed decisions.
 
+## Corrections during active construction and resumable work
+
+Use `lab/engine/project_change_flow.py` after the initial specification and implementation plan have been registered:
+
+1. Initialize revision 1 of the reviewed specification and implementation plan with `initialize_project_revisions`. The snapshots and SHA-256 digests are appended to the existing `ProjectStore` event history.
+2. When the user requests a material correction, prepare a revised specification and plan, then record them with `request_project_change`. Include the affected requirements, acceptance criteria, and task IDs. Use `affected_tasks: ["*"]` only when all tasks are affected.
+3. A proposal remains pending and does not replace the active snapshots. Do not start new task work while any change awaits a decision.
+4. Resolve the proposal as `approved`, `rejected`, or `changes_requested`. Only `approved` activates the next specification and plan revisions. Rejection leaves the active revisions unchanged. For `changes_requested`, revise the same change with `revise_project_change` and present it again; do not treat the request as approval.
+5. Capture a task's revision context with `begin_project_task`. Before continuing or recording completion, call `require_current_task_context` (also invoked by `complete_project_task`). An approved change invalidates prior work contexts only for the task IDs declared as affected; unrelated task contexts remain usable.
+6. After interruption, call `resume_project_work` to recover the active specification/plan snapshots, pending change proposals, latest task states, event history and recorded evidence. Preserve completed unrelated tasks; replan only affected work.
+
+The change controller stores snapshots inside the append-only event log and therefore inherits `ProjectStore`'s credential-like-field rejection. Do not put credentials, tokens or private runtime data in project specifications, plans, change notes or task results. Store only project requirements and safe references to external artifacts.
+
+**Important boundary:** this is a durable workflow and stale-task coordination mechanism, not identity authentication or a universal execution lock. Callers must use the task-context gate before protected work; other generators or external tools that do not call it are not automatically protected. The affected-task list is the explicit impact boundary, so inaccurate impact analysis can leave work incorrectly classified as unaffected. The approval events remain conversational records, not cryptographic proof of who issued a decision.
+
 ## Reporting discipline
 
 Distinguish what ChatGPT has understood from what the generator can execute. A reviewed brief is not generated source; a successful contract validation is not a build; a generated project is not a remotely published or production-ready application. Report only checks that actually ran and identify skipped or unsupported work.

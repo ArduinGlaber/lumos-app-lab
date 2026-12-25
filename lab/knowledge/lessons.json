@@ -641,6 +641,24 @@
         "The XML report shows the other 8/10 instrumentation tests passed, including the complete force-stop prepare/verify sequence. The failure was coordinate dispatch, not photo persistence or APK compilation."
       ],
       "regression": "WebViewNotesE2ETest.tapNativeButton must calculate the fallback point from the measured WebView width and DOM viewport width, assert it lies inside the WebView and physical display, then perform a real UiDevice click. Require both takePhotoLaunchesTheNativeSystemCamera and webViewPhotoInputOpensNativeAndroidDocumentPicker to pass and verify native system UI appears."
+    },
+    {
+      "id": "CL-040",
+      "title": "Keep the force-stop harness aligned with the emulator ABI artifact path",
+      "areas": [
+        "android",
+        "build",
+        "workflow",
+        "test-harness",
+        "artifacts"
+      ],
+      "status": "Active; CI validation pending.",
+      "rule": "When Android CI produces separate emulator and physical-device APKs, host-side instrumentation scripts that may need to reinstall the target app must use the x86_64 emulator APK path. Keep the ARM64-only artifact separate for physical-device delivery. Any reinstall must happen before test data creation; never reinstall between force-stop prepare and verify phases.",
+      "evidence": [
+        "PR #71 run 51833240029: all 10 instrumentation tests passed, including both native photo flows and the force-stop prepare/verify tests, but the later host-side persistence orchestrator failed at line 11 because it attempted to install the removed legacy path apk/lumos-field-notes-reference-debug.apk.",
+        "The workflow now stages the emulator APK as $RUNNER_TEMP/emulator-apk/lumos-field-notes-x86_64-debug.apk and publishes the separate ARM64 APK under $RUNNER_TEMP/apk/."
+      ],
+      "regression": "test_abi_packaging.py must assert that run_force_stop_persistence.sh uses the x86_64 emulator APK path and does not reference the obsolete universal APK path. The full workflow must pass the host-side prepare → force-stop → relaunch → verify sequence without reinstalling between prepare and verify."
     }
   ]
 }

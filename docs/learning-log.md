@@ -143,6 +143,30 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Regression:** `webViewPhotoInputOpensNativeAndroidDocumentPicker` must find exactly one actionable `Choose photos` control, tap it, and verify that DocumentsUI opens. Keep the photo API/persistence test independent.
 - **Closure status:** Pending emulator rerun. Do not close this lesson until the native picker test passes.
 
+## CL-016 — Distinguish emulator system UI stalls from WebView accessibility failures
+
+- **Affected areas:** Android, workflow, test harness, emulator, accessibility.
+- **Rule:** When UiAutomator cannot find an expected WebView control, inspect the full accessibility hierarchy and foreground package before changing HTML or selectors. If the hierarchy shows a system ANR dialog, a frozen process, Binder allocation failures, or another system surface instead of the app, classify it as emulator/runtime instability first. Preserve native-tap assertions; improve emulator resources or stability and rerun before changing application accessibility semantics.
+- **Evidence:** PR #9 run 51137723561 showed the Android system dialog “Pixel Launcher isn't responding” in the accessibility hierarchy, with Binder transaction failures and DeadObjectException. Runs 51148836545 and 51149865432 showed that scrolling controls into the viewport was a separate issue and made the native camera and document-picker taps pass. PR #9 run 51154409638 attempt 2 and PR #14 run 51400610211 again showed the launcher ANR replacing the app surface.
+- **Regression:** On Android instrumentation failure, inspect XML/HTML hierarchy and per-test logcat. Distinguish ANR/system surfaces from WebView viewport visibility; scroll each target control into view before its native UiDevice tap. Emulator workflow uses 4 cores, 4096M RAM and 1024M heap.
+- **Status:** Active.
+
+## CL-017 — Isolate instrumentation tests that share persistent app data
+
+- **Affected areas:** Android, test harness, database, storage, workflow.
+- **Rule:** Android instrumentation tests that launch the same installed application share its persistent SQLite database and private files across ActivityScenario instances. Use unique fixture identifiers, scope assertions to the fixture under test, and delete created records/files during teardown or at the end of each test. Never assume a fresh database between test methods unless the harness explicitly clears app data.
+- **Evidence:** PR #9 run 51152267541: the native camera shutter and review confirmation returned a captured JPEG to the WebView, and the camera test saved it through the authenticated API; the following photo attachment test failed because it counted the camera test's still-persisted photo as its own.
+- **Regression:** The camera capture test deletes its own note after verifying the stored JPEG is readable; photo attachment tests assert against their own note IDs and the full connectedDebugAndroidTest suite passes without cross-test residue.
+- **Status:** Active.
+
+## CL-018 — Scroll WebView actions into the viewport before native UI taps
+
+- **Affected areas:** Android, UI, test harness, accessibility, WebView.
+- **Rule:** A WebView control may exist in the DOM and expose the correct accessible name yet remain absent from UiAutomator's current accessibility tree when it is outside the visible viewport. Before a native tap, scroll the specific action into view and wait until its bounding rectangle intersects the viewport; then locate it by exact accessible name and perform the real UiDevice tap. Do not replace the native tap with JavaScript click().
+- **Evidence:** Run 51148836545: after the camera button was scrolled into view, `takePhotoLaunchesTheNativeSystemCamera` passed; the next test failed on Choose photos, which had not yet been scrolled. Run 51149865432: after applying the same viewport precondition to Choose photos, all 7 Android instrumentation tests passed.
+- **Regression:** Both `takePhotoLaunchesTheNativeSystemCamera` and `webViewPhotoInputOpensNativeAndroidDocumentPicker` scroll their own button into view, verify viewport intersection, tap through UiDevice, and assert that the corresponding native Android activity opens.
+- **Status:** Active.
+
 ## CL-019 — Keep the Lab product UI separate from generated application interfaces
 
 - **Date:** 2026-12-23
@@ -472,3 +496,17 @@ APK: 24.138.700 bytes; SHA-256 `5cae5ebe1aaf057b49db040f14acd389d02e1454825b5a99
 - **CL-040 — Cerrada:** el harness usa el APK x86_64 correcto y completa preparación → force-stop → relanzamiento → recuperación sin reinstalar durante el intervalo.
 
 Evidencia común: [run Android #51834463118](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118), reporte [17868285480](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118/artifacts/17868285480) y confirmación física del usuario. Los diagnósticos previos permanecen conservados para evitar repetir los mismos errores.
+
+
+## Cierre de integración PR #71 y PR #72 — 2026-12-25
+
+La documentación de integración queda reconciliada con el estado real de GitHub:
+
+- PR #71: fusionado en `main`, commit `542654b066c29d11b542f1effccc70674c6edd95`.
+- PR #72: fusionado en `main`, commit `d4226ca44ba417690b1a77453d10b1a93438ca19`; HEAD verificado de `main`.
+- Android CI [run #51849837011](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849837011), intento 2: los tres trabajos (Field Notes reference, Hello Lumos independiente y notificación) finalizaron en success. El primer intento falló por Binder/memoria del emulador; el reintento del job afectado pasó. No se identificó un defecto reproducible del producto, por lo que el evento se registra como incidencia operacional y no genera CL-041.
+- La corrida de fábrica [#51849713438](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849713438) aprobó 104 pruebas del laboratorio.
+- MEmu permanece **NO VERIFICADO**. No inferir su resultado a partir de CI ni de la validación física en Xiaomi Redmi 10.
+- PR #30 sigue abierto en borrador y fuera de `main`; no fue modificado.
+
+**Auditoría de catálogo:** `lab/knowledge/lessons.json` contiene CL-001 a CL-040 (40 registros). Este historial humano contiene CL-001 a CL-040 (40 encabezados); CL-016, CL-017 y CL-018 fueron restauradas aquí desde sus registros estructurados, que ya existían en el JSON. No se eliminaron ni se renumeraron lecciones.

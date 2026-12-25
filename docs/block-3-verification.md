@@ -1,8 +1,8 @@
 # Bloque 3 — Verificación de capacidades genéricas de fábrica
 
-**Rama de trabajo:** `feat/block-3-factory-verification`  
-**Base:** `main` en `c4ed9976d221d66f7bf80df951a8a14cf65836c3`  
-**Estado de integración:** propuesta aislada; no se modifica `main`, PR #30 ni el cierre de PR #71.
+**Rama de trabajo original:** `feat/block-3-factory-verification-final`  
+**Base de la verificación:** `main` en `c4ed9976d221d66f7bf80df951a8a14cf65836c3`  
+**Estado actual:** Bloque 3 integrado en `main` mediante PR #72, merge commit `d4226ca44ba417690b1a77453d10b1a93438ca19`. Este documento conserva los resultados originales y añade la trazabilidad de integración posterior. PR #30 no fue modificado.
 
 ## 1. Creación desde lenguaje natural
 
@@ -104,6 +104,17 @@ No se añaden CL-041+: durante las pruebas de este bloque no se registró un fal
 
 La validación de fábrica [GitHub Actions #51849713438](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849713438) terminó en **success** para el commit `39cb047aa85859ce99b30d48dfe23a1dcfeaf93b`. El job de contrato/generador ejecutó **104 pruebas de laboratorio, todas aprobadas**, incluyendo las dos pruebas nuevas de creación/modificación y las tres pruebas del parser binario de manifest. También terminó correctamente la regresión del generador especializado Field Notes y la notificación final. El workflow realizó además la validación de contrato, las pruebas del catálogo de lecciones y la comprobación de sintaxis JavaScript.
 
-El workflow Android de referencia [#51849713451](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849713451) fue activado por el filtro de rutas del repositorio, pero seguía `pending` sin jobs disponibles al cerrar este registro. No forma parte de la aceptación del Bloque 3 y no se utiliza para reabrir ni revalidar el Bloque 2.
+En el momento de cerrar esta verificación, el workflow Android de referencia [#51849713451](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849713451) seguía `pending` sin jobs disponibles; ese estado es histórico y no representa el resultado final de la integración. Posteriormente, la validación Android de PR #72 [run #51849837011](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849837011), intento 2, terminó en `success`: pasaron los tres trabajos (Field Notes reference app, Hello Lumos independiente y notificación). El primer intento falló en el job Android por un problema Binder/memoria del emulador; se reintentó únicamente el job afectado y el segundo intento pasó. No se añade CL-041 porque el fallo fue transitorio y no se confirmó una causa raíz de producto reproducible.
 
 MEmu sigue **NO VERIFICADO** según el cierre del Bloque 2; este bloque no reabre ni modifica esa validación.
+
+
+## 7. Integración posterior en main
+
+La rama de Bloque 3 fue integrada mediante [PR #72](https://github.com/ArduinGlaber/lumos-app-lab/pull/72), con merge commit `d4226ca44ba417690b1a77453d10b1a93438ca19`. La rama principal verificada quedó en ese commit, cuyo primer padre es el merge de PR #71 (`542654b066c29d11b542f1effccc70674c6edd95`).
+
+La integración de PR #71 añadió los controles de seguridad del canal loopback, el escaneo heurístico de secretos y la preparación automatizada de MEmu, además del empaquetado Android por ABI. PR #71 y PR #72 están cerrados y fusionados. PR #30 permanece abierto en borrador, fuera de `main`, y no fue alterado.
+
+La corrida Android [#51849837011](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849837011) terminó correctamente en el **intento 2**. Los tres trabajos fueron exitosos: aplicación de referencia Field Notes, aplicación Hello Lumos independiente y notificación. El primer intento presentó un fallo transitorio Binder/memoria en el emulador; se reintentó el job Android afectado, sin reconstruir ni reabrir el bloque funcional, y el reintento aprobó. Este evento se conserva como evidencia operacional, no como nueva lección de producto.
+
+**MEmu sigue NO VERIFICADO.** El harness y sus instrucciones están preparados, pero no existe evidencia de una ejecución real de MEmu. La CI Android y la validación informada en Xiaomi Redmi 10 son evidencias distintas y no sustituyen esa prueba.

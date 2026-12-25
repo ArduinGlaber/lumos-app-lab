@@ -13,19 +13,23 @@ class AbiPackagingTests(unittest.TestCase):
         cls.gradle = GRADLE_FILE.read_text(encoding="utf-8")
         cls.workflow = WORKFLOW_FILE.read_text(encoding="utf-8")
 
-    def test_template_uses_one_abi_selection_mechanism(self):
-        self.assertIn("splits {", self.gradle)
-        self.assertIn("include 'arm64-v8a', 'x86_64'", self.gradle)
-        self.assertIn("universalApk false", self.gradle)
-        self.assertNotIn("abiFilters", self.gradle)
+    def test_chaquopy_uses_one_parameterized_abi_selector(self):
+        self.assertIn("providers.gradleProperty('lumosAbis')", self.gradle)
+        self.assertIn("getOrElse('arm64-v8a,x86_64')", self.gradle)
+        self.assertIn("ndk { abiFilters(*lumosAbis) }", self.gradle)
+        self.assertNotIn("splits {", self.gradle)
+        self.assertIn("Unsupported lumosAbis", self.gradle)
 
-    def test_workflow_publishes_arm64_only_and_tests_x86_64(self):
-        self.assertIn("app-arm64-v8a-debug.apk", self.workflow)
-        self.assertIn("app-x86_64-debug.apk", self.workflow)
+    def test_workflow_builds_each_abi_and_publishes_arm64_only(self):
+        self.assertIn("-PlumosAbis=x86_64 :app:assembleDebug :app:assembleDebugAndroidTest", self.workflow)
+        self.assertIn("-PlumosAbis=arm64-v8a :app:assembleDebug", self.workflow)
+        self.assertIn("-PlumosAbis=x86_64 :app:connectedDebugAndroidTest", self.workflow)
         self.assertIn("lumos-android-arm64-light", self.workflow)
         self.assertIn('adb install "$RUNNER_TEMP/emulator-apk/lumos-field-notes-x86_64-debug.apk"', self.workflow)
         self.assertIn('sha256sum "$RUNNER_TEMP/apk/lumos-field-notes-arm64-v8a-debug.apk"', self.workflow)
-        self.assertNotIn("$RUNNER_TEMP/emulator-apk/", self.workflow.split("- name: Upload lightweight ARM64 APK and checksum", 1)[1].split("- name:", 1)[0])
+        upload = self.workflow.split("- name: Upload lightweight ARM64 APK and checksum", 1)[1].split("- name:", 1)[0]
+        self.assertIn("${{ runner.temp }}/apk/", upload)
+        self.assertNotIn("emulator-apk", upload)
 
 
 if __name__ == "__main__":

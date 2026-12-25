@@ -114,7 +114,8 @@ class MEmuVerifier:
         print("Force-stopping app without uninstalling or clearing data...")
         self.adb_run("shell", "am", "force-stop", self.package)
         time.sleep(2)
-        if self.adb_run("shell", "pidof", self.package, check=False): raise RuntimeError("Process still exists after force-stop.")
+        remaining = self.adb_run("shell", "pidof", self.package, check=False)
+        if re.search(r"\b[0-9]+\b", remaining): raise RuntimeError(f"Process still exists after force-stop: {remaining}")
         self.adb_run("shell", "am", "start", "-n", self.component)
         pid2, token2 = self.wait_for_app(old_token=token1)
         self.token = token2
@@ -135,7 +136,9 @@ class MEmuVerifier:
         if self.note_id is not None and self.token:
             try: self.http(f"/api/notes/{self.note_id}", "DELETE", token=self.token)
             except Exception: pass
-        if self.forwarded: self.adb_run("forward", "--remove", f"tcp:{self.forward_port}", check=False)
+        if self.forwarded:
+            try: self.adb_run("forward", "--remove", f"tcp:{self.forward_port}", check=False)
+            except Exception: pass
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

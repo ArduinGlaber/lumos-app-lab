@@ -118,6 +118,55 @@
         "run_git_diff_check",
         "export_diff_and_provenance"
       ]
+    },
+    {
+      "id": "python-web-crud",
+      "stack": "python-web",
+      "status": "implemented",
+      "platforms": [
+        "web"
+      ],
+      "domains": [
+        "*"
+      ],
+      "frontends": [
+        "html-css-js"
+      ],
+      "backends": [
+        "python"
+      ],
+      "generator": "lab/engine/generate_data_web.py",
+      "generation_stages": [
+        "validate_domain_neutral_data_model",
+        "generate_python_sqlite_crud_web_application"
+      ],
+      "verification_stages": [
+        "compile_generated_python",
+        "run_generated_crud_api_tests",
+        "check_generated_javascript_syntax"
+      ],
+      "platform_stages": [
+        "run_local_web_application_smoke_tests"
+      ],
+      "platform_blockers": [
+        "Authentication, deployment hardening, TLS, multi-user authorization and production operations are not included in this CRUD adapter."
+      ],
+      "capabilities": [
+        "contract-driven-entities",
+        "typed-fields",
+        "sqlite-persistence",
+        "create-read-update-delete",
+        "search",
+        "responsive-web-ui"
+      ],
+      "patch_executor": "lab/engine/git_patch_executor.py",
+      "modification_stages": [
+        "create_isolated_local_git_worktree",
+        "apply_reviewed_unified_diff",
+        "run_git_diff_check",
+        "run_project_declared_tests",
+        "export_diff_and_provenance"
+      ]
     }
   ]
 }

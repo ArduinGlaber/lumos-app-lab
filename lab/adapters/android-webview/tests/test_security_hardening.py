@@ -1,6 +1,6 @@
 """Regression tests for the Android WebView local-channel security boundary."""
 from __future__ import annotations
-import re, sys, tempfile, unittest
+import re, socket, sys, tempfile, unittest
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
@@ -42,6 +42,22 @@ class LoopbackSecurityBoundaryTests(unittest.TestCase):
         self.assertEqual(address[0], "127.0.0.1")
         self.assertNotIn(address[0], ("0.0.0.0", "::"))
         self.assertEqual(self.base, "http://127.0.0.1:8765/")
+
+    def test_api_listener_rejects_connections_to_non_loopback_interface(self):
+        route_probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        try:
+            route_probe.connect(("192.0.2.1", 9))
+            interface_ip = route_probe.getsockname()[0]
+        except OSError as error:
+            self.skipTest(f"No non-loopback IPv4 route available for negative bind probe: {error}")
+        finally:
+            route_probe.close()
+        if interface_ip.startswith("127."):
+            self.skipTest("Test environment exposes no non-loopback IPv4 interface")
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as outside:
+            outside.settimeout(2)
+            result = outside.connect_ex((interface_ip, 8765))
+        self.assertNotEqual(result, 0, f"API unexpectedly accepted a connection on {interface_ip}:8765")
 
     def test_missing_and_wrong_bearer_credentials_receive_http_401(self):
         status, _ = self.request("/api/health")

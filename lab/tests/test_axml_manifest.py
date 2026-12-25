@@ -46,7 +46,7 @@ def _start_element(tag: int, attrs: list[tuple[int, str, int | str]]) -> bytes:
             typed_type = 0x10
             typed_data = int(value)
         values.append(struct.pack("<IIIHBBI", 0xFFFFFFFF, name_index, raw, 8, 0, typed_type, typed_data))
-    ext = struct.pack("<IIHHHHH", 0xFFFFFFFF, tag, 20, 20, len(attrs), 0, 0, 0)
+    ext = struct.pack("<IIHHHHHH", 0xFFFFFFFF, tag, 20, 20, len(attrs), 0, 0, 0)
     node = struct.pack("<II", 1, 0xFFFFFFFF)
     payload = node + ext + b"".join(values)
     return struct.pack("<HHI", 0x0102, 16, 16 + len(payload)) + payload

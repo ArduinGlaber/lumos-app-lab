@@ -77,6 +77,58 @@ def build_plan(project: dict[str, Any], registry_path: Path | None = None) -> di
     requested_stack = target.get("stack", "auto")
     registry = load_adapter_registry(registry_path)
     adapter = resolve_adapter(project, registry)
+    mode = project["brief"].get("mode", "create")
+    if mode == "modify":
+        source_ready = bool(adapter and adapter.get("status") == "implemented" and adapter.get("generator"))
+        resolved_adapter = adapter["id"] if adapter else None
+        adapter_status = adapter["status"] if adapter else "unsupported"
+        blockers = []
+        stages = ["validate_project_contract", "resolve_existing_project_adapter"]
+        if source_ready:
+            stages.extend([
+                "inspect_existing_repository",
+                "map_architecture_and_dependencies",
+                "analyze_change_impact",
+                "preserve_existing_tests",
+                "prepare_minimal_change_proposal",
+                "delegate_validation_to_repository_native_workflow",
+                "publish_source_and_evidence",
+            ])
+            blockers.append(
+                "Lumos has no repository checkout/edit/commit executor yet; this is a reviewable modification plan only."
+            )
+            status = "modification_plan_available"
+        else:
+            blockers.append(
+                f"No executable modification adapter is available for this target (adapter status: {adapter_status})."
+            )
+            stages.append("publish_blocked_plan")
+            status = "adapter_unavailable"
+        return {
+            "plan_version": 3,
+            "mode": "modify",
+            "status": status,
+            "generation_ready": False,
+            "source_generation_ready": False,
+            "modification_plan_ready": source_ready,
+            "execution_ready": False,
+            "execution_mode": "repository_native_workflow_with_review" if source_ready else "blocked",
+            "project_id": project["project"]["id"],
+            "project_name": project["project"]["name"],
+            "goal": project["brief"]["user_goal"],
+            "source": project["source"],
+            "target": target,
+            "requirements": project["requirements"],
+            "acceptance": project["acceptance"],
+            "privacy": project["privacy"],
+            "requested_stack": requested_stack,
+            "resolved_adapter": resolved_adapter,
+            "adapter_status": adapter_status,
+            "ui_strategy": target.get("frontend", "html-css-js"),
+            "logic_language": target.get("backend", "python"),
+            "planned_stages": stages,
+            "blocked_on": blockers,
+        }
     blockers: list[str] = []
     stages = ["validate_project_contract", "resolve_stack_and_dependencies"]
     source_generation_ready = bool(adapter and adapter.get("status") == "implemented" and adapter.get("generator"))

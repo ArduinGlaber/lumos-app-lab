@@ -448,3 +448,27 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Regression:** `test_abi_packaging.py` now asserts the force-stop harness references the emulator APK path and rejects the obsolete universal APK path. The full workflow must complete the host-side persistence sequence.
 - **General lesson:** Artifact naming and locations are interfaces between build and test orchestration; update every consumer when packaging outputs change, and keep install operations outside the data-preservation interval.
 - **Status:** Correction committed on PR #71; CI validation pending.
+
+
+---
+
+## Cierre del Bloque 2 — Android, seguridad y persistencia (2026-12-25)
+
+**Estado:** Cerrado con excepción MEmu documentada. Android CI [51834463118](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118) y contratos/generador [51834463124](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463124) terminaron con éxito en sus tres trabajos respectivos. Commit validado: `ccd4b8b308b600a79580c3c5a26161e1ad569c5e`.
+
+La suite Android final aprobó 10/10 pruebas. El orquestador externo completó `createPersistentNoteBeforeExternalForceStop` (1/1), detención externa y relanzamiento sin reinstalar, y `noteSurvivesExternalForceStopAndFreshProcess` (1/1). UID observado: `10211`. También pasaron pulsaciones UIAutomator, selector nativo, cámara, CRUD autenticado y adjuntos privados. El usuario confirmó que el APK ARM64 ligero se instaló y funcionó correctamente en su Xiaomi Redmi 10.
+
+APK: 24.138.700 bytes; SHA-256 `5cae5ebe1aaf057b49db040f14acd389d02e1454825b5a994940cf9c2351340d`. Artifact ARM64: [17867637025](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118/artifacts/17867637025). Reporte: [17868285480](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118/artifacts/17868285480).
+
+**Excepción:** MEmu no estuvo disponible y no se ejecutó. No se afirma que haya pasado; queda registrado como validación adicional no realizada. La aceptación del bloque se basa en CI/emulador Android y en la prueba física confirmada por el usuario.
+
+### Cierre de lecciones CL-035 a CL-040
+
+- **CL-035 — Cerrada:** recuperación de ANR y relanzamiento de Activity antes de preparar el formulario; la suite final aprobó las pulsaciones reales.
+- **CL-036 — Supersedida:** la conversión densidad × escala de WebView no es vigente; se reemplazó por la medición real del viewport en CL-039.
+- **CL-037 — Cerrada:** un único selector ABI parametrizado evita conflicto entre `ndk.abiFilters`, splits y Chaquopy.
+- **CL-038 — Cerrada:** builds separados ARM64/x86_64 permiten probar en emulador y entregar sólo el APK ARM64 ligero.
+- **CL-039 — Cerrada:** el tap usa ancho real del WebView dividido por `window.innerWidth`, suma origen físico y valida límites; selector y cámara pasaron.
+- **CL-040 — Cerrada:** el harness usa el APK x86_64 correcto y completa preparación → force-stop → relanzamiento → recuperación sin reinstalar durante el intervalo.
+
+Evidencia común: [run Android #51834463118](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118), reporte [17868285480](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118/artifacts/17868285480) y confirmación física del usuario. Los diagnósticos previos permanecen conservados para evitar repetir los mismos errores.

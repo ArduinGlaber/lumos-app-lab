@@ -76,7 +76,7 @@ class MEmuVerifier:
     def check_no_crash(self):
         logs = self.adb_run("logcat", "-d", "-v", "brief", timeout=30)
         java_crash = "FATAL EXCEPTION" in logs and f"Process: {self.package}" in logs
-        native_crash = re.search(r"Fatal signal.*\\(" + re.escape(self.package) + r"\\)", logs, re.I)
+        native_crash = re.search(r"Fatal signal.*[(]" + re.escape(self.package) + r"[)]", logs, re.I)
         if java_crash or native_crash:
             marker = "FATAL EXCEPTION" if java_crash else native_crash.group(0)
             index = logs.find(marker)

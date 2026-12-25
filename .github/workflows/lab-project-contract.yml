@@ -55,9 +55,10 @@ jobs:
           import json, os
           from pathlib import Path
           report = json.loads((Path(os.environ["GENERATED_DIR"]) / "generation-report.json").read_text())
-          assert report["status"] == "partial_scaffold"
-          assert any(item["id"] == "PHOTO-ATTACH" for item in report["deferred_requirements"])
-          print("Generation report correctly identifies deferred photo attachment.")
+          assert report["status"] == "vertical_slice_generated"
+          assert not any(item["id"] == "PHOTO-ATTACH" for item in report["deferred_requirements"])
+          assert "private local photo attachments exposed through the local API" in report["implemented_capabilities"]
+          print("Generation report confirms photo attachment support.")
           PY
           python -m compileall -q "$GENERATED_DIR"
           node --check "$GENERATED_DIR/web/app.js"

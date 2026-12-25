@@ -42,6 +42,13 @@ class GeneratorTests(unittest.TestCase):
             self.assertIn("window.__lumosAuthReady=true", frontend.replace(" ", ""))
             self.assertIn("Authorization:'Bearer '+authToken", frontend)
             self.assertIn("location.port==='8765'", frontend)
+            self.assertIn('id="photos"', (output / "web" / "index.html").read_text())
+            self.assertIn('id="choose-photos"', (output / "web" / "index.html").read_text())
+            self.assertIn("choose-photos", frontend)
+            self.assertIn("/api/photos/", frontend)
+            report = __import__("json").loads((output / "generation-report.json").read_text())
+            self.assertEqual(report["status"], "vertical_slice_generated")
+            self.assertNotIn("PHOTO-ATTACH", [item["id"] for item in report["deferred_requirements"]])
 
     def test_generator_requires_python_and_web_frontend(self):
         contract = {"brief": {"user_goal": "Create local field notes"}, "requirements": [{"description": "Create and edit notes"}], "target": {"stack": "auto", "backend": "none", "frontend": "html-css-js"}}

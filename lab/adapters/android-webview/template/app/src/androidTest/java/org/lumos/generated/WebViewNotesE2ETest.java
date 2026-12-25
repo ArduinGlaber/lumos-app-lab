@@ -2,10 +2,15 @@ package org.lumos.generated;
 
 import android.webkit.WebView;
 import androidx.test.core.app.ActivityScenario;
+import androidx.test.platform.app.InstrumentationRegistry;
+import androidx.test.uiautomator.By;
+import androidx.test.uiautomator.UiDevice;
+import androidx.test.uiautomator.Until;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import org.json.JSONObject;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -112,4 +117,57 @@ public final class WebViewNotesE2ETest {
         assertEquals("true", evaluate("document.querySelector('[data-del]').click(), true"));
         waitFor("!document.querySelector('#notes').innerText.includes('Unrelated note')");
     }
+
+    @Test
+    public void photoAttachmentsArePrivateReadableAndRemovedWithTheirNote() throws Exception {
+        waitFor("window.__lumosAuthReady === true");
+        evaluate("(async function(){"
+                + "const note=await api('/api/notes',{method:'POST',body:JSON.stringify({title:'Photo attachment E2E',body:'Private image'})});"
+                + "const photo=await api('/api/notes/'+note.id+'/photos',{method:'POST',body:JSON.stringify({mime_type:'image/png',data:'iVBORw0KGgp0ZXN0LWltYWdlLXBheWxvYWQ='})});"
+                + "await refresh();"
+                + "const response=await fetch('/api/photos/'+photo.id,{headers:{Authorization:'Bearer '+authToken}});"
+                + "window.__photoAttachmentProbe={noteId:note.id,photoId:photo.id,ok:response.ok,mime:response.headers.get('Content-Type'),listed:document.querySelectorAll('#notes img[data-photo]').length};"
+                + "})()");
+        waitFor("window.__photoAttachmentProbe !== undefined");
+        assertEquals("true", evaluate("window.__photoAttachmentProbe.ok"
+                + " && window.__photoAttachmentProbe.mime === 'image/png'"
+                + " && window.__photoAttachmentProbe.listed === 1"));
+        JSONObject photoProbe = new JSONObject(
+                evaluate("window.__photoAttachmentProbe"));
+        int noteId = photoProbe.getInt("noteId");
+        int photoId = photoProbe.getInt("photoId");
+
+        // Recreating the Activity must not lose locally stored note/photo data.
+        scenario.recreate();
+        waitFor("window.__lumosAuthReady === true");
+        evaluate("(async function(){const rows=await api('/api/notes');"
+                + "const note=rows.find(item=>item.id===" + noteId + ");"
+                + "window.__photoPersisted=!!note && note.photos.length===1;})()");
+        waitFor("window.__photoPersisted === true");
+
+        evaluate("(async function(){"
+                + "await api('/api/photos/" + photoId + "',{method:'DELETE'});"
+                + "await refresh();"
+                + "window.__photoRemovalProbe=document.querySelectorAll('#notes img[data-photo]').length===0;"
+                + "const second=await api('/api/notes/" + noteId + "/photos',{method:'POST',body:JSON.stringify({mime_type:'image/png',data:'iVBORw0KGgp0ZXN0LWltYWdlLXBheWxvYWQ='})});"
+                + "await api('/api/notes/" + noteId + "',{method:'DELETE'});"
+                + "const missing=await fetch('/api/photos/'+second.id,{headers:{Authorization:'Bearer '+authToken}});"
+                + "window.__photoCascadeProbe=missing.status===404;"
+                + "})()");
+        waitFor("window.__photoRemovalProbe === true && window.__photoCascadeProbe === true");
+    }
+
+    @Test
+    public void webViewPhotoInputOpensNativeAndroidDocumentPicker() throws Exception {
+        waitFor("window.__lumosAuthReady === true");
+        UiDevice device = UiDevice.getInstance(
+                InstrumentationRegistry.getInstrumentation());
+        // A real tap preserves Android's user-activation requirement for file chooser UI.
+        AndroidAccessibilityTestSupport.tapUniqueButton(device, "Choose photos", 10_000);
+        assertTrue("The accessible photo button must launch Android's document picker",
+                device.wait(Until.hasObject(By.pkg("com.google.android.documentsui")), 10_000));
+        device.pressBack();
+        waitFor("window.__lumosAuthReady === true");
+    }
+
 }

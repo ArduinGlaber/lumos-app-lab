@@ -1,4 +1,5 @@
 """Authentication and CRUD tests for the Android loopback API."""
+import base64
 import json
 import sys
 import tempfile
@@ -133,6 +134,72 @@ class LoopbackApiAuthTests(unittest.TestCase):
         self.assertFalse(stop_server(WRONG_TOKEN))
         with self.assertRaises(URLError):
             urlopen(base, timeout=2)
+
+
+    def test_photo_upload_requires_auth_and_note_delete_removes_private_file(self):
+        status, _, body = self.request(
+            "/api/notes", "POST", {"title": "Photo note"}, TOKEN
+        )
+        self.assertEqual(status, 201)
+        note_id = json.loads(body)["id"]
+        png_bytes = b"\x89PNG\r\n\x1a\n" + b"test-image-payload"
+        payload = {
+            "mime_type": "image/png",
+            "data": base64.b64encode(png_bytes).decode("ascii"),
+        }
+
+        status, _, _ = self.request(
+            f"/api/notes/{note_id}/photos", "POST", payload
+        )
+        self.assertEqual(status, 401)
+        status, _, body = self.request(
+            f"/api/notes/{note_id}/photos", "POST", payload, TOKEN
+        )
+        self.assertEqual(status, 201)
+        photo = json.loads(body)
+        photo_id = photo["id"]
+
+        status, _, body = self.request("/api/notes", token=TOKEN)
+        note = json.loads(body)[0]
+        self.assertEqual(note["photos"][0]["id"], photo_id)
+
+        status, _, _ = self.request(f"/api/photos/{photo_id}")
+        self.assertEqual(status, 401)
+        status, headers, body = self.request(f"/api/photos/{photo_id}", token=TOKEN)
+        self.assertEqual(status, 200)
+        self.assertEqual(headers.get("Content-Type"), "image/png")
+        self.assertEqual(body, png_bytes)
+
+        photo_dir = Path(self.temp_dir.name) / "photos"
+        self.assertEqual(len(list(photo_dir.iterdir())), 1)
+        status, _, body = self.request(
+            f"/api/notes/{note_id}", "DELETE", token=TOKEN
+        )
+        self.assertTrue(json.loads(body)["deleted"])
+        self.assertEqual(list(photo_dir.iterdir()), [])
+        status, _, body = self.request("/api/notes", token=TOKEN)
+        self.assertEqual(json.loads(body), [])
+        status, _, _ = self.request(f"/api/photos/{photo_id}", token=TOKEN)
+        self.assertEqual(status, 404)
+
+    def test_photo_upload_rejects_mime_mismatch_and_invalid_base64(self):
+        status, _, body = self.request(
+            "/api/notes", "POST", {"title": "Invalid photo"}, TOKEN
+        )
+        note_id = json.loads(body)["id"]
+        invalid_payloads = [
+            {"mime_type": "image/png", "data": base64.b64encode(b"not a png").decode("ascii")},
+            {"mime_type": "image/svg+xml", "data": "PHN2Zz4="},
+            {"mime_type": "image/jpeg", "data": "%%%"},
+        ]
+        for payload in invalid_payloads:
+            with self.subTest(payload=payload["mime_type"]):
+                status, _, body = self.request(
+                    f"/api/notes/{note_id}/photos", "POST", payload, TOKEN
+                )
+                self.assertEqual(status, 400)
+        status, _, body = self.request("/api/notes", token=TOKEN)
+        self.assertEqual(json.loads(body)[0]["photos"], [])
 
 
 if __name__ == "__main__":

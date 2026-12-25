@@ -5,7 +5,7 @@ import math, re, subprocess
 from pathlib import Path
 
 CREDENTIAL_ASSIGNMENT = re.compile(
-    r"""(?i)\b(?:api[_-]?key|client[_-]?secret|secret|password|passwd|auth[_-]?token|session[_-]?token|access[_-]?token|token)\b\s*[:=]\s*["']([A-Za-z0-9_./+=-]{20,})["']"""
+    r"""(?i)(?:api[_-]?key|client[_-]?secret|secret|password|passwd|[A-Za-z0-9_-]*token)\s*[:=]\s*["']([A-Za-z0-9_./+=-]{20,})["']"""
 )
 PRIVATE_KEY = re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")
 AWS_ACCESS_KEY = re.compile(r"\bAKIA[0-9A-Z]{16}\b")

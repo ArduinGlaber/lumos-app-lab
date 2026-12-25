@@ -30,8 +30,17 @@ This is evidence for the tested Android WebView reference template and device pa
 
 ## Block 3 — generic factory verification (2026-12-25)
 
-The isolated work branch `feat/block-3-factory-verification-final` adds reproducible tests for a natural-language-derived inventory contract and a functional change applied to a generated application in a separate Git worktree. It also adds bounded Android binary XML manifest metadata decoding to APK inspection and records a real APK inspection/extraction report.
+The work introduced on `feat/block-3-factory-verification-final` adds reproducible tests for a natural-language-derived inventory contract and a functional change applied to a generated application in a separate Git worktree. It also adds bounded Android binary XML manifest metadata decoding to APK inspection and records a real APK inspection/extraction report. This work is now integrated into `main` through PR #72 (merge commit `d4226ca44ba417690b1a77453d10b1a93438ca19`).
 
-See [Block 3 verification](block-3-verification.md) and [real APK report](evidence/block-3-apk-inspection.json). The factory contract/generator workflow [#51849713438](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849713438) passed: 104 Lab tests, including the new creation, isolated modification and binary-manifest tests, plus the specialized generator regression.
+See [Block 3 verification](block-3-verification.md) and [real APK report](evidence/block-3-apk-inspection.json). The factory contract/generator workflow [#51849713438](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849713438) passed: 104 Lab tests, including the new creation, isolated modification and binary-manifest tests, plus the specialized generator regression. The subsequent Android validation [run #51849837011](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849837011), attempt 2, passed all three jobs (Field Notes reference, independent Hello Lumos and notification) after a transient Binder/emulator-memory failure in the first attempt.
 
 Current boundaries remain: generic Python/SQLite web CRUD is the only full domain-neutral application generator; Android WebView is a starter scaffold; remote GitHub operations are ChatGPT-hosted; optional JADX/Apktool are environment-dependent. This is not universal multi-stack generation.
+
+
+## Integration and remaining external verification — 2026-12-25
+
+- PR #71 is merged to `main` as `542654b066c29d11b542f1effccc70674c6edd95`.
+- PR #72 is merged to `main` as `d4226ca44ba417690b1a77453d10b1a93438ca19`; this is the verified current `main` HEAD.
+- Android validation run [#51849837011](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849837011), attempt 2, passed all three jobs. The initial Binder/emulator-memory failure was transient; no reproducible product defect was established.
+- MEmu remains **NOT VERIFIED**. A prepared harness or successful Android CI run is not evidence that MEmu itself was executed.
+- PR #30 remains an open draft outside `main`; it is not part of the verified baseline.

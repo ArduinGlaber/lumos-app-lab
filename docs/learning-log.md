@@ -435,3 +435,16 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Regression:** `WebViewNotesE2ETest.tapNativeButton`; require both `takePhotoLaunchesTheNativeSystemCamera` and `webViewPhotoInputOpensNativeAndroidDocumentPicker` to pass and confirm that native camera/picker UI appears.
 - **General lesson:** Coordinate conversion must use the actual source and destination viewport geometry. Combining scale factors without checking the resulting point against screen bounds can silently create invalid automation coordinates.
 - **Status:** Correction committed on PR #71; CI validation pending.
+
+
+## CL-040 — Keep the force-stop harness aligned with the emulator ABI artifact path
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android host-side force-stop persistence orchestration, PR #71.
+- **Observed failure:** Run [51833240029](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51833240029) passed all 10 instrumentation tests, including the prepare and verify phases, but the subsequent host-side orchestrator failed at line 11 while trying to install `$RUNNER_TEMP/apk/lumos-field-notes-reference-debug.apk`.
+- **Root cause:** The ABI packaging change renamed and relocated the emulator APK to `$RUNNER_TEMP/emulator-apk/lumos-field-notes-x86_64-debug.apk`, but the persistence script retained the old universal-APK path. The package was absent after instrumentation cleanup, so the fallback install path was exercised.
+- **Responsible layer:** Android CI workflow staging / host-side persistence harness.
+- **Correction:** Point the harness fallback install to the x86_64 emulator APK. Keep the ARM64 APK exclusively for the user's physical device. This install occurs before creating test data; the prepare → force-stop → relaunch → verify sequence remains uninterrupted and contains no reinstall.
+- **Regression:** `test_abi_packaging.py` now asserts the force-stop harness references the emulator APK path and rejects the obsolete universal APK path. The full workflow must complete the host-side persistence sequence.
+- **General lesson:** Artifact naming and locations are interfaces between build and test orchestration; update every consumer when packaging outputs change, and keep install operations outside the data-preservation interval.
+- **Status:** Correction committed on PR #71; CI validation pending.

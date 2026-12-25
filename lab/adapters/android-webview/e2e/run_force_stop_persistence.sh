@@ -3,7 +3,7 @@ set -Eeuxo pipefail
 trap 'rc=$?; echo "::error::Force-stop persistence orchestration failed at line ${LINENO} (exit ${rc})"; adb shell pm list instrumentation || true; adb shell pm path "$APP_ID" || true; exit "$rc"' ERR
 
 APP_ID="org.lumos.generated"
-APP_APK="${RUNNER_TEMP}/apk/lumos-field-notes-reference-debug.apk"
+APP_APK="${RUNNER_TEMP}/emulator-apk/lumos-field-notes-x86_64-debug.apk"
 TEST_APK="${RUNNER_TEMP}/android-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
 
 echo "::group::Install target and instrumentation APKs before test data creation"

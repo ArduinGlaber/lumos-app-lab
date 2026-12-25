@@ -557,6 +557,114 @@
         "PR #68 final sequential host-side script and CI run 51799038894 passed"
       ],
       "regression": "The force-stop workflow passes the destination/project path explicitly to the single orchestration script and fails early when required inputs are missing."
+    },
+    {
+      "id": "CL-035",
+      "title": "Complete emulator recovery before preparing UI test state",
+      "areas": [
+        "android",
+        "ui",
+        "test-harness",
+        "lifecycle"
+      ],
+      "status": "closed",
+      "rule": "If a test recovers a system ANR by relaunching the target Activity, perform recovery and wait for the new Activity/WebView session before filling forms or creating test fixtures. Never prepare DOM state before a recovery step that may recreate the Activity; the relaunch resets the form and replaces the WebView document.",
+      "evidence": [
+        "PR #71 run 51811854634 attempt 1: saveAndDeleteButtonsRespondToRealDeviceTaps timed out after recoverTransientLauncherAnr relaunched MainActivity between JavaScript form population and the real Save tap; the instrumentation source confirms the recovery command starts a fresh Activity.",
+        "Final validation: Android CI run 51834463118 passed on commit ccd4b8b308b600a79580c3c5a26161e1ad569c5e; 10/10 Android instrumentation tests passed; user confirmed successful install and operation on Xiaomi Redmi 10."
+      ],
+      "regression": "ActivityLifecycleAndTouchTest.saveAndDeleteButtonsRespondToRealDeviceTaps must execute recoverTransientLauncherAnr, wait for window.__lumosAuthReady, then populate the form and perform the real UiAutomator tap."
+    },
+    {
+      "id": "CL-036",
+      "title": "Convert WebView DOM tap coordinates using Android display density",
+      "areas": [
+        "android",
+        "ui",
+        "test-harness",
+        "webview",
+        "accessibility"
+      ],
+      "status": "superseded",
+      "rule": "Superseded by CL-039. Do not reuse density × WebView.getScale() as the coordinate conversion rule; use the measured WebView viewport ratio and validate physical display bounds.",
+      "evidence": [
+        "PR #71 run 51811854634 attempt 1: webViewPhotoInputOpensNativeAndroidDocumentPicker could not open the picker; the test helper's DOM-coordinate fallback multiplied CSS coordinates by WebView page scale but omitted display density. The camera test used a native accessibility-node tap, so it did not exercise this fallback.",
+        "Supersession verified by final Android CI run 51834463118: native picker and camera instrumentation passed using the CL-039 measured-viewport mapping."
+      ],
+      "regression": "WebViewNotesE2ETest.tapNativeButton must calculate cssToScreen = displayMetrics.density * webView.getScale() before UiDevice.click()."
+    },
+    {
+      "id": "CL-037",
+      "title": "Use one authoritative Android ABI selector",
+      "areas": [
+        "android",
+        "build",
+        "workflow",
+        "artifacts"
+      ],
+      "status": "closed",
+      "rule": "Do not configure overlapping NDK abiFilters and splits.abi selectors. When a native build plugin requires ndk.abiFilters, retain that required selector and choose one ABI per build invocation rather than using Android ABI splits.",
+      "evidence": [
+        "PR #71 lightweight APK experiment, run 51825587970: Gradle configuration failed because ndk abiFilters arm64-v8a,x86_64 conflicted with splits.abi filters x86_64,arm64-v8a.",
+        "Follow-up run 51825799331: removing ndk.abiFilters avoided the selector conflict but Chaquopy then rejected the build because it requires NDK ABI filters; the corrected strategy uses -PlumosAbis to select one ABI per build.",
+        "Final validation: Android CI run 51834463118 passed on commit ccd4b8b308b600a79580c3c5a26161e1ad569c5e; 10/10 Android instrumentation tests passed; user confirmed successful install and operation on Xiaomi Redmi 10."
+      ],
+      "regression": "lab/adapters/android-webview/tests/test_abi_packaging.py verifies the Chaquopy template has a single parameterized ndk.abiFilters selector and the workflow separately builds ARM64 and x86_64."
+    },
+    {
+      "id": "CL-038",
+      "title": "Build Chaquopy APKs separately for each target ABI",
+      "areas": [
+        "android",
+        "build",
+        "dependencies",
+        "workflow",
+        "artifacts"
+      ],
+      "status": "closed",
+      "rule": "For Chaquopy Android builds that must serve both physical ARM64 devices and x86_64 emulators, pass a validated ABI list through a Gradle project property and build each target separately. Preserve the x86_64 APK for emulator installation and publish only the ARM64 APK to the user-facing artifact; do not ship a universal APK by default.",
+      "evidence": [
+        "PR #71 run 51825799331: after removing overlapping splits, Chaquopy reported that the debug variant requires ndk.abiFilters. This established that ABI selection must remain in defaultConfig and be parameterized per build.",
+        "Final validation: Android CI run 51834463118 passed on commit ccd4b8b308b600a79580c3c5a26161e1ad569c5e; 10/10 Android instrumentation tests passed; user confirmed successful install and operation on Xiaomi Redmi 10."
+      ],
+      "regression": "The Android workflow builds with -PlumosAbis=x86_64 for emulator tests and -PlumosAbis=arm64-v8a for the downloadable APK; test_abi_packaging.py checks both invocations and artifact isolation."
+    },
+    {
+      "id": "CL-039",
+      "title": "Map DOM tap coordinates through the measured WebView viewport",
+      "areas": [
+        "android",
+        "ui",
+        "test-harness",
+        "workflow"
+      ],
+      "status": "closed",
+      "rule": "When a WebView accessibility node is unavailable and a real UIAutomator tap must be derived from a DOM rectangle, convert CSS viewport coordinates using the measured WebView width divided by window.innerWidth, then add the WebView screen origin. Validate the resulting point against both the WebView bounds and physical display bounds before dispatch. Do not blindly multiply display density by WebView.getScale(); that combination can double-count scaling.",
+      "evidence": [
+        "PR #71 run 51826125066: the two photo-control tests failed in the DOM-derived fallback. Per-test logcat explicitly reported UiDevice: Cannot click. Point (1593, 3221) is outside display (1080, 2340).",
+        "The XML report shows the other 8/10 instrumentation tests passed, including the complete force-stop prepare/verify sequence. The failure was coordinate dispatch, not photo persistence or APK compilation.",
+        "Final validation: Android CI run 51834463118 passed on commit ccd4b8b308b600a79580c3c5a26161e1ad569c5e; 10/10 Android instrumentation tests passed; user confirmed successful install and operation on Xiaomi Redmi 10."
+      ],
+      "regression": "WebViewNotesE2ETest.tapNativeButton must calculate the fallback point from the measured WebView width and DOM viewport width, assert it lies inside the WebView and physical display, then perform a real UiDevice click. Require both takePhotoLaunchesTheNativeSystemCamera and webViewPhotoInputOpensNativeAndroidDocumentPicker to pass and verify native system UI appears."
+    },
+    {
+      "id": "CL-040",
+      "title": "Keep the force-stop harness aligned with the emulator ABI artifact path",
+      "areas": [
+        "android",
+        "build",
+        "workflow",
+        "test-harness",
+        "artifacts"
+      ],
+      "status": "closed",
+      "rule": "When Android CI produces separate emulator and physical-device APKs, host-side instrumentation scripts that may need to reinstall the target app must use the x86_64 emulator APK path. Keep the ARM64-only artifact separate for physical-device delivery. Any reinstall must happen before test data creation; never reinstall between force-stop prepare and verify phases.",
+      "evidence": [
+        "PR #71 run 51833240029: all 10 instrumentation tests passed, including both native photo flows and the force-stop prepare/verify tests, but the later host-side persistence orchestrator failed at line 11 because it attempted to install the removed legacy path apk/lumos-field-notes-reference-debug.apk.",
+        "The workflow now stages the emulator APK as $RUNNER_TEMP/emulator-apk/lumos-field-notes-x86_64-debug.apk and publishes the separate ARM64 APK under $RUNNER_TEMP/apk/.",
+        "Final validation: Android CI run 51834463118 passed on commit ccd4b8b308b600a79580c3c5a26161e1ad569c5e; 10/10 Android instrumentation tests passed; user confirmed successful install and operation on Xiaomi Redmi 10."
+      ],
+      "regression": "test_abi_packaging.py must assert that run_force_stop_persistence.sh uses the x86_64 emulator APK path and does not reference the obsolete universal APK path. The full workflow must pass the host-side prepare → force-stop → relaunch → verify sequence without reinstalling between prepare and verify."
     }
   ]
 }

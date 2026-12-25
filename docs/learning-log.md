@@ -368,3 +368,107 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Evidence:** Run 51702948014; final passing run [51799038894](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51799038894).
 - **General lesson:** Shell-local exports are not workflow-wide state; use explicit parameters or durable handoff files.
 - **Status:** Closed for the tested workflow.
+
+
+## CL-035 — Recover the Android Activity before preparing the UI fixture
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android real-tap instrumentation, PR #71.
+- **Observed failure:** `saveAndDeleteButtonsRespondToRealDeviceTaps` timed out waiting for the note created by the Save button.
+- **Root cause:** The test populated the WebView form and only then called `recoverTransientLauncherAnr`. When the launcher ANR was present, recovery relaunched `MainActivity`, replacing the WebView document and discarding the prepared form values. The later real tap therefore submitted an empty required title.
+- **Responsible layer:** Android UI instrumentation / test sequencing.
+- **Correction:** Detect and recover the launcher ANR first, wait for the relaunched WebView session to become authenticated, then populate the form and tap Save.
+- **Regression:** `ActivityLifecycleAndTouchTest.saveAndDeleteButtonsRespondToRealDeviceTaps`.
+- **Evidence:** PR #71 run [51811854634](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51811854634), attempt 1; XML reports the Save assertion timeout, and the test source shows recovery relaunched MainActivity after form population.
+- **General lesson:** Complete any lifecycle recovery before creating transient UI state that the recovery can destroy.
+- **Status:** Fix implemented; CI verification pending.
+
+## CL-036 — Convert WebView CSS coordinates to physical Android screen coordinates
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android native picker instrumentation, PR #71.
+- **Observed failure:** `webViewPhotoInputOpensNativeAndroidDocumentPicker` did not bring the resolved picker handler to the foreground.
+- **Root cause:** The DOM-derived fallback tap used `getBoundingClientRect()` CSS pixels multiplied only by `WebView.getScale()`. `UiDevice.click()` expects physical screen pixels, so the conversion omitted Android display density when accessibility nodes were unavailable.
+- **Responsible layer:** Android WebView accessibility / UI test harness coordinate conversion.
+- **Correction:** Multiply CSS coordinates by `displayMetrics.density * webView.getScale()`, then add the WebView screen origin.
+- **Regression:** `WebViewNotesE2ETest.tapNativeButton` and `webViewPhotoInputOpensNativeAndroidDocumentPicker` retain a real UiDevice tap and assert that the native picker opens.
+- **Evidence:** PR #71 run [51811854634](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51811854634), attempt 1; the picker test's fallback path did not trigger the Activity, while the camera test's native accessibility-node tap succeeded.
+- **General lesson:** Coordinate spaces must be converted explicitly between CSS pixels, density-independent pixels and physical Android screen pixels.
+- **Status:** Fix implemented; CI verification pending.
+
+
+## CL-037 — Use one authoritative Android ABI selector
+
+- Date: 2026-12-25
+- Affected validation: Android APK size optimization, PR #71.
+- Observed failure: Gradle first rejected overlapping NDK ABI filters and ABI splits. Removing the NDK filters then caused Chaquopy to reject the build because the debug variant requires ndk.abiFilters.
+- Root cause: The Android template tried to select the same ABIs through two mechanisms, while Chaquopy independently requires the NDK filter mechanism.
+- Responsible layer: Android Gradle configuration / Chaquopy build integration.
+- Correction: Keep ndk.abiFilters as the only selector and parameterize its value with -PlumosAbis; invoke separate builds for ARM64 and x86_64.
+- Regression: lab/adapters/android-webview/tests/test_abi_packaging.py checks the single parameterized selector and both workflow build invocations.
+- Evidence: PR #71 runs [51825587970](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51825587970) (overlapping selectors) and [51825799331](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51825799331) (Chaquopy-required NDK filters).
+- General lesson: When a build plugin imposes a required configuration mechanism, keep it as the single source of truth and parameterize its inputs instead of layering a competing selector.
+- Status: Per-invocation ABI selection implemented; CI verification pending.
+
+## CL-038 — Build Chaquopy APKs separately for each target ABI
+
+- Date: 2026-12-25
+- Affected validation: Android artifact packaging for the physical phone and CI emulator, PR #71.
+- Observed failure: A universal APK contained both ARM64 and x86_64 native libraries, increasing the user's download size; Android ABI splits were incompatible with Chaquopy's required NDK filters.
+- Root cause: The same build output was being used for two different runtime architectures.
+- Responsible layer: Android build pipeline / artifact packaging.
+- Correction: Build the x86_64 variant first for emulator installation and instrumentation, then build a separate arm64-v8a variant for the user-facing artifact. Publish only the ARM64 APK and checksum; keep the x86_64 APK in the runner's temporary directory.
+- Regression: The Android workflow must use -PlumosAbis=x86_64 for emulator build/test and -PlumosAbis=arm64-v8a for the downloadable APK; test_abi_packaging.py verifies the two paths remain separate.
+- Evidence: PR #71 runs [51825587970](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51825587970) and [51825799331](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51825799331) informed the final design.
+- General lesson: Keep architecture-specific build outputs isolated and publish only the variant needed by the recipient.
+- Status: Implementation committed; CI verification pending.
+
+
+## CL-039 — Map DOM tap coordinates through the measured WebView viewport
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android native photo picker and camera instrumentation, PR #71.
+- **Observed failure:** Run [51826125066](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51826125066) passed 8/10 instrumentation tests. Both photo-control tests failed in the DOM-derived real-tap fallback. The per-test logcat gives the decisive diagnostic: `UiDevice: Cannot click. Point (1593, 3221) is outside display (1080, 2340).`
+- **Root cause:** The fallback multiplied CSS coordinates by Android display density and `WebView.getScale()`. In this WebView configuration that overestimated the CSS-to-screen factor, producing coordinates beyond the physical display. The previous density-times-scale conversion rule in CL-036 is superseded.
+- **Responsible layer:** Android WebView accessibility fallback / instrumentation coordinate mapping.
+- **Correction:** Use the actual measured WebView width divided by DOM `window.innerWidth` as the CSS-to-screen ratio; add the WebView screen origin; assert the computed point is inside both the WebView and the physical display before dispatching the real `UiDevice.click()`. Include coordinate and bounds diagnostics in assertion failures.
+- **Regression:** `WebViewNotesE2ETest.tapNativeButton`; require both `takePhotoLaunchesTheNativeSystemCamera` and `webViewPhotoInputOpensNativeAndroidDocumentPicker` to pass and confirm that native camera/picker UI appears.
+- **General lesson:** Coordinate conversion must use the actual source and destination viewport geometry. Combining scale factors without checking the resulting point against screen bounds can silently create invalid automation coordinates.
+- **Status:** Correction committed on PR #71; CI validation pending.
+
+
+## CL-040 — Keep the force-stop harness aligned with the emulator ABI artifact path
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android host-side force-stop persistence orchestration, PR #71.
+- **Observed failure:** Run [51833240029](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51833240029) passed all 10 instrumentation tests, including the prepare and verify phases, but the subsequent host-side orchestrator failed at line 11 while trying to install `$RUNNER_TEMP/apk/lumos-field-notes-reference-debug.apk`.
+- **Root cause:** The ABI packaging change renamed and relocated the emulator APK to `$RUNNER_TEMP/emulator-apk/lumos-field-notes-x86_64-debug.apk`, but the persistence script retained the old universal-APK path. The package was absent after instrumentation cleanup, so the fallback install path was exercised.
+- **Responsible layer:** Android CI workflow staging / host-side persistence harness.
+- **Correction:** Point the harness fallback install to the x86_64 emulator APK. Keep the ARM64 APK exclusively for the user's physical device. This install occurs before creating test data; the prepare → force-stop → relaunch → verify sequence remains uninterrupted and contains no reinstall.
+- **Regression:** `test_abi_packaging.py` now asserts the force-stop harness references the emulator APK path and rejects the obsolete universal APK path. The full workflow must complete the host-side persistence sequence.
+- **General lesson:** Artifact naming and locations are interfaces between build and test orchestration; update every consumer when packaging outputs change, and keep install operations outside the data-preservation interval.
+- **Status:** Correction committed on PR #71; CI validation pending.
+
+
+---
+
+## Cierre del Bloque 2 — Android, seguridad y persistencia (2026-12-25)
+
+**Estado:** Cerrado con excepción MEmu documentada. Android CI [51834463118](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118) y contratos/generador [51834463124](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463124) terminaron con éxito en sus tres trabajos respectivos. Commit validado: `ccd4b8b308b600a79580c3c5a26161e1ad569c5e`.
+
+La suite Android final aprobó 10/10 pruebas. El orquestador externo completó `createPersistentNoteBeforeExternalForceStop` (1/1), detención externa y relanzamiento sin reinstalar, y `noteSurvivesExternalForceStopAndFreshProcess` (1/1). UID observado: `10211`. También pasaron pulsaciones UIAutomator, selector nativo, cámara, CRUD autenticado y adjuntos privados. El usuario confirmó que el APK ARM64 ligero se instaló y funcionó correctamente en su Xiaomi Redmi 10.
+
+APK: 24.138.700 bytes; SHA-256 `5cae5ebe1aaf057b49db040f14acd389d02e1454825b5a994940cf9c2351340d`. Artifact ARM64: [17867637025](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118/artifacts/17867637025). Reporte: [17868285480](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118/artifacts/17868285480).
+
+**Excepción:** MEmu no estuvo disponible y no se ejecutó. No se afirma que haya pasado; queda registrado como validación adicional no realizada. La aceptación del bloque se basa en CI/emulador Android y en la prueba física confirmada por el usuario.
+
+### Cierre de lecciones CL-035 a CL-040
+
+- **CL-035 — Cerrada:** recuperación de ANR y relanzamiento de Activity antes de preparar el formulario; la suite final aprobó las pulsaciones reales.
+- **CL-036 — Supersedida:** la conversión densidad × escala de WebView no es vigente; se reemplazó por la medición real del viewport en CL-039.
+- **CL-037 — Cerrada:** un único selector ABI parametrizado evita conflicto entre `ndk.abiFilters`, splits y Chaquopy.
+- **CL-038 — Cerrada:** builds separados ARM64/x86_64 permiten probar en emulador y entregar sólo el APK ARM64 ligero.
+- **CL-039 — Cerrada:** el tap usa ancho real del WebView dividido por `window.innerWidth`, suma origen físico y valida límites; selector y cámara pasaron.
+- **CL-040 — Cerrada:** el harness usa el APK x86_64 correcto y completa preparación → force-stop → relanzamiento → recuperación sin reinstalar durante el intervalo.
+
+Evidencia común: [run Android #51834463118](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118), reporte [17868285480](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118/artifacts/17868285480) y confirmación física del usuario. Los diagnósticos previos permanecen conservados para evitar repetir los mismos errores.

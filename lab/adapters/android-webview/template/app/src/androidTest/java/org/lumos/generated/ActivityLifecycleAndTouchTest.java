@@ -118,7 +118,10 @@ public final class ActivityLifecycleAndTouchTest {
                     device.wait(Until.gone(
                             androidx.test.uiautomator.By.text("Pixel Launcher isn't responding")),
                             10_000));
-            device.executeShellCommand("am start -n org.lumos.generated/.MainActivity");
+            // Reuse the Activity owned by ActivityScenario instead of creating a
+            // second standard-mode instance that the scenario cannot observe.
+            device.executeShellCommand(
+                    "am start --activity-clear-top --activity-single-top -n org.lumos.generated/.MainActivity");
             assertTrue("Field Notes must return to foreground after launcher recovery",
                     device.wait(Until.hasObject(
                             androidx.test.uiautomator.By.pkg("org.lumos.generated")), 10_000));
@@ -130,14 +133,17 @@ public final class ActivityLifecycleAndTouchTest {
         try (ActivityScenario<MainActivity> scenario =
                      ActivityScenario.launch(MainActivity.class)) {
             waitFor(scenario, "window.__lumosAuthReady === true");
+            UiDevice device = UiDevice.getInstance(
+                    InstrumentationRegistry.getInstrumentation());
+            // Recovery may relaunch MainActivity. Complete it before seeding the form,
+            // otherwise the relaunch discards the values prepared for the real tap.
+            recoverTransientLauncherAnr(device);
+            waitFor(scenario, "window.__lumosAuthReady === true");
             evaluate(scenario, "(function(){"
                     + "document.querySelector('#title').value='UI Automator tap';"
                     + "document.querySelector('#body').value='Saved with a device tap';"
                     + "return true;})()");
 
-            UiDevice device = UiDevice.getInstance(
-                    InstrumentationRegistry.getInstrumentation());
-            recoverTransientLauncherAnr(device);
             // Resolve by semantic control class and exact accessible name, never text alone.
             try {
                 AndroidAccessibilityTestSupport.tapUniqueButton(device, "Save note", 10_000);

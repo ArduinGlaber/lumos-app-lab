@@ -13,9 +13,18 @@ From the repository root:
 
 The scanner is heuristic: it scans tracked text files for private-key markers, common provider-token patterns, and high-entropy values assigned to secret-like names. A clean scan is not a full secret-scanning certification or a historical Git scan.
 
+## Latest CI evidence — PASS, MEmu still pending
+
+- Validated code commit: `b6154bc21b2c517dc8fbb62c1ff6bded0906ffec`.
+- Android workflow run [#238](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51817582291): completed successfully.
+- Learning catalog, loopback authentication tests, heuristic secret scan, Python syntax checks, APK build and KVM preparation: passed.
+- Android instrumentation report: 10 tests, 0 failures, 0 errors. This includes real Save/Delete taps, the native `ACTION_OPEN_DOCUMENT` picker, native camera launch, CRUD, and force-stop prepare/verify in separate processes.
+- Independent Hello Lumos generic WebView/API build and Android emulator smoke test: passed in the same workflow run.
+- Debug APK artifact: [lumos-field-notes-android-reference](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51817582291/artifacts/17860637632), compressed artifact size 21,068,549 bytes. APK SHA-256: `ff44440bd45f451eb90836c76fa7136b43bb3db6320fdefe10b6e39fac903f16`.
+
 ## MEmu acceptance — NO VERIFICADO in this engineering session
 
-This session had no MEmu, adb executable, attached Android device, or /dev/kvm. The script below is prepared for the Windows host where MEmu runs. It installs the debug APK, checks the app process and logcat, verifies the listener address from Android /proc/net/tcp, proves missing/invalid credentials return 401, writes through the authenticated API, then performs external force-stop -> relaunch -> fresh-token recovery without reinstalling or clearing app data.
+This environment has no MEmu installation, `adb` executable, attached Android device, or `/dev/kvm`. CI Android emulator success is not a MEmu test. The script below is prepared for the Windows host where MEmu runs. It installs the debug APK, checks the app process and logcat, verifies the listener address from Android `/proc/net/tcp`, proves missing/invalid credentials return 401, writes through the authenticated API, then performs external force-stop -> relaunch -> fresh-token recovery without reinstalling or clearing app data.
 
 ### 1. Enable MEmu ADB and connect
 
@@ -33,10 +42,12 @@ Use the exact serial reported by adb devices -l.
 
 ### 2. Obtain the debug APK
 
-Download artifact lumos-field-notes-android-reference from GitHub Actions run 51805453112:
-https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51805453112
+Download artifact `lumos-field-notes-android-reference` from the successful GitHub Actions run #238:
+https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51817582291
 
-Extract the APK to a known path, for example C:\Lumos\lumos-field-notes-reference-debug.apk. This is a debug test artifact from the already validated reference commit b00b6ba48c7a5a10e446abc9b028b4bc4458f27b, not a release APK.
+Artifact: https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51817582291/artifacts/17860637632
+
+Extract the APK to a known path, for example `C:\\Lumos\\lumos-field-notes-reference-debug.apk`. Verify its SHA-256 against `ff44440bd45f451eb90836c76fa7136b43bb3db6320fdefe10b6e39fac903f16`. This is a debug test artifact built from validated Lab commit `b6154bc21b2c517dc8fbb62c1ff6bded0906ffec`, not a release APK.
 
 ### 3. Run from the repository root in PowerShell
 

@@ -8,9 +8,9 @@
 <body><div class="shell">
 <header class="topbar">
 <a class="brand" href="#chat" aria-label="Lumos App Lab"><span class="brand-mark"><i></i><i></i><i></i></span><span><b>Lumos</b><small>APP LAB</small></span></a>
-<div class="top-right"><span class="connection"><i></i> Interfaz local</span><button class="icon-button" id="settings" aria-label="Estado de conexiones">⚙</button></div>
+<div class="top-right"><span class="connection"><i></i><span id="connection-label">Interfaz local</span></span><button class="icon-button" id="settings" aria-label="Estado de conexiones">⚙</button></div>
 </header>
-<div class="notice" role="status"><i></i><span><b>Primera integración visual.</b> Datos de muestra; el motor de IA y la sincronización aún no están conectados.</span></div>
+<div class="notice" role="status"><i></i><span id="notice-copy"><b>Primera integración visual.</b> Datos de muestra; el motor de IA y la sincronización aún no están conectados.</span></div>
 <main>
 <section class="screen active" id="chat" data-screen="chat">
 <div class="welcome"><p class="eyebrow">TU TALLER DE APLICACIONES</p><h1>¿Qué vamos a <em>construir</em> hoy?</h1><p class="muted">Describe lo que necesitas. Podemos crear algo nuevo, modificar un proyecto o recuperar lo que aún sea posible.</p></div>
@@ -46,7 +46,7 @@
 <div class="screen-heading"><p class="eyebrow">SEGUIMIENTO DEL LABORATORIO</p><h1>Actividad</h1><p class="muted">Cambios, pruebas, incidencias y aprendizajes.</p></div>
 <div class="activity-summary"><div><span class="summary-icon purple">✓</span><b>Pruebas</b><small>Resultados verificables</small></div><div><span class="summary-icon blue">↗</span><b>Cambios</b><small>Evolución del código</small></div><div><span class="summary-icon cyan">✦</span><b>Aprendizajes</b><small>Mejoras reutilizables</small></div></div>
 <div class="filters" role="group" aria-label="Filtrar actividad"><button class="chip selected" data-activity-filter="all" aria-pressed="true">Todo</button><button class="chip" data-activity-filter="test" aria-pressed="false">Pruebas</button><button class="chip" data-activity-filter="change" aria-pressed="false">Cambios</button><button class="chip" data-activity-filter="lesson" aria-pressed="false">Aprendizajes</button></div>
-<div class="section-line"><h2>Historial reciente</h2><small>Datos de ejemplo</small></div>
+<div class="section-line"><h2>Historial reciente</h2><small id="activity-note">Datos de ejemplo</small></div>
 <div class="timeline" id="activity-list">
 <article class="activity" data-activity-item data-kind="test"><span class="marker success">✓</span><div class="activity-body"><div class="activity-meta"><b>PR #9 · ANDROID</b><time>22 dic 2026</time></div><h3>Captura fotográfica validada</h3><p>La prueba en dispositivo confirmó el flujo de cámara, guardado y recuperación de fotografías.</p><details><summary>Ver detalles y evidencia</summary><div class="detail"><p><b>Resultado:</b> validación funcional confirmada por el usuario.</p><p><b>Alcance:</b> cámara y persistencia de imágenes en el dispositivo; no valida esta nueva interfaz.</p><p><b>Integración:</b> PR #9 permanece abierto y no fusionado.</p></div></details></div></article>
 <article class="activity" data-activity-item data-kind="change"><span class="marker violet">↗</span><div class="activity-body"><div class="activity-meta"><b>INTERFAZ · DISEÑO</b><time>23 dic 2026</time></div><h3>Diseño móvil aprobado</h3><p>Se aprobó la dirección visual común para Chat, Proyectos y Actividad.</p><details><summary>Ver decisión</summary><div class="detail"><p>Tema oscuro azul marino con acentos violeta y azul. Navegación inferior y tarjetas coherentes. Android es la plataforma prioritaria.</p></div></details></div></article>

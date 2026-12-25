@@ -40,11 +40,13 @@ The API accepts only loopback binding and loopback Host headers. It is not authe
 
 This is an incremental integration slice, not the completed product backend.
 
-- The Projects and Activity screens still render their approved sample fixtures; the browser UI is not yet wired to the new API.
+- The Projects and Activity screens now load persisted records from the local API. Approved sample fixtures remain as a fallback when the database is empty.
 - The composer saves a local draft; it does not send a prompt to an AI model.
-- Project continuation does not yet retrieve repository source or invoke a coding agent.
+- Project continuation retrieves the persisted project snapshot, events and evidence, then prepares a prompt draft. It does not retrieve repository source or invoke a coding agent.
 - No GitHub checkout/edit/commit executor, identity system or background job service is configured.
 - The project API stores evidence metadata; it does not download or verify external reports/artifacts.
 - The SQLite store has an initial schema but no migration framework yet.
 
-The next integration slice should wire Projects and Activity to the local API, then add conversational orchestration and secure provider configuration. Keep those services separate from the generated-app runtime under `lab/engine` and `lab/adapters`.
+The next integration slice should add a project-creation orchestration path, repository inspection/execution services, and secure provider configuration.
+- The workspace UI does not yet provide a conversational AI provider or create projects automatically from a chat request; records must currently be created through the project API.
+ Keep those services separate from the generated-app runtime under `lab/engine` and `lab/adapters`.

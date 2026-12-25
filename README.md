@@ -66,3 +66,8 @@ Primera importación desde `ArduinGlaber/fichas-lumos`, rama `lab/natural-langua
 ## Cierre de validación Android (2026-12-25)
 
 El Bloque 2 quedó cerrado con excepción MEmu documentada. Android CI #51834463118 y contratos/generador #51834463124 pasaron; la instrumentación Android aprobó 10/10, incluida persistencia tras force-stop desde un orquestador externo. El usuario confirmó funcionamiento en Xiaomi Redmi 10. Consulta [cierre del Bloque 2](docs/block-2-closure.md) y [registro de aprendizaje](docs/learning-log.md). PR #71 permanece abierto y sin fusionar; `main` no fue modificado por este cierre.
+
+
+## Factory capability verification
+
+The current supported families and their verified boundaries are documented in [factory capability status](docs/factory-capability-status.md). The Block 3 execution record and APK evidence are in [docs/block-3-verification.md](docs/block-3-verification.md). This record does not claim universal technology support or authorize integration into `main`.

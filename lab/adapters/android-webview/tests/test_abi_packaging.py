@@ -1,5 +1,4 @@
 from pathlib import Path
-import re
 import unittest
 
 
@@ -18,7 +17,7 @@ class AbiPackagingTests(unittest.TestCase):
         self.assertIn("splits {", self.gradle)
         self.assertIn("include 'arm64-v8a', 'x86_64'", self.gradle)
         self.assertIn("universalApk false", self.gradle)
-        self.assertNotRegex(self.gradle, r"\\babiFilters\\b")
+        self.assertNotIn("abiFilters", self.gradle)
 
     def test_workflow_publishes_arm64_only_and_tests_x86_64(self):
         self.assertIn("app-arm64-v8a-debug.apk", self.workflow)

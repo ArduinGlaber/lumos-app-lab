@@ -61,3 +61,8 @@ No subir datos reales, credenciales, claves de firma ni APK privados. El servido
 
 ## Procedencia
 Primera importación desde `ArduinGlaber/fichas-lumos`, rama `lab/natural-language-app-builder`. La importación conserva los archivos del laboratorio como snapshot; el historial Git original permanece en el repositorio de origen.
+
+
+## Cierre de validación Android (2026-12-25)
+
+El Bloque 2 quedó cerrado con excepción MEmu documentada. Android CI #51834463118 y contratos/generador #51834463124 pasaron; la instrumentación Android aprobó 10/10, incluida persistencia tras force-stop desde un orquestador externo. El usuario confirmó funcionamiento en Xiaomi Redmi 10. Consulta [cierre del Bloque 2](docs/block-2-closure.md) y [registro de aprendizaje](docs/learning-log.md). PR #71 permanece abierto y sin fusionar; `main` no fue modificado por este cierre.

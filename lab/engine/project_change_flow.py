@@ -78,11 +78,15 @@ def _change_payload(
     impact: dict[str, Any],
     base: dict[str, Any],
 ) -> dict[str, Any]:
+    if not isinstance(impact, dict):
+        raise ProjectChangeError("impact must be an object.")
     spec, spec_hash = _snapshot(specification, "Updated specification")
     implementation_plan, plan_hash = _snapshot(plan, "Updated implementation plan")
     affected_tasks = impact.get("affected_tasks")
     if not isinstance(affected_tasks, list) or not affected_tasks:
         raise ProjectChangeError("impact.affected_tasks must identify affected task IDs or contain '*'.")
+    if any(item != "*" and (not isinstance(item, str) or not _TASK_ID.fullmatch(item)) for item in affected_tasks):
+        raise ProjectChangeError("impact.affected_tasks contains an invalid task ID.")
     if any(not isinstance(item, str) or not item.strip() for item in affected_tasks):
         raise ProjectChangeError("Every affected task ID must be a non-empty string.")
     if "*" in affected_tasks and len(affected_tasks) != 1:
@@ -179,6 +183,8 @@ def revise_project_change(
     active = _active_revision(events)
     if active is None or latest is None or latest["event_type"] != "project_change_resolved":
         raise ProjectChangeError("Only a change with a recorded changes_requested decision can be revised.")
+    if not isinstance(change_id, str) or not _CHANGE_ID.fullmatch(change_id):
+        raise ProjectChangeError("change_id must be a lowercase slug of 2–64 characters.")
     if latest["payload"].get("decision") != "changes_requested":
         raise ProjectChangeError("The previous decision did not request changes.")
     if _pending_change(events) is not None:
@@ -197,7 +203,7 @@ def resolve_project_change(
     note: str = "",
 ) -> int:
     """Resolve the pending change; activate new revisions only on approval."""
-    if decision not in _CHANGE_DECISIONS:
+    if not isinstance(decision, str) or decision not in _CHANGE_DECISIONS:
         raise ProjectChangeError("decision must be one of: approved, rejected, changes_requested.")
     if not isinstance(note, str):
         raise ProjectChangeError("Decision note must be a string.")
@@ -255,6 +261,10 @@ def require_current_task_context(
     task_id = context.get("task_id")
     if not isinstance(task_id, str) or not _TASK_ID.fullmatch(task_id):
         raise ProjectChangeError("Task context has an invalid task_id.")
+    for field in ("specification_revision", "plan_revision"):
+        value = context.get(field)
+        if not isinstance(value, int) or value < 1:
+            raise ProjectChangeError(f"Task context has an invalid {field}.")
     events = _events(store, project_id)
     if _pending_change(events) is not None:
         raise StaleWorkContextError("A project change awaits a decision; pause this work.")

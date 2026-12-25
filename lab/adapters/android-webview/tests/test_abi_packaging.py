@@ -5,6 +5,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[4]
 GRADLE_FILE = ROOT / "lab/adapters/android-webview/template/app/build.gradle"
 WORKFLOW_FILE = ROOT / ".github/workflows/lab-android-webview.yml"
+PERSISTENCE_SCRIPT = ROOT / "lab/adapters/android-webview/e2e/run_force_stop_persistence.sh"
 
 
 class AbiPackagingTests(unittest.TestCase):
@@ -12,6 +13,7 @@ class AbiPackagingTests(unittest.TestCase):
     def setUpClass(cls):
         cls.gradle = GRADLE_FILE.read_text(encoding="utf-8")
         cls.workflow = WORKFLOW_FILE.read_text(encoding="utf-8")
+        cls.persistence_script = PERSISTENCE_SCRIPT.read_text(encoding="utf-8")
 
     def test_chaquopy_uses_one_parameterized_abi_selector(self):
         self.assertIn("providers.gradleProperty('lumosAbis')", self.gradle)
@@ -19,6 +21,16 @@ class AbiPackagingTests(unittest.TestCase):
         self.assertIn("ndk { abiFilters(*lumosAbis) }", self.gradle)
         self.assertNotIn("splits {", self.gradle)
         self.assertIn("Unsupported lumosAbis", self.gradle)
+
+    def test_force_stop_harness_reinstalls_from_emulator_abi_artifact(self):
+        self.assertIn(
+            '${RUNNER_TEMP}/emulator-apk/lumos-field-notes-x86_64-debug.apk',
+            self.persistence_script,
+        )
+        self.assertNotIn(
+            '${RUNNER_TEMP}/apk/lumos-field-notes-reference-debug.apk',
+            self.persistence_script,
+        )
 
     def test_workflow_builds_each_abi_and_publishes_arm64_only(self):
         self.assertIn("-PlumosAbis=x86_64 :app:assembleDebug :app:assembleDebugAndroidTest", self.workflow)

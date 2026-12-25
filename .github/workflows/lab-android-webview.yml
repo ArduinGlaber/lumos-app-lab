@@ -2,6 +2,12 @@ name: Lumos Lab - Android Python WebView prototype
 
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'lab/adapters/android-webview/**'
+      - 'lab/engine/generate_web_python.py'
+      - 'lab/examples/**'
+      - '.github/workflows/lab-android-webview.yml'
   push:
     branches: [main]
     paths:
@@ -83,25 +89,5 @@ jobs:
             sleep 8
             adb shell pidof org.lumos.generated
             adb forward tcp:8765 tcp:8765
-            python3 - <<'PY'
-            import json
-            from urllib.request import Request, urlopen
-            base = "http://127.0.0.1:8765"
-            with urlopen(base + "/") as response:
-                page = response.read().decode()
-                assert response.status == 200 and "Field Notes" in page
-            def call(path, method="GET", payload=None):
-                data = None if payload is None else json.dumps(payload).encode()
-                request = Request(base + path, data=data, method=method, headers={"Content-Type": "application/json"})
-                with urlopen(request) as response:
-                    return json.loads(response.read())
-            created = call("/api/notes", "POST", {"title": "Emulator probe", "body": "Python backend online"})
-            note_id = created["id"]
-            assert call("/api/notes?q=online")[0]["id"] == note_id
-            updated = call("/api/notes/" + str(note_id), "PUT", {"title": "Updated probe", "body": "CRUD passed"})
-            assert updated["title"] == "Updated probe"
-            call("/api/notes/" + str(note_id), "DELETE")
-            assert call("/api/notes") == []
-            print("PASS: Android embedded Python HTTP + SQLite CRUD + bundled web frontend")
-            PY
+            python3 "$GITHUB_WORKSPACE/lab/adapters/android-webview/smoke_test.py"
             adb logcat -d -t 3000 | grep -E "Python|Chaquopy|chromium|AndroidRuntime" | tail -80 || true

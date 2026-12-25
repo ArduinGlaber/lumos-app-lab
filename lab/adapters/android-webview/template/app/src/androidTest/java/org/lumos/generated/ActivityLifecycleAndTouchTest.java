@@ -103,6 +103,28 @@ public final class ActivityLifecycleAndTouchTest {
         }
     }
 
+    private void recoverTransientLauncherAnr(UiDevice device) throws Exception {
+        // The hosted Pixel AVD can occasionally surface a launcher ANR overlay while
+        // the app under test remains healthy. Recover only this explicit system dialog;
+        // never treat an app crash or an arbitrary dialog as a passing UI interaction.
+        if (device.wait(Until.hasObject(
+                androidx.test.uiautomator.By.text("Pixel Launcher isn't responding")), 500)) {
+            androidx.test.uiautomator.UiObject2 waitButton = device.wait(
+                    Until.findObject(androidx.test.uiautomator.By.res("android", "aerr_wait")),
+                    2_000);
+            assertNotNull("Launcher ANR dialog must expose its Wait action", waitButton);
+            waitButton.click();
+            assertTrue("Launcher ANR dialog should dismiss after choosing Wait",
+                    device.wait(Until.gone(
+                            androidx.test.uiautomator.By.text("Pixel Launcher isn't responding")),
+                            10_000));
+            device.executeShellCommand("am start -n org.lumos.generated/.MainActivity");
+            assertTrue("Field Notes must return to foreground after launcher recovery",
+                    device.wait(Until.hasObject(
+                            androidx.test.uiautomator.By.pkg("org.lumos.generated")), 10_000));
+        }
+    }
+
     @Test
     public void saveAndDeleteButtonsRespondToRealDeviceTaps() throws Exception {
         try (ActivityScenario<MainActivity> scenario =
@@ -115,6 +137,7 @@ public final class ActivityLifecycleAndTouchTest {
 
             UiDevice device = UiDevice.getInstance(
                     InstrumentationRegistry.getInstrumentation());
+            recoverTransientLauncherAnr(device);
             // Resolve by semantic control class and exact accessible name, never text alone.
             try {
                 AndroidAccessibilityTestSupport.tapUniqueButton(device, "Save note", 10_000);

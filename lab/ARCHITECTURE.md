@@ -14,6 +14,11 @@
 
 Python is the default logic language. HTML5/CSS3/JavaScript is the preferred interface layer. The first generator emits a runnable Python standard-library HTTP server plus bundled web assets. This proves brief-to-source generation and local behavior; it does **not** yet produce an Android APK.
 
+## Lumos App Lab product interface
+The product UI is maintained separately under `lab/ui/`; it is not the frontend generated for user applications and is not part of the Android notes template. It is a mobile-first, chat-centred web shell with Chat, Projects and Activity destinations, served locally by a Python standard-library HTTP server. The initial slice includes navigation, filters, project summaries, expandable activity details and session-only drafts.
+
+The current UI deliberately uses fixture data and has no AI provider, persistent project registry, activity service, GitHub synchronization, identity or job queue. The API boundary returns 404 until real services are designed and implemented. The integration plan is documented in `docs/lab-ui-integration.md`. Do not present fixtures as live project records or drafts as sent messages.
+
 ## Priority 2: existing project modification
 Reuse planning, build, test, provenance and delivery services. Add repository inspection, dependency discovery, architecture mapping, change-impact analysis, isolated branch creation and regression preservation. Never overwrite the source project or push directly to its protected default branch.
 

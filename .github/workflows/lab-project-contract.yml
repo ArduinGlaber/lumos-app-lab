@@ -38,7 +38,7 @@ jobs:
       - name: Checkout Lumos App Lab
         uses: actions/checkout@v4
       - name: Load applicable lab lessons
-        run: python3 lab/knowledge/load_lessons.py --area contracts --area generator --area build --area dependencies --area workflow --area documentation
+        run: python3 lab/knowledge/load_lessons.py --area contracts --area generator --area build --area dependencies --area workflow --area documentation --area ui --area test-harness
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -47,8 +47,10 @@ jobs:
         run: python -m pip install --disable-pip-version-check 'jsonschema>=4.23,<5'
       - name: Run learning catalog tests
         run: python -m unittest discover -s lab/knowledge/tests -v
-      - name: Run contract tests
+      - name: Run contract and UI tests
         run: python -m unittest discover -s lab/tests -v
+      - name: Check Lumos App Lab UI JavaScript syntax
+        run: node --check lab/ui/app.js
       - name: Validate, generate and test application source
         shell: bash
         env:

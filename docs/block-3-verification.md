@@ -98,7 +98,7 @@ Por tanto, Lumos App Lab **no se declara una fábrica universal**. Es una fábri
 
 ## 5. Lecciones y trazabilidad
 
-No se añaden CL nuevas: durante las pruebas de este bloque no se registró un fallo de producto reproducible que justificara una nueva lección. Se preservan CL-001 a CL-040 sin borrar ni reescribir entradas; CL-036 permanece supersedida por CL-039. Las limitaciones de entorno (shell sin resolución DNS, JADX/Apktool ausentes) se reportan como límites de ejecución, no como defectos del laboratorio.
+No se añaden CL-041+: durante las pruebas de este bloque no se registró un fallo de producto reproducible que justificara una lección nueva. Al reconciliar el catálogo con el historial, se detectó que CL-024 existía en `docs/learning-log.md` pero faltaba en `lab/knowledge/lessons.json`; se restauró en el catálogo como `active`, respetando su estado histórico de validación pendiente. El catálogo queda con CL-001 a CL-040; CL-036 permanece `superseded` por CL-039. Las limitaciones de entorno (shell sin resolución DNS, JADX/Apktool ausentes) se reportan como límites de ejecución, no como defectos del laboratorio.
 
 ## 6. Estado de verificación
 

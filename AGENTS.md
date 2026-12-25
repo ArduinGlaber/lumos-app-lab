@@ -11,3 +11,13 @@ Before every development, modification, recovery, or validation task:
 7. Never claim Graphify was run unless the tool was actually available and executed.
 
 GitHub Actions must load the relevant machine-readable lessons into the job summary before running the corresponding checks. The catalog is versioned with the repository; it is not ChatGPT account memory and is not automatically injected into unrelated chats.
+
+## Governing mission
+
+Read `docs/mission-charter.md` before making architectural or product-direction decisions. It is the source of truth for Lumos App Lab's mission and permanent constraints.
+
+Keep implementation focused on the actual factory capabilities the charter requires. Prefer the smallest working, reusable solution over extra abstractions, frameworks, process layers, documentation or tests that do not materially advance or protect those capabilities. Do not build scaffolding merely to demonstrate that scaffolding exists.
+
+Do not optimize the lab around Field Notes, Hello Lumos, WhatsApp Messenger or any other client project. Treat reference apps as evidence only; prioritize making the lab independently able to create and modify unrelated applications across supported technology stacks.
+
+For each proposed change, be able to state which real capability gap it closes and how that capability will be verified. If it does not close or protect a material gap, do not add it.

@@ -129,16 +129,38 @@ jobs:
             cp "$GITHUB_WORKSPACE/lab/adapters/android-webview/e2e/ForceStopPersistencePrepareTest.java" "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated/"
             cp "$GITHUB_WORKSPACE/lab/adapters/android-webview/e2e/ForceStopPersistenceVerifyTest.java" "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated/"
             gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon :app:assembleDebugAndroidTest
-            gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.lumos.generated.ForceStopPersistencePrepareTest
-            # Android Gradle's connected-test task may leave the launcher component
-            # temporarily unavailable after instrumentation teardown. Resolve the
-            # launcher through Package Manager instead of hard-coding its component.
-            adb shell pm path org.lumos.generated
-            adb shell am force-stop org.lumos.generated
-            adb shell monkey -p org.lumos.generated -c android.intent.category.LAUNCHER 1
+            # Install the test APK once, then invoke AndroidJUnitRunner directly.
+            # Re-running Gradle's connectedDebugAndroidTest task here re-enters its
+            # install/uninstall lifecycle and can remove/reinstall the target package,
+            # invalidating the very app-private SQLite state this test must preserve.
+            APP_ID=org.lumos.generated
+            APP_APK="$RUNNER_TEMP/apk/lumos-field-notes-reference-debug.apk"
+            TEST_APK="$RUNNER_TEMP/android-app/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"
+            if ! adb shell pm path "$APP_ID" | grep -q '^package:'; then
+              adb install -r "$APP_APK"
+            fi
+            adb install -r "$TEST_APK"
+            INSTRUMENTATION="$(adb shell pm list instrumentation | tr -d '\r' | sed -n 's/^instrumentation:\([^ ]*\).*target=org\.lumos\.generated.*/\1/p' | head -n 1)"
+            test -n "$INSTRUMENTATION"
+            adb shell pm path "$APP_ID" | grep -q '^package:'
+            APP_UID_BEFORE="$(adb shell dumpsys package "$APP_ID" | tr -d '\r' | sed -n 's/.*userId=\([0-9][0-9]*\).*/\1/p' | head -n 1)"
+            test -n "$APP_UID_BEFORE"
+            adb shell am instrument -w -r -e class org.lumos.generated.ForceStopPersistencePrepareTest "$INSTRUMENTATION" | tee "$RUNNER_TEMP/force-stop-prepare.txt"
+            grep -qE 'OK \([0-9]+ tests?\)' "$RUNNER_TEMP/force-stop-prepare.txt"
+            # Verify the app is still installed with the same UID before force-stop.
+            # No Gradle install task runs between prepare and verify.
+            adb shell pm path "$APP_ID" | grep -q '^package:'
+            test "$(adb shell dumpsys package "$APP_ID" | tr -d '\r' | sed -n 's/.*userId=\([0-9][0-9]*\).*/\1/p' | head -n 1)" = "$APP_UID_BEFORE"
+            adb shell am force-stop "$APP_ID"
+            sleep 2
+            adb shell pm path "$APP_ID" | grep -q '^package:'
+            adb shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1
             sleep 5
-            adb shell pidof org.lumos.generated
-            gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.lumos.generated.ForceStopPersistenceVerifyTest
+            adb shell pidof "$APP_ID"
+            # The package identity must remain unchanged across the external stop/relaunch.
+            test "$(adb shell dumpsys package "$APP_ID" | tr -d '\r' | sed -n 's/.*userId=\([0-9][0-9]*\).*/\1/p' | head -n 1)" = "$APP_UID_BEFORE"
+            adb shell am instrument -w -r -e class org.lumos.generated.ForceStopPersistenceVerifyTest "$INSTRUMENTATION" | tee "$RUNNER_TEMP/force-stop-verify.txt"
+            grep -qE 'OK \([0-9]+ tests?\)' "$RUNNER_TEMP/force-stop-verify.txt"
             adb logcat -d -t 3000 | grep -E "Python|Chaquopy|chromium|AndroidRuntime|Lumos" | tail -100 || true
       - name: Upload Android instrumentation reports
         if: always()

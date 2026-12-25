@@ -76,6 +76,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/android-app/app/src/main/python/web"
           cp lab/adapters/android-webview/runtime/loopback_host.py "$RUNNER_TEMP/android-app/app/src/main/python/loopback_host.py"
           cp -a "$RUNNER_TEMP/generated/web/." "$RUNNER_TEMP/android-app/app/src/main/python/web/"
+          mkdir -p "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated"
+          cp lab/adapters/android-webview/e2e/ForceStopPersistencePrepareTest.java "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated/"
+          cp lab/adapters/android-webview/e2e/ForceStopPersistenceVerifyTest.java "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated/"
           cd "$RUNNER_TEMP/android-app"
           gradle --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
           mkdir -p "$RUNNER_TEMP/apk"

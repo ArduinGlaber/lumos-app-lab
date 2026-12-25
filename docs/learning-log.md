@@ -397,15 +397,28 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Status:** Fix implemented; CI verification pending.
 
 
-## CL-037 — Do not combine Android NDK ABI filters with ABI splits
+## CL-037 — Use one authoritative Android ABI selector
 
-- **Date:** 2026-12-25
-- **Affected validation:** Android APK size optimization, PR #71.
-- **Observed failure:** The Android reference build stopped while configuring project `:app`, before compilation or artifact creation.
-- **Root cause:** The Gradle template declared `ndk abiFilters 'arm64-v8a', 'x86_64'` in `defaultConfig` and also declared the same architectures in `splits.abi`. Android Gradle rejects these overlapping selectors as conflicting configuration.
-- **Responsible layer:** Android Gradle build configuration.
-- **Correction:** Use `splits.abi` as the sole architecture selector; retain separate ARM64 and x86_64 outputs and disable the universal APK.
-- **Regression:** `lab/adapters/android-webview/tests/test_abi_packaging.py` checks the single ABI-selection mechanism and verifies that the workflow publishes only the ARM64 APK while the emulator installs x86_64.
-- **Evidence:** PR #71 run [51825587970](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51825587970), failed at Gradle project configuration with the explicit conflicting-filter diagnostic.
-- **General lesson:** Do not configure the same build dimension through two competing selectors; keep one source of truth and test both produced variants.
-- **Status:** Configuration corrected; regression and Android CI verification pending.
+- Date: 2026-12-25
+- Affected validation: Android APK size optimization, PR #71.
+- Observed failure: Gradle first rejected overlapping NDK ABI filters and ABI splits. Removing the NDK filters then caused Chaquopy to reject the build because the debug variant requires ndk.abiFilters.
+- Root cause: The Android template tried to select the same ABIs through two mechanisms, while Chaquopy independently requires the NDK filter mechanism.
+- Responsible layer: Android Gradle configuration / Chaquopy build integration.
+- Correction: Keep ndk.abiFilters as the only selector and parameterize its value with -PlumosAbis; invoke separate builds for ARM64 and x86_64.
+- Regression: lab/adapters/android-webview/tests/test_abi_packaging.py checks the single parameterized selector and both workflow build invocations.
+- Evidence: PR #71 runs [51825587970](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51825587970) (overlapping selectors) and [51825799331](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51825799331) (Chaquopy-required NDK filters).
+- General lesson: When a build plugin imposes a required configuration mechanism, keep it as the single source of truth and parameterize its inputs instead of layering a competing selector.
+- Status: Per-invocation ABI selection implemented; CI verification pending.
+
+## CL-038 — Build Chaquopy APKs separately for each target ABI
+
+- Date: 2026-12-25
+- Affected validation: Android artifact packaging for the physical phone and CI emulator, PR #71.
+- Observed failure: A universal APK contained both ARM64 and x86_64 native libraries, increasing the user's download size; Android ABI splits were incompatible with Chaquopy's required NDK filters.
+- Root cause: The same build output was being used for two different runtime architectures.
+- Responsible layer: Android build pipeline / artifact packaging.
+- Correction: Build the x86_64 variant first for emulator installation and instrumentation, then build a separate arm64-v8a variant for the user-facing artifact. Publish only the ARM64 APK and checksum; keep the x86_64 APK in the runner's temporary directory.
+- Regression: The Android workflow must use -PlumosAbis=x86_64 for emulator build/test and -PlumosAbis=arm64-v8a for the downloadable APK; test_abi_packaging.py verifies the two paths remain separate.
+- Evidence: PR #71 runs [51825587970](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51825587970) and [51825799331](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51825799331) informed the final design.
+- General lesson: Keep architecture-specific build outputs isolated and publish only the variant needed by the recipient.
+- Status: Implementation committed; CI verification pending.

@@ -103,6 +103,9 @@ public final class MainActivity extends Activity {
                         WebView view,
                         ValueCallback<Uri[]> filePathCallback,
                         FileChooserParams fileChooserParams) {
+                    android.util.Log.i("LumosFileChooser",
+                            "onShowFileChooser captureEnabled=" + fileChooserParams.isCaptureEnabled()
+                                    + " acceptTypes=" + java.util.Arrays.toString(fileChooserParams.getAcceptTypes()));
                     if (pendingFileChooser != null) {
                         pendingFileChooser.onReceiveValue(null);
                     }
@@ -117,6 +120,12 @@ public final class MainActivity extends Activity {
                     picker.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                     picker.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     try {
+                        android.content.pm.ResolveInfo handler =
+                                getPackageManager().resolveActivity(picker, 0);
+                        android.util.Log.i("LumosFileChooser",
+                                "Launching document picker handler="
+                                        + (handler == null ? "none" : handler.activityInfo.packageName)
+                                        + " action=" + picker.getAction() + " type=" + picker.getType());
                         startActivityForResult(picker, PHOTO_PICKER_REQUEST);
                     } catch (Exception error) {
                         pendingFileChooser = null;
@@ -156,6 +165,8 @@ public final class MainActivity extends Activity {
             return;
         }
         if (requestCode != PHOTO_PICKER_REQUEST) return;
+        android.util.Log.i("LumosFileChooser",
+                "Document picker resultCode=" + resultCode + " data=" + (data == null ? "null" : data.getData()));
         ValueCallback<Uri[]> callback = pendingFileChooser;
         pendingFileChooser = null;
         if (callback == null) return;

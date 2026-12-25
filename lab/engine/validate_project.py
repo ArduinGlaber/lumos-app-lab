@@ -64,7 +64,8 @@ def resolve_adapter(project: dict[str, Any], registry: dict[str, Any]) -> dict[s
             continue
         if target["platform"] not in adapter.get("platforms", []):
             continue
-        if domain not in adapter.get("domains", []):
+        domains = adapter.get("domains", [])
+        if domain not in domains and "*" not in domains:
             continue
         if target.get("frontend", "html-css-js") not in adapter.get("frontends", []):
             continue
@@ -73,7 +74,13 @@ def resolve_adapter(project: dict[str, Any], registry: dict[str, Any]) -> dict[s
         candidates.append(adapter)
     if not candidates:
         return None
-    candidates.sort(key=lambda item: item.get("status") != "implemented")
+    # For automatic stack selection, prefer the domain-neutral adapter so
+    # one product-specific adapter cannot become the default for unrelated apps.
+    # An explicitly selected stack may still prefer its exact domain adapter.
+    candidates.sort(key=lambda item: (
+        item.get("status") != "implemented",
+        ("*" in item.get("domains", [])) != (requested_stack == "auto"),
+    ))
     return candidates[0]
 
 def build_plan(project: dict[str, Any], registry_path: Path | None = None) -> dict[str, Any]:

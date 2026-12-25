@@ -120,3 +120,21 @@ The enduring priority is to make Lumos App Lab independently capable of creating
 Only after that capability is demonstrated should the paused WhatsApp Messenger project be resumed through the lab as a separate client project.
 
 This charter governs future technical decisions. If older continuity notes, examples or implementation details conflict with this charter, preserve their historical value but follow this charter for current architecture and priorities.
+
+## 11. ChatGPT-hosted operating architecture — permanent
+
+Lumos App Lab is operated through ChatGPT, not by embedding a second AI chat product inside the lab.
+
+- **ChatGPT is the interface and model.** The user interacts with Lumos by conversing with ChatGPT, as in a normal ChatGPT conversation. ChatGPT provides the reasoning and conversational experience.
+- **The GitHub repository is the lab.** The Lumos App Lab repository is the durable source of truth for its governing instructions, tools, tests, reusable knowledge and implementation. ChatGPT uses the repository and authorized GitHub capabilities to inspect, create, modify, test and document the lab.
+- **Client projects stay independent.** Applications managed by Lumos live in their own repositories and remain separate from the lab's core.
+- **No provider/API dependency for ChatGPT operation.** Do not embed or duplicate ChatGPT in a standalone Lumos app. Do not add or require an external AI provider, model endpoint, API key or paid provider subscription for the user to converse with ChatGPT and operate the lab.
+- **No assumed ChatGPT App or MCP product.** Do not reinterpret this architecture as a request to build a ChatGPT App, Apps SDK app, MCP server, custom connector or separately installable application. Such an integration requires an explicit user request.
+- **Access must be evidenced.** Do not claim that ChatGPT can read or write a repository unless the active connection and permissions have been verified. Read access and write access are distinct capabilities.
+- **Truthfulness is mandatory.** Never invent repository contents, current branches/PRs, capabilities, integrations, test runs, results or evidence. State what was actually inspected or executed; distinguish verified facts from inference and pending verification. If not checked, say so.
+
+This section is a permanent architectural constraint and overrides earlier provider-centric, API-backed or standalone-chat proposals wherever they conflict. Historical code or PRs that conflict must be reviewed and reconciled; do not silently claim they have been removed or adapted.
+
+## 10. Manual GitHub repository handoff
+
+Client repositories are created manually by the user in GitHub. The user supplies the repository URL through the ChatGPT conversation; ChatGPT verifies repository identity, access and base revision, then operates only through authorized GitHub actions on an isolated working branch and reviewable pull request. The local Lab engine is not assumed to have GitHub credentials or remote execution capability. Creation, remote publication, build, test, artifact and PR outcomes must be reported separately. The default branch is never modified directly, and merge, release or deployment requires explicit authorization. The operational protocol is [`docs/chatgpt-github-operations.md`](chatgpt-github-operations.md).

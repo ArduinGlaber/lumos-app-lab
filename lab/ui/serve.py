@@ -16,6 +16,8 @@ LAB_ROOT = WEB_ROOT.parent
 ENGINE_ROOT = LAB_ROOT / "engine"
 if str(ENGINE_ROOT) not in sys.path:
     sys.path.insert(0, str(ENGINE_ROOT))
+if str(WEB_ROOT) not in sys.path:
+    sys.path.insert(0, str(WEB_ROOT))
 
 from project_store import ProjectConflictError, ProjectStore, ProjectStoreError  # noqa: E402
 from register_project import register_project_data  # noqa: E402

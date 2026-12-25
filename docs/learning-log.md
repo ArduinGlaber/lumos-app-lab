@@ -241,3 +241,25 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Correction under test:** After each authenticated HTTP smoke probe, issue `adb shell am force-stop org.lumos.generated` and wait briefly before `connectedDebugAndroidTest`. Apply the same isolation boundary to both Field Notes and Hello Lumos workflows. Keep the bounded native accessibility retry and exact real UIAutomator tap assertions; do not mask failures with DOM clicks.
 - **Regression:** Run both Android jobs. Require the generic Hello Lumos instrumentation to pass and the Field Notes suite to reach 7/7. Inspect fresh XML/logcat for launcher ANR and WebView renderer events. If failures remain, classify them separately rather than assuming this hypothesis was confirmed.
 - **Status:** CI orchestration correction committed; validation pending.
+
+## CL-025 — Keep automatic adapter selection domain-neutral
+
+- **Date:** 2026-12-23
+- **Affected capability:** Conversational project creation and adapter routing.
+- **Observed discovery:** The generic Python/WebView starter was declared only for `general-mobile`, and the resolver selected exact-domain adapters ahead of wildcard capability. An unrelated domain could therefore be rejected or routed toward a product-specific generator instead of the generic starter.
+- **Responsible layer:** Adapter registry contract, adapter resolver and generic generator.
+- **Correction:** The starter now declares explicit wildcard domain support; the generator no longer enforces the sample domain. Automatic stack selection prefers the domain-neutral adapter, while an explicitly selected stack can still prefer an exact-domain adapter. Product-specific Notes generation is not used as a generic chat-creation fallback.
+- **Regression:** `test_unknown_domain_uses_the_domain_neutral_starter_not_field_notes`, `test_auto_stack_prefers_generic_starter_over_product_specific_adapter` and `test_generates_for_an_unrelated_application_domain`.
+- **Evidence:** Implementation commits `27d24a1`, `6d96abd`, `729d254`, `09a1917`, `00e2f01` and `524208e` on `feat/project-creation-tools`.
+- **Status:** Active; CI validation pending.
+
+## CL-026 — Generate projects in isolation without executing generated source
+
+- **Date:** 2026-12-23
+- **Affected capability:** Chat-driven project creation, workspace persistence and security.
+- **Observed discovery:** Connecting an AI tool to a source generator creates a new trust boundary: model-produced contracts can contain credential-like text, generated files must not overwrite existing work, and generated application code must not be executed merely to validate a scaffold.
+- **Responsible layer:** Conversational tool dispatch, project creation engine and local workspace boundary.
+- **Correction:** The creation tool accepts only validated create contracts, invokes only the trusted domain-neutral starter, writes to a new workspace outside the Lab repository, rejects existing output, screens contract text for common embedded credentials, performs syntax checks without running generated app code, initializes a local Git repository and records commit/evidence in SQLite. Unsupported adapters are registered as blocked rather than silently redirected.
+- **Regression:** `test_creates_and_versions_a_project_for_an_unrelated_domain`, `test_unsupported_native_stack_is_registered_as_blocked_without_source`, `test_existing_output_is_never_overwritten` and `test_embedded_credentials_are_rejected_before_any_files_are_created`.
+- **Evidence:** Implementation commits `321c549`, `dcba096`, `3e3d081`, `55c3aad` and `58eaaaa` on `feat/project-creation-tools`.
+- **Status:** Active; CI validation pending.

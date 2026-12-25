@@ -64,13 +64,19 @@ class WebViewStarterGeneratorTests(unittest.TestCase):
         self.assertIn("&lt;script&gt;", html)
         self.assertNotIn("<script>alert(1)</script>", html)
 
-    def test_rejects_non_general_mobile_domain(self):
+    def test_generates_for_an_unrelated_application_domain(self):
         project = json.loads(CONTRACT.read_text(encoding="utf-8"))
-        project["project"]["domain"] = "local-notes"
-        source = Path(self.temp.name) / "wrong-domain.json"
+        project["project"]["id"] = "inventory-manager"
+        project["project"]["name"] = "Inventory Manager"
+        project["project"]["domain"] = "inventory"
+        project["brief"]["user_goal"] = "Create an inventory management application."
+        source = Path(self.temp.name) / "inventory.json"
         source.write_text(json.dumps(project), encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "general-mobile"):
-            generator.generate(source, self.output)
+        report = generator.generate(source, self.output)
+        self.assertEqual(report["adapter_id"], "python-webview-starter")
+        self.assertEqual(report["project_id"], "inventory-manager")
+        saved = json.loads((self.output / "project.json").read_text(encoding="utf-8"))
+        self.assertEqual(saved["project"]["domain"], "inventory")
 
     def test_rejects_non_empty_output_directory(self):
         self.output.mkdir()

@@ -34,6 +34,19 @@ For each proposed change, be able to state which real capability gap it closes a
 - Never invent repository state, capabilities, integrations, test executions, results or evidence. Clearly label verified facts, assumptions/inferences and unverified or pending work. If something was not checked or executed, say so plainly.
 - These rules supersede older provider-centric or standalone-chat architecture proposals wherever they conflict.
 
+## Conversational application creation — mandatory
+
+For every new application request, follow [the conversational creation protocol](docs/conversational-creation-protocol.md).
+
+- The user describes the application naturally in this ChatGPT conversation; do not ask them to repeat the brief in a separate UI.
+- Collaboratively clarify only decisions that materially affect behavior, data/privacy, platform, or delivery. Ask one essential question at a time.
+- Keep confirmed requirements, assumptions, unresolved questions, unsupported requests and deferred scope distinct.
+- Produce a reviewable project brief and acceptance criteria before invoking generation.
+- Never invoke project creation while brief.open_questions is non-empty.
+- Require explicit user approval of the reviewed specification before any state-changing creation action.
+- A later user correction supersedes the relevant earlier draft decision; update the specification and re-present affected scope before continuing.
+- ChatGPT remains the model and conversational interface. Do not add an external AI provider, API key, embedded chatbot or replacement chat interface.
+
 ## Manual GitHub repository handoff
 
 For client-project creation and modification, follow [`docs/chatgpt-github-operations.md`](docs/chatgpt-github-operations.md). The user creates a client repository manually and supplies its GitHub URL in the ChatGPT conversation. ChatGPT normalizes and verifies the repository, performs authorized branch/commit/PR operations, and records evidence. The local Lab engine must not claim remote GitHub publication or remote test execution unless those operations actually occurred. Client repositories remain independent; never write to their default branches or merge/release without explicit authorization.

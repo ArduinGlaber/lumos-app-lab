@@ -1,6 +1,6 @@
 # Lumos App Lab
 
-Lumos App Lab is an independent application factory operated through ChatGPT. See the repository mission charter and ChatGPT/GitHub operations protocol for governing architecture and project handoff.
+Lumos App Lab is an independent application factory operated through ChatGPT. See the repository mission charter, [conversational creation protocol](../docs/conversational-creation-protocol.md) and ChatGPT/GitHub operations protocol for governing architecture and project handoff.
 
 ## Generic Python/SQLite web applications
 

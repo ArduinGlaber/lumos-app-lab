@@ -27,6 +27,8 @@ class ProjectCreationToolTests(unittest.TestCase):
         self.contract["project"]["name"] = "Inventory Manager"
         self.contract["project"]["domain"] = "inventory"
         self.contract["brief"]["user_goal"] = "Create an inventory management application."
+        # This fixture represents a reviewed, complete brief; unresolved-question behavior is tested separately.
+        self.contract["brief"]["open_questions"] = []
         self.contract["target"]["stack"] = "auto"
 
     def tearDown(self):
@@ -115,6 +117,16 @@ class ProjectCreationToolTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Possible credential detected"):
             create_project_from_spec(contract, self.database, self.workspace)
         self.assertFalse((self.workspace / "inventory-manager").exists())
+
+    def test_unresolved_conversational_brief_questions_block_generation(self):
+        contract = copy.deepcopy(self.contract)
+        contract["brief"]["open_questions"] = [
+            "Should records be shared across multiple users?"
+        ]
+        with self.assertRaisesRegex(ValueError, "unresolved questions"):
+            create_project_from_spec(contract, self.database, self.workspace)
+        self.assertFalse(self.workspace.exists())
+        self.assertFalse(self.database.exists())
 
     def test_tool_rejects_modification_contracts(self):
         contract = copy.deepcopy(self.contract)

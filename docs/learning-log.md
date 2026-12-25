@@ -395,3 +395,17 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - **Evidence:** PR #71 run [51811854634](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51811854634), attempt 1; the picker test's fallback path did not trigger the Activity, while the camera test's native accessibility-node tap succeeded.
 - **General lesson:** Coordinate spaces must be converted explicitly between CSS pixels, density-independent pixels and physical Android screen pixels.
 - **Status:** Fix implemented; CI verification pending.
+
+
+## CL-037 — Do not combine Android NDK ABI filters with ABI splits
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android APK size optimization, PR #71.
+- **Observed failure:** The Android reference build stopped while configuring project `:app`, before compilation or artifact creation.
+- **Root cause:** The Gradle template declared `ndk abiFilters 'arm64-v8a', 'x86_64'` in `defaultConfig` and also declared the same architectures in `splits.abi`. Android Gradle rejects these overlapping selectors as conflicting configuration.
+- **Responsible layer:** Android Gradle build configuration.
+- **Correction:** Use `splits.abi` as the sole architecture selector; retain separate ARM64 and x86_64 outputs and disable the universal APK.
+- **Regression:** `lab/adapters/android-webview/tests/test_abi_packaging.py` checks the single ABI-selection mechanism and verifies that the workflow publishes only the ARM64 APK while the emulator installs x86_64.
+- **Evidence:** PR #71 run [51825587970](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51825587970), failed at Gradle project configuration with the explicit conflicting-filter diagnostic.
+- **General lesson:** Do not configure the same build dimension through two competing selectors; keep one source of truth and test both produced variants.
+- **Status:** Configuration corrected; regression and Android CI verification pending.

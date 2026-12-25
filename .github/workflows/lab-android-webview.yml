@@ -76,6 +76,9 @@ jobs:
           mkdir -p "$RUNNER_TEMP/android-app/app/src/main/python/web"
           cp lab/adapters/android-webview/runtime/loopback_host.py "$RUNNER_TEMP/android-app/app/src/main/python/loopback_host.py"
           cp -a "$RUNNER_TEMP/generated/web/." "$RUNNER_TEMP/android-app/app/src/main/python/web/"
+          mkdir -p "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated"
+          cp lab/adapters/android-webview/e2e/ForceStopPersistencePrepareTest.java "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated/"
+          cp lab/adapters/android-webview/e2e/ForceStopPersistenceVerifyTest.java "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated/"
           cd "$RUNNER_TEMP/android-app"
           gradle --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
           mkdir -p "$RUNNER_TEMP/apk"
@@ -123,6 +126,9 @@ jobs:
             adb shell am force-stop org.lumos.generated
             sleep 2
             gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon --stacktrace :app:connectedDebugAndroidTest
+            # Keep shell state and the prepare/force-stop/verify sequence in one Bash process.
+            bash "$GITHUB_WORKSPACE/lab/adapters/android-webview/e2e/run_force_stop_persistence.sh"
+            grep -qE 'OK \([0-9]+ tests?\)' "$RUNNER_TEMP/force-stop-verify.txt"
             adb logcat -d -t 3000 | grep -E "Python|Chaquopy|chromium|AndroidRuntime|Lumos" | tail -100 || true
       - name: Upload Android instrumentation reports
         if: always()

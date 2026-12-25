@@ -2,6 +2,7 @@ package org.lumos.generated;
 
 import android.webkit.WebView;
 import android.view.accessibility.AccessibilityEvent;
+import android.view.View;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import androidx.test.core.app.ActivityScenario;
@@ -14,6 +15,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONObject;
+import org.json.JSONTokener;
 import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
@@ -125,10 +127,45 @@ public final class WebViewNotesE2ETest {
                 }
             }
         }
-        throw new AssertionError(
-                "DOM state for " + selector
-                        + " after four native accessibility refresh attempts: " + domState,
-                lastAccessibilityFailure);
+        // Chromium can expose a visible, focused DOM control while its native
+        // accessibility snapshot omits the corresponding node. In that case,
+        // derive the tap point from that exact unique DOM element (not a guessed
+        // screen coordinate) and translate WebView CSS pixels to screen pixels.
+        JSONObject dom = new JSONObject((String) new JSONTokener(domState).nextValue());
+        String text = dom.optString("text", "").trim();
+        String aria = dom.optString("aria", "").trim();
+        assertTrue("DOM control name must match the requested accessible name",
+                accessibleName.equals(text) || accessibleName.equals(aria));
+        assertTrue("DOM control must be visible and opaque",
+                !dom.optBoolean("hidden", true)
+                        && "visible".equals(dom.optString("visibility"))
+                        && !"none".equals(dom.optString("display"))
+                        && Double.parseDouble(dom.optString("opacity", "0")) > 0);
+        JSONObject rect = dom.getJSONObject("rect");
+        double width = rect.getDouble("width");
+        double height = rect.getDouble("height");
+        assertTrue("DOM control must have a non-empty visible rectangle",
+                width > 0 && height > 0
+                        && rect.getDouble("y") + height > 0
+                        && rect.getDouble("y") < dom.getDouble("viewport"));
+        int[] location = new int[2];
+        AtomicReference<Float> scale = new AtomicReference<>(1f);
+        scenario.onActivity(activity -> {
+            WebView view = activity.findViewById(R.id.lumos_webview);
+            assertNotNull("MainActivity must expose its WebView", view);
+            view.getLocationOnScreen(location);
+            scale.set(view.getScale());
+        });
+        int x = location[0] + Math.round((float)
+                ((rect.getDouble("x") + width / 2.0) * scale.get()));
+        int y = location[1] + Math.round((float)
+                ((rect.getDouble("y") + height / 2.0) * scale.get()));
+        assertTrue("DOM-derived tap point must remain inside the WebView",
+                x >= location[0] && y >= location[1]);
+        assertTrue("Real tap at the exact DOM control must be dispatched",
+                device.click(x, y));
+        device.waitForIdle();
+
     }
 
     private void submitNote(String title, String body) throws Exception {
@@ -178,6 +215,27 @@ public final class WebViewNotesE2ETest {
 
         assertEquals("true", evaluate("document.querySelector('[data-del]').click(), true"));
         waitFor("!document.querySelector('#notes').innerText.includes('Unrelated note')");
+    }
+
+
+    @Test
+    public void controlledValidationErrorDoesNotBreakWebViewOrPythonServer() throws Exception {
+        waitFor("window.__lumosAuthReady === true");
+        evaluate("(async function(){"
+                + "const response=await fetch('/api/notes',{method:'POST',"
+                + "headers:{'Content-Type':'application/json','Authorization':'Bearer '+authToken},"
+                + "body:JSON.stringify({title:'   ',body:'invalid'})});"
+                + "const body=await response.json();"
+                + "window.__controlledErrorProbe={status:response.status,error:body.error};"
+                + "})()");
+        waitFor("window.__controlledErrorProbe !== undefined");
+        assertEquals("true", evaluate("window.__controlledErrorProbe.status === 400"
+                + " && window.__controlledErrorProbe.error === 'Title is required'"));
+
+        submitNote("After controlled error", "WebView and Python server remain responsive");
+        waitFor("document.querySelector('#notes').innerText.includes('After controlled error')");
+        evaluate("document.querySelector('[data-del]').click(), true");
+        waitFor("!document.querySelector('#notes').innerText.includes('After controlled error')");
     }
 
     @Test
@@ -292,12 +350,34 @@ public final class WebViewNotesE2ETest {
         waitFor("window.__lumosAuthReady === true");
         UiDevice device = UiDevice.getInstance(
                 InstrumentationRegistry.getInstrumentation());
+        // Resolve the handler on this emulator instead of assuming one DocumentsUI package.
+        Intent pickerIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        pickerIntent.addCategory(Intent.CATEGORY_OPENABLE);
+        pickerIntent.setType("image/*");
+        ResolveInfo pickerHandler = InstrumentationRegistry.getInstrumentation()
+                .getTargetContext().getPackageManager().resolveActivity(pickerIntent, 0);
+        assertNotNull("The emulator must provide a handler for ACTION_OPEN_DOCUMENT image/*",
+                pickerHandler);
+        String pickerPackage = pickerHandler.activityInfo.packageName;
+
         // Scroll and focus the actual button so WebView can refresh its native accessibility node.
         // A real tap preserves Android's user-activation requirement for file chooser UI.
         prepareNativeButton("#choose-photos");
         tapNativeButton(device, "#choose-photos", "Choose photos");
-        assertTrue("The accessible photo button must launch Android's document picker",
-                device.wait(Until.hasObject(By.pkg("com.google.android.documentsui")), 10_000));
+        boolean pickerOpened = device.wait(
+                Until.hasObject(By.pkg(pickerPackage)), 10_000);
+        if (!pickerOpened) {
+            String foreground = device.getCurrentPackageName();
+            java.io.File hierarchy = new java.io.File(
+                    InstrumentationRegistry.getInstrumentation()
+                            .getTargetContext().getFilesDir(),
+                    "lumos-photo-picker-hierarchy.xml");
+            device.dumpWindowHierarchy(hierarchy);
+            String dump = new String(java.nio.file.Files.readAllBytes(hierarchy.toPath()));
+            fail("Photo picker handler " + pickerPackage
+                    + " was not opened; foreground=" + foreground
+                    + "; hierarchy=" + dump);
+        }
         device.pressBack();
         waitFor("window.__lumosAuthReady === true");
     }

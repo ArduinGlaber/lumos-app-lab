@@ -1,65 +1,42 @@
-# Android WebView security and MEmu verification
+# Android WebView security and validation — Block 2 closure
 
-## Verified implementation on the current main baseline
+## Validated implementation
 
-The shared runtime in lab/adapters/android-webview/runtime/loopback_host.py binds only to 127.0.0.1:8765, requires Authorization: Bearer <session-token> for every /api/* request, compares tokens with hmac.compare_digest, and rejects missing or incorrect credentials with HTTP 401. Android MainActivity generates a 256-bit token with SecureRandom for each Activity session. Release tokens are not written to persistent storage or logs. Bundled static web assets are intentionally public so WebView can load its first document; API reads and writes remain authenticated.
+The shared runtime in `lab/adapters/android-webview/runtime/loopback_host.py` binds only to `127.0.0.1:8765`, requires `Authorization: Bearer <session-token>` for every `/api/*` request, compares tokens with `hmac.compare_digest`, and rejects missing or incorrect credentials with HTTP 401. Android generates a 256-bit per-Activity token using `SecureRandom`. Release builds do not persist the token or write it to logs. Bundled static assets remain accessible to the trusted local WebView; API reads and writes require authentication.
 
-## Local regression and repository secret scan
+The repository secret scanner is heuristic. It checks tracked text files for common private-key/provider-token patterns and high-entropy values assigned to secret-like names. A clean result is not a complete secret-scanning certification and does not scan the full Git history.
 
-From the repository root:
+## Final CI evidence
 
-    python3 -m unittest discover -s lab/adapters/android-webview/tests -v
-    python3 lab/adapters/android-webview/security_scan.py
+- Android workflow [#51834463118](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118): success; all three jobs completed successfully.
+- Contract/generator regression [#51834463124](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463124): success; all three jobs completed successfully.
+- Validated commit: `ccd4b8b308b600a79580c3c5a26161e1ad569c5e`.
+- Field Notes Android instrumentation: 10 tests, 0 failures, 0 errors.
+- Independent Hello Lumos generic WebView/API build and emulator checks: passed.
+- Host-side persistence: prepare 1/1, external force-stop and relaunch without reinstall, verify 1/1; app UID before force-stop: `10211`.
+- Instrumentation report: [artifact 17868285480](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118/artifacts/17868285480).
+- Independent Hello Lumos instrumentation: [artifact 17868405723](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118/artifacts/17868405723).
 
-The scanner is heuristic: it scans tracked text files for private-key markers, common provider-token patterns, and high-entropy values assigned to secret-like names. A clean scan is not a full secret-scanning certification or a historical Git scan.
+## Physical-device acceptance and lightweight artifact
 
-## Latest CI evidence — PASS, MEmu still pending
+The user installed the ARM64 APK on the Xiaomi Redmi 10 and confirmed: “Instalé y todo perfecto”.
 
-- Validated code commit: `b6154bc21b2c517dc8fbb62c1ff6bded0906ffec`.
-- Android workflow run [#238](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51817582291): completed successfully.
-- Learning catalog, loopback authentication tests, heuristic secret scan, Python syntax checks, APK build and KVM preparation: passed.
-- Android instrumentation report: 10 tests, 0 failures, 0 errors. This includes real Save/Delete taps, the native `ACTION_OPEN_DOCUMENT` picker, native camera launch, CRUD, and force-stop prepare/verify in separate processes.
-- Independent Hello Lumos generic WebView/API build and Android emulator smoke test: passed in the same workflow run.
-- Debug APK artifact: [lumos-field-notes-android-reference](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51817582291/artifacts/17860637632), compressed artifact size 21,068,549 bytes. APK SHA-256: `ff44440bd45f451eb90836c76fa7136b43bb3db6320fdefe10b6e39fac903f16`.
+- APK: `lumos-field-notes-arm64-v8a-debug.apk`
+- ABI: `arm64-v8a`
+- APK size: 24,138,700 bytes (about 23.0 MiB)
+- APK SHA-256: `5cae5ebe1aaf057b49db040f14acd389d02e1454825b5a994940cf9c2351340d`
+- GitHub artifact: [lumos-android-arm64-light, artifact 17867637025](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118/artifacts/17867637025), compressed artifact size 13,936,980 bytes.
 
-## MEmu acceptance — NO VERIFICADO in this engineering session
+The x86_64 APK is used for emulator tests and is not included in the user-facing ARM64 artifact. Keep the smallest viable artifact without compromising installability, integrity, functionality or checksum verification.
 
-This environment has no MEmu installation, `adb` executable, attached Android device, or `/dev/kvm`. CI Android emulator success is not a MEmu test. The script below is prepared for the Windows host where MEmu runs. It installs the debug APK, checks the app process and logcat, verifies the listener address from Android `/proc/net/tcp`, proves missing/invalid credentials return 401, writes through the authenticated API, then performs external force-stop -> relaunch -> fresh-token recovery without reinstalling or clearing app data.
+## MEmu status — not executed
 
-### 1. Enable MEmu ADB and connect
+MEmu was not available in the engineering session; no MEmu run is claimed. Android CI emulator and physical Redmi 10 validation passed. The MEmu host script remains at `lab/adapters/android-webview/memu_verify.py` for a future Windows/MEmu environment. Treat MEmu as an additional environment-specific check, not as a result already achieved.
 
-Enable ADB in MEmu settings and start the Android instance. In PowerShell:
+## Scope and integration boundary
 
-    adb version
-    adb devices -l
+This is a validated debug/reference adapter, not a production security certification. The debug build exposes a private debug-only token file to the CI harness through `run-as`; do not distribute it as a production release. A successful reference-app run does not prove every arbitrary generated app or OEM/native adapter.
 
-If the instance is not listed, connect using the ADB endpoint shown by your MEmu installation. The common local endpoint is often 127.0.0.1:21503, but verify it in your MEmu configuration:
+PR #71 remains open and unmerged. This documentation closes the Block 2 validation record only; it does not authorize a merge or release. No changes to `main` were made as part of this closure.
 
-    adb connect 127.0.0.1:21503
-    adb devices -l
-
-Use the exact serial reported by adb devices -l.
-
-### 2. Obtain the debug APK
-
-Download artifact `lumos-field-notes-android-reference` from the successful GitHub Actions run #238:
-https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51817582291
-
-Artifact: https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51817582291/artifacts/17860637632
-
-Extract the APK to a known path, for example `C:\\Lumos\\lumos-field-notes-reference-debug.apk`. Verify its SHA-256 against `ff44440bd45f451eb90836c76fa7136b43bb3db6320fdefe10b6e39fac903f16`. This is a debug test artifact built from validated Lab commit `b6154bc21b2c517dc8fbb62c1ff6bded0906ffec`, not a release APK.
-
-### 3. Run from the repository root in PowerShell
-
-Replace the serial with the exact value shown by adb devices -l:
-
-    python .\lab\adapters\android-webview\memu_verify.py --serial 127.0.0.1:21503 --apk C:\Lumos\lumos-field-notes-reference-debug.apk
-
-The script emits PASS markers for process launch, HTTP 401 rejection, exact loopback bind, authenticated data creation, fresh token after relaunch, persisted SQLite recovery, and absence of crash signatures in logcat. It exits non-zero on a failed assertion, does not uninstall the app or clear app data, and removes its temporary ADB forward.
-
-## Scope limits
-
-- CI emulator and Redmi 10 validation do not substitute for MEmu.
-- A successful MEmu run validates this Android WebView reference path, not every generated app, OEM, or native adapter.
-- The debug APK exposes a private debug-only token file to run-as for test harness access; do not distribute it as a production release.
-- Generic create/modify and APK-recovery capability validation remains in the separate blocked block.
+See [Block 2 closure](block-2-closure.md) and [continuous learning log](learning-log.md).

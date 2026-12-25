@@ -77,3 +77,72 @@ The latter two require a separate diagnosis; they are not dismissed as emulator 
 ## Current conclusion
 
 Lumos is a useful prototype and a tested Field Notes vertical slice, but is not yet a reusable multi-project laboratory. The first safe correction is to make workflow responsibilities honest and separate generic contract validation from Field Notes generator/reference-app regression. Subsequent work must establish adapter contracts and durable project lifecycle before expanding generators.
+
+
+## Adapter routing correction (branch `feat/adapter-registry-routing`)
+
+- Added an explicit `lab/adapters/registry.json` capability registry.
+- Added optional `project.domain` to the project contract; the Field Notes fixture is explicitly `local-notes`.
+- The planner now resolves by stack, platform, domain, frontend and backend.
+- The implemented `python-webview` adapter is restricted to the `local-notes` domain and declares its generator and stages.
+- `kotlin-compose` is registered as `planned`, with no executable generator or build pipeline. The planner reports the limitation and does not schedule Python/WebView generation.
+- Unknown domains do not fall back to Field Notes.
+- Regression tests cover Kotlin/Compose routing and unknown-domain rejection.
+
+Validation status: source changes are committed on an isolated branch; GitHub Actions validation is pending. This is not yet evidence of a working Kotlin/Compose generator or an end-to-end non-notes app.
+
+
+## External project comparison — WhatsApp Bulk
+
+Repository inspected at commit `c2ac66da963253c33a41ab12caf3a1bdc2be415b`; no files were copied or modified.
+
+- The actual application source is Kotlin + Jetpack Compose, with an Android `ComponentActivity` and a static Compose home screen. The visible campaign/destination/queue cards are placeholders; the primary action has no implementation yet.
+- Build configuration uses Android Gradle Plugin 8.10.1, Kotlin/Compose plugin 2.1.20, Java 17, compile SDK 36 and min SDK 30.
+- The app Gradle dependencies contain Compose/AndroidX and JUnit, but no Room dependency. The README and architecture/database documents describe Room/SQLite as planned, not implemented.
+- The only current unit-test source is the generated ExampleUnitTest; the workflow runs unit tests, lint and debug APK assembly, then uploads the APK.
+- Therefore WhatsApp Bulk currently proves that a separate Kotlin/Compose Android repository and its own CI/build lifecycle exist. It does not yet prove a completed campaign workflow, persistent Room model, destination handling, or a reusable Kotlin generator in Lumos.
+
+Adapter implication: Kotlin/Compose is a valid distinct target stack, but Lumos must keep it explicitly unavailable for automated generation until it has an implemented generator/build contract and tests. The registry entry is intentionally marked `planned`, not `implemented`.
+
+
+## Existing-project modification boundary — PR #11
+
+PR #11 remains an independent draft based directly on `main`; it is not included in the PR #12 → PR #13 branch chain.
+
+Its current `brief.mode=modify` plan adds inspection, impact analysis, preservation of tests, minimal changes and repository-native test/build stages. However:
+- It returns `resolved_adapter` directly from the requested stack without consulting the adapter registry.
+- It describes `apply_minimal_approved_changes` as a planned stage but does not implement repository checkout/edit/commit execution.
+- Its own PR description correctly states that source changes and platform builds still happen in the target repository workflow and require review.
+
+Integration requirement: before any modification executor is built, the modify planner must use the same adapter capability registry and refuse unsupported stack/platform combinations. The PR topology must also be reconciled so the schema and planner changes from PR #11 and PR #12 are not silently lost or duplicated.
+
+
+## CI evidence update
+
+- PR #13 run `51397752714`: generic contract validation, learning catalog tests, Lab UI tests, registry schema/routing regressions, and the dedicated Field Notes generator regression all completed successfully.
+- A follow-up run `51397961346` was triggered after correcting workflow path filters to watch both the adapter registry and its schema. Its generic validation job completed successfully; the generator regression was still running at the time of this audit update.
+- Android reference-app runs `51397752729` and `51397961424` were still running at the time of this update. Their outcome is not yet counted as pass/fail.
+- The WebView teardown fix is being evaluated separately in PR #14; its Android instrumentation run `51397467449` had not completed yet.
+
+These results validate the Python planner/registry tests and Field Notes generator path only.
+- Follow-up run `51397961346` completed successfully for both generic contract validation and Field Notes generator regression after the workflow path-filter correction, including the adapter registry and its schema.
+ They do not validate a Kotlin/Compose generator or complete a non-notes application.
+
+
+## Capability matrix — current evidence
+
+| Capability | Classification | Evidence / limit |
+|---|---|---|
+| Generic project contract validation | Implemented, tested | CI run 51397961346 passed contract, Lab UI and registry tests. |
+| Adapter registry and create-plan routing | Implemented, tested for current cases | Python/WebView resolves only for local-notes; Kotlin/Compose and unknown-domain regression tests pass. |
+| Python + WebView source generation | Implemented, specialized | Field Notes fixture generation and generated tests pass; not a general-purpose app generator. |
+| Android WebView packaging | Implemented for reference app | APK builds; instrumentation is still under investigation and physical-device evidence is separate. |
+| Kotlin + Jetpack Compose generation | Not implemented | Registry status is planned; no Lumos generator or build adapter exists. |
+| Existing-project modification | Contract/plan only | PR #11 does not execute checkout, edits, commits or target-repository tests. |
+| Lumos workspace UI | Prototype | Static fixtures; prompts are local session drafts; project/activity API returns 404. |
+| Durable project registry and resume | Not implemented | No persistent project database or event/evidence store is connected to the UI. |
+| APK inspection/recovery | Not implemented | No executable inspection/reconstruction workflow demonstrated. |
+| Security/provenance | Partial | Android session token, FileProvider and checksum exist; artifact provenance, toolchain pinning and multi-project privacy evidence remain incomplete. |
+| WhatsApp Bulk as independent target | Partial external reference | Separate Kotlin/Compose repo and build workflow; app functionality and Room persistence are still planned. |
+
+The lab is therefore not yet an end-to-end multi-project factory. The validated boundary is contract validation + adapter selection for the current Field Notes reference case; other stacks must remain blocked until their adapter pipelines are implemented and tested.

@@ -1,0 +1,67 @@
+{
+  "registry_version": 1,
+  "purpose": "Explicit adapter capability registry. A declared stack is not executable unless its adapter has an implemented generator and pipeline.",
+  "adapters": [
+    {
+      "id": "python-webview",
+      "stack": "python-webview",
+      "status": "implemented",
+      "platforms": [
+        "android"
+      ],
+      "domains": [
+        "local-notes"
+      ],
+      "frontends": [
+        "html-css-js"
+      ],
+      "backends": [
+        "python"
+      ],
+      "generator": "lab/engine/generate_web_python.py",
+      "generation_stages": [
+        "generate_python_web_source"
+      ],
+      "verification_stages": [
+        "run_generated_unit_and_static_checks"
+      ],
+      "platform_stages": [
+        "build_debug_apk",
+        "run_android_emulator_tests"
+      ],
+      "platform_blockers": [
+        "Android packaging and emulator validation are reference-app evidence only; physical-device acceptance remains a separate gate."
+      ],
+      "capabilities": [
+        "local-crud",
+        "sqlite-persistence",
+        "offline-web-ui",
+        "private-photo-attachments"
+      ]
+    },
+    {
+      "id": "kotlin-compose",
+      "stack": "kotlin-compose",
+      "status": "planned",
+      "platforms": [
+        "android"
+      ],
+      "domains": [
+        "messaging",
+        "general-mobile"
+      ],
+      "frontends": [
+        "native"
+      ],
+      "backends": [
+        "none"
+      ],
+      "generator": null,
+      "generation_stages": [],
+      "verification_stages": [],
+      "platform_stages": [],
+      "platform_blockers": [],
+      "capabilities": []
+    }
+  ]
+}

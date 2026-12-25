@@ -12,6 +12,8 @@ on:
     paths:
       - 'lab/PROJECT_SPEC.schema.json'
       - 'lab/engine/**'
+      - 'lab/adapters/registry.json'
+      - 'lab/adapters/ADAPTER.schema.json'
       - 'lab/tests/**'
       - 'lab/examples/**'
       - 'lab/knowledge/**'
@@ -23,6 +25,8 @@ on:
     paths:
       - 'lab/PROJECT_SPEC.schema.json'
       - 'lab/engine/**'
+      - 'lab/adapters/registry.json'
+      - 'lab/adapters/ADAPTER.schema.json'
       - 'lab/tests/**'
       - 'lab/examples/**'
       - '.github/workflows/lab-project-contract.yml'

@@ -1,7 +1,7 @@
 """Conservative APK inspection and partial-recovery inventory.
 
-This module never executes APK contents. Android binary XML/resources are identified,
-not falsely presented as decoded source. All archive paths and expansion sizes are checked.
+This module never executes APK contents. Binary manifest metadata is decoded selectively;
+compiled resources and bytecode are inventoried, not presented as original source.
 """
 from __future__ import annotations
 
@@ -142,7 +142,7 @@ def inspect_apk(path: str) -> dict[str, Any]:
                 "original_source_recovered": False,
                 "limitations": [
                     "DEX bytecode is not the original source code.",
-                    "Binary AndroidManifest.xml and resources.arsc are inventoried but not decoded by this dependency-free inspector.",
+                    "Binary AndroidManifest.xml is decoded for selected metadata only; resources.arsc remains inventoried but is not decoded by this dependency-free inspector.",
                     "Obfuscated, encrypted, packed or dynamically downloaded code may not be represented by this inventory.",
                     "No APK code is executed and no signing identity is trusted by this report.",
                 ],
@@ -295,8 +295,8 @@ def recover_apk(path: str, output_dir: str, *, use_jadx: bool = False, use_apkto
         "- Original source recovered: NO\n"
         "- Buildable project reconstructed: NO\n\n"
         "Packaged assets, resources and compiled components are preserved under recovered/.\n"
-        "DEX files are compiled bytecode, not original source. Binary Android XML and resource\n"
-        "tables require dedicated decoding tools. Review extracted files as untrusted input.\n"
+        "DEX files are compiled bytecode, not original source. The manifest summary decodes selected\n"
+        "metadata; full resource-table decoding requires dedicated tools. Review extracted files as untrusted input.\n"
     )
     (destination / "README.md").write_text(readme, encoding="utf-8")
     return report

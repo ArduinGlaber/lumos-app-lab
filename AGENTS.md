@@ -44,6 +44,8 @@ For every new application request, follow [the conversational creation protocol]
 - Produce a reviewable project brief and acceptance criteria before invoking generation.
 - Never invoke project creation while brief.open_questions is non-empty.
 - Require explicit user approval of the reviewed specification before any state-changing creation action.
+- After project registration, use `lab/engine/approval_flow.py` for ordered implementation-plan, implementation, verification and delivery checkpoints; require the preceding checkpoint approval before the next protected action.
+- Treat checkpoint events as an audit/workflow record, not proof of user identity or message origin. Never claim cryptographic or authenticated approval.
 - A later user correction supersedes the relevant earlier draft decision; update the specification and re-present affected scope before continuing.
 - ChatGPT remains the model and conversational interface. Do not add an external AI provider, API key, embedded chatbot or replacement chat interface.
 

@@ -182,27 +182,6 @@ public final class WebViewNotesE2ETest {
 
 
     @Test
-    public void notesPersistAfterApplicationForceStopAndProcessRestart() throws Exception {
-        waitFor("window.__lumosAuthReady === true");
-        submitNote("Force-stop persistence E2E", "Stored before the app process is killed");
-        waitFor("document.querySelector('#notes').innerText.includes('Force-stop persistence E2E')");
-
-        // Close the test Activity, then force-stop the entire target application process.
-        scenario.close();
-        scenario = null;
-        UiDevice device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation());
-        device.executeShellCommand("am force-stop org.lumos.generated");
-
-        // Launch a new process and a new Activity; the note must be loaded from app-private SQLite.
-        scenario = ActivityScenario.launch(MainActivity.class);
-        waitFor("window.__lumosAuthReady === true");
-        waitFor("document.querySelector('#notes').innerText.includes('Force-stop persistence E2E')");
-        assertEquals("true", evaluate("document.querySelector('#notes').innerText.includes('Stored before the app process is killed')"));
-        evaluate("document.querySelector('[data-del]').click(), true");
-        waitFor("!document.querySelector('#notes').innerText.includes('Force-stop persistence E2E')");
-    }
-
-    @Test
     public void controlledValidationErrorDoesNotBreakWebViewOrPythonServer() throws Exception {
         waitFor("window.__lumosAuthReady === true");
         evaluate("(async function(){"

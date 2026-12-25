@@ -19,10 +19,15 @@ Laboratorio autónomo para crear, modificar y recuperar aplicaciones desde descr
 ## Mejora continua
 Cada fallo en cualquier aplicación presente o futura se analiza como posible aprendizaje para el laboratorio: causa raíz, capa responsable, lección generalizable, corrección en la capa adecuada, regresión y evidencia de verificación. Consulta [Ciclo de aprendizaje continuo](docs/continuous-learning-loop.md).
 
-## Estado actual
-El primer vertical slice valida contratos de proyecto y genera una aplicación local de notas con Python + HTML/CSS/JS. El adaptador Android usa Chaquopy y WebView. Es un prototipo acotado, no un generador universal.
+## Estado actual verificado (2026-12-25)
+- La rama `main` contiene la base integrada de contratos, generación Python/SQLite, registro durable de proyectos, planes de modificación, inspección/recuperación de APK, aprendizaje continuo y handoff GitHub operado por ChatGPT.
+- El adaptador Android WebView de referencia pasó la CI de extremo a extremo, incluidas cámara, selector nativo de fotografías, adjuntos, pulsaciones UIAutomator y persistencia tras `force-stop`/relanzamiento. Evidencia: [CI Android run 51799038894](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51799038894). El usuario confirmó además la validación física en Xiaomi Redmi 10.
+- Hello Lumos pasó su workflow independiente en esa misma corrida. Estos casos son validaciones, no límites del dominio del laboratorio.
+- El PR #68 fue integrado en `main` mediante merge commit `b00b6ba48c7a5a10e446abc9b028b4bc4458f27b`.
+- La rama `feat/kotlin-compose-starter` y PR #30 permanecen en borrador, separados de `main`; no forman parte del baseline validado.
+- Las capacidades y límites precisos se mantienen en [estado de capacidades](docs/factory-capability-status.md). Las lecciones reutilizables están en `lab/knowledge/lessons.json` y su historial humano en `docs/learning-log.md`.
 
-La interfaz propia del laboratorio se encuentra en `lab/ui/`: una shell web mobile-first con Chat, Proyectos y Actividad. En esta primera entrega los datos son fixtures, los mensajes se guardan como borradores de sesión y todavía no existe conexión con un proveedor de IA, registro persistente de proyectos ni sincronización GitHub. Consulta `lab/ui/README.md` para ejecutar y conocer sus límites.
+La interfaz propia del laboratorio se encuentra en `lab/ui/`; consulta `lab/ui/README.md` para distinguir las capacidades de interfaz disponibles de los flujos que todavía requieren integración adicional.
 
 ## Estructura
 - `lab/ui/`: interfaz del producto Lumos App Lab y servidor local.

@@ -123,6 +123,19 @@ jobs:
             adb shell am force-stop org.lumos.generated
             sleep 2
             gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon --stacktrace :app:connectedDebugAndroidTest
+            # Force-stop persistence is orchestrated outside instrumentation: force-stopping
+            # the target package also kills an instrumentation process hosted in that package.
+            TEST_SRC="$GITHUB_WORKSPACE/lab/adapters/android-webview/e2e"
+            TEST_DST="$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated"
+            mkdir -p "$TEST_DST"
+            cp "$TEST_SRC/ForceStopPersistencePrepareTest.java" "$TEST_DST/"
+            cp "$TEST_SRC/ForceStopPersistenceVerifyTest.java" "$TEST_DST/"
+            gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon :app:assembleDebugAndroidTest
+            gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.lumos.generated.ForceStopPersistencePrepareTest
+            adb shell am force-stop org.lumos.generated
+            adb shell am start -n org.lumos.generated/.MainActivity
+            sleep 5
+            gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.lumos.generated.ForceStopPersistenceVerifyTest
             adb logcat -d -t 3000 | grep -E "Python|Chaquopy|chromium|AndroidRuntime|Lumos" | tail -100 || true
       - name: Upload Android instrumentation reports
         if: always()

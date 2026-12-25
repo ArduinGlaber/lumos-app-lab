@@ -109,7 +109,7 @@ public final class WebViewNotesE2ETest {
                 + "hidden:element.hidden,display:style.display,visibility:style.visibility,"
                 + "opacity:style.opacity,focused:document.activeElement===element,"
                 + "rect:{x:rect.x,y:rect.y,width:rect.width,height:rect.height},"
-                + "scrollY:window.scrollY,viewport:window.innerHeight});})()");
+                + "scrollY:window.scrollY,viewport:window.innerHeight,viewportWidth:window.innerWidth});})()");
         AssertionError lastAccessibilityFailure = null;
         // A Chromium renderer restart can leave WebView's native accessibility snapshot
         // temporarily incomplete even after the DOM has recovered. Retry only the
@@ -149,25 +149,38 @@ public final class WebViewNotesE2ETest {
                         && rect.getDouble("y") + height > 0
                         && rect.getDouble("y") < dom.getDouble("viewport"));
         int[] location = new int[2];
-        AtomicReference<Float> scale = new AtomicReference<>(1f);
-        AtomicReference<Float> density = new AtomicReference<>(1f);
+        AtomicReference<Integer> viewWidth = new AtomicReference<>(0);
+        AtomicReference<Integer> viewHeight = new AtomicReference<>(0);
         scenario.onActivity(activity -> {
             WebView view = activity.findViewById(R.id.lumos_webview);
             assertNotNull("MainActivity must expose its WebView", view);
             view.getLocationOnScreen(location);
-            scale.set(view.getScale());
-            density.set(view.getResources().getDisplayMetrics().density);
+            viewWidth.set(view.getWidth());
+            viewHeight.set(view.getHeight());
         });
-        // DOM rectangles are CSS pixels; UiDevice.click expects physical screen pixels.
-        // Convert by Android display density and WebView page scale before adding
-        // the WebView's physical screen origin.
-        float cssToScreen = density.get() * scale.get();
-        int x = location[0] + Math.round((float)
-                ((rect.getDouble("x") + width / 2.0) * cssToScreen));
-        int y = location[1] + Math.round((float)
-                ((rect.getDouble("y") + height / 2.0) * cssToScreen));
-        assertTrue("DOM-derived tap point must remain inside the WebView",
-                x >= location[0] && y >= location[1]);
+        // getBoundingClientRect() and window.innerWidth share CSS-pixel coordinates.
+        // Map that viewport to the actual measured WebView width instead of multiplying
+        // density by getScale(): getScale() can already include viewport/page scaling,
+        // which otherwise double-counts it and can produce off-display coordinates.
+        double viewportWidth = dom.getDouble("viewportWidth");
+        assertTrue("WebView and DOM viewport widths must be positive",
+                viewWidth.get() > 0 && viewportWidth > 0);
+        double cssToScreen = viewWidth.get() / viewportWidth;
+        int x = location[0] + (int) Math.round(
+                (rect.getDouble("x") + width / 2.0) * cssToScreen);
+        int y = location[1] + (int) Math.round(
+                (rect.getDouble("y") + height / 2.0) * cssToScreen);
+        int displayWidth = device.getDisplayWidth();
+        int displayHeight = device.getDisplayHeight();
+        assertTrue("DOM-derived tap point must be inside the WebView",
+                x >= location[0] && x < location[0] + viewWidth.get()
+                        && y >= location[1] && y < location[1] + viewHeight.get());
+        assertTrue("DOM-derived tap point must be inside physical display: point=("
+                        + x + "," + y + "), display=(" + displayWidth + "," + displayHeight
+                        + "), webViewOrigin=(" + location[0] + "," + location[1]
+                        + "), webViewSize=(" + viewWidth.get() + "," + viewHeight.get()
+                        + "), cssViewportWidth=" + viewportWidth,
+                x >= 0 && x < displayWidth && y >= 0 && y < displayHeight);
         assertTrue("Real tap at the exact DOM control must be dispatched",
                 device.click(x, y));
         device.waitForIdle();

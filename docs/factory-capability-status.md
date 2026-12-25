@@ -32,6 +32,6 @@ This is evidence for the tested Android WebView reference template and device pa
 
 The isolated work branch `feat/block-3-factory-verification-final` adds reproducible tests for a natural-language-derived inventory contract and a functional change applied to a generated application in a separate Git worktree. It also adds bounded Android binary XML manifest metadata decoding to APK inspection and records a real APK inspection/extraction report.
 
-See [Block 3 verification](block-3-verification.md) and [real APK report](evidence/block-3-apk-inspection.json). CI for the branch is pending until the pull request is opened; no passing result is claimed in this document until Actions reports it.
+See [Block 3 verification](block-3-verification.md) and [real APK report](evidence/block-3-apk-inspection.json). The factory contract/generator workflow [#51849713438](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51849713438) passed: 104 Lab tests, including the new creation, isolated modification and binary-manifest tests, plus the specialized generator regression.
 
 Current boundaries remain: generic Python/SQLite web CRUD is the only full domain-neutral application generator; Android WebView is a starter scaffold; remote GitHub operations are ChatGPT-hosted; optional JADX/Apktool are environment-dependent. This is not universal multi-stack generation.

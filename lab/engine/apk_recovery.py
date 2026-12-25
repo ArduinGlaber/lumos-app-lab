@@ -12,6 +12,8 @@ import zipfile
 from pathlib import PurePosixPath
 from typing import Any
 
+from axml_manifest import BinaryXmlError, decode_binary_manifest
+
 MAX_ENTRIES = 20_000
 MAX_TOTAL_UNCOMPRESSED = 512 * 1024 * 1024
 MAX_MEMBER_SIZE = 64 * 1024 * 1024
@@ -89,8 +91,18 @@ def inspect_apk(path: str) -> dict[str, Any]:
                         root = ET.fromstring(raw)
                         manifest["root_tag"] = root.tag
                         manifest["package"] = root.attrib.get("package")
+                        manifest["requested_permissions"] = sorted({
+                            item.attrib.get("{http://schemas.android.com/apk/res/android}name")
+                            for item in root.findall("uses-permission")
+                            if item.attrib.get("{http://schemas.android.com/apk/res/android}name")
+                        })
                     except ET.ParseError:
                         manifest["encoding"] = "unparsed-text-xml"
+                else:
+                    try:
+                        manifest.update(decode_binary_manifest(raw))
+                    except BinaryXmlError as exc:
+                        manifest["decode_error"] = str(exc)
             if category == "bytecode":
                 raw = archive.read(info)
                 for match in DEX_STRING.findall(raw):

@@ -16,6 +16,9 @@ Laboratorio autónomo para crear, modificar y recuperar aplicaciones desde descr
 - Los artefactos deben ser trazables a commit, toolchain, dependencias, pruebas y SHA-256.
 - Build, validación en emulador, aceptación en dispositivo físico, integración y publicación son puertas distintas.
 
+## Mejora continua
+Cada fallo en cualquier aplicación presente o futura se analiza como posible aprendizaje para el laboratorio: causa raíz, capa responsable, lección generalizable, corrección en la capa adecuada, regresión y evidencia de verificación. Consulta [Ciclo de aprendizaje continuo](docs/continuous-learning-loop.md).
+
 ## Estado actual
 El primer vertical slice valida contratos de proyecto y genera una aplicación local de notas con Python + HTML/CSS/JS. El adaptador Android usa Chaquopy y WebView. Es un prototipo acotado, no un generador universal. La compilación de APK ha funcionado; la prueba de emulador más reciente falló en el paso de smoke test y sigue pendiente de diagnóstico. No se considera validado para distribución.
 

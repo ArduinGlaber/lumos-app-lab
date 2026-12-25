@@ -590,6 +590,22 @@
         "PR #71 run 51811854634 attempt 1: webViewPhotoInputOpensNativeAndroidDocumentPicker could not open the picker; the test helper's DOM-coordinate fallback multiplied CSS coordinates by WebView page scale but omitted display density. The camera test used a native accessibility-node tap, so it did not exercise this fallback."
       ],
       "regression": "WebViewNotesE2ETest.tapNativeButton must calculate cssToScreen = displayMetrics.density * webView.getScale() before UiDevice.click()."
+    },
+    {
+      "id": "CL-037",
+      "title": "Do not combine Android NDK ABI filters with ABI splits",
+      "areas": [
+        "android",
+        "build",
+        "workflow",
+        "artifacts"
+      ],
+      "status": "active",
+      "rule": "When producing per-ABI Android APKs with splits.abi, do not also declare ndk abiFilters for the same architectures in defaultConfig. Android Gradle treats the duplicate architecture selectors as conflicting configuration; keep one authoritative ABI selection mechanism and test the generated variant outputs.",
+      "evidence": [
+        "PR #71 lightweight APK experiment, run 51825587970: Gradle configuration failed because ndk abiFilters arm64-v8a,x86_64 conflicted with splits.abi filters x86_64,arm64-v8a."
+      ],
+      "regression": "lab/adapters/android-webview/tests/test_abi_packaging.py verifies the Android template uses ABI splits without ndk abiFilters and that the workflow publishes ARM64 while installing the x86_64 split in the emulator."
     }
   ]
 }

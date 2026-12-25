@@ -120,7 +120,7 @@ class ProjectChangeFlowTests(unittest.TestCase):
         resolve_project_change(self.store, "sample-project", "add-search", "approved")
         state = resume_project_work(self.store, "sample-project")
         self.assertEqual(state["active_revisions"]["specification"], revised_spec)
-        self.assertEqual(state["active_revisions"]["plan"], revised_plan)
+        self.assertEqual(state["active_revisions"]["implementation_plan"], revised_plan)
 
     def test_rejected_change_does_not_activate_or_block_future_work(self):
         self._request()

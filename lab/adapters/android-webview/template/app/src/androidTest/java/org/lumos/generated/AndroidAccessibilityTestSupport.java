@@ -10,27 +10,39 @@ import java.util.List;
 /**
  * Shared selectors for actionable WebView controls exposed through Android accessibility.
  *
- * Match the native accessibility class and the exact accessible name. Never select a
- * control by ambiguous text alone: headings and other static nodes may expose the same text.
+ * WebView may expose the same HTML control through different native class mappings.
+ * Match the exact accessible name and clickability, not a guessed native class.
  */
 final class AndroidAccessibilityTestSupport {
     private AndroidAccessibilityTestSupport() {}
 
     static BySelector button(String accessibleName) {
-        return By.clazz("android.widget.Button").text(accessibleName);
+        return By.clickable(true).text(accessibleName);
     }
 
     static UiObject2 requireUniqueButton(
             UiDevice device, String accessibleName, long timeoutMillis) {
-        BySelector selector = button(accessibleName);
-        if (!device.wait(Until.hasObject(selector), timeoutMillis)) {
-            throw new AssertionError(
-                    "Accessible button not found: " + accessibleName);
+        BySelector textSelector = button(accessibleName);
+        BySelector descriptionSelector =
+                By.clickable(true).desc(accessibleName);
+
+        boolean found = device.wait(Until.hasObject(textSelector), timeoutMillis);
+        List<UiObject2> matches = device.findObjects(textSelector);
+        if (matches.isEmpty()) {
+            if (!found) {
+                device.wait(Until.hasObject(descriptionSelector), 1_000);
+            }
+            matches = device.findObjects(descriptionSelector);
         }
-        List<UiObject2> matches = device.findObjects(selector);
+
+        if (matches.isEmpty()) {
+            throw new AssertionError(
+                    "Clickable accessible control not found by exact text or description: "
+                            + accessibleName);
+        }
         if (matches.size() != 1) {
             throw new AssertionError(
-                    "Expected exactly one accessible button named '"
+                    "Expected exactly one clickable control named '"
                             + accessibleName + "' but found " + matches.size());
         }
         return matches.get(0);

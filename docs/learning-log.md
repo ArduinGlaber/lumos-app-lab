@@ -24,6 +24,119 @@ This log records defects and discoveries from application creation, modification
 - **Responsible layer:** Android UI instrumentation strategy and generated form affordance. The authenticated photo API, storage, and persistence tests passed.
 - **Correction:** The generated UI now exposes an explicit, accessibly named `Choose photos` button. Its direct click handler opens the hidden file input. UI Automator taps that button through the Android accessibility tree before asserting that DocumentsUI is foregrounded.
 - **Regression:** `webViewPhotoInputOpensNativeAndroidDocumentPicker` uses the shared semantic button selector and a real UiDevice tap. The photo API E2E separately verifies upload, retrieval, persistence across Activity recreation, individual deletion, and cascade cleanup.
-- **Evidence:** Initial run 51039529069 passed 4/5 instrumentation tests; the photo API/persistence test passed. The picker test failed because no DocumentsUI activity was launched after a JavaScript-only click. The corrected real-tap test requires a new emulator run before closure.
+- **Evidence:** Initial run 51039529069 passed 4/5 instrumentation tests; the photo API/persistence test passed. The picker test failed because no DocumentsUI activity was launched after a JavaScript-only click. Corrected runs 51040414712, 51040447848 and 51040469617 passed.
 - **General lesson:** Tests of system-owned UI (document pickers, permission prompts, share sheets, camera flows) must preserve real user activation and interact through Android UI automation. DOM events alone cannot prove native integration.
-- **Closure status:** In progress pending a passing emulator run of the corrected user-gesture regression.
+- **Closure status:** Closed. Corrected Android runs 51040414712, 51040447848 and 51040469617 passed.
+
+
+## Historical review — GitHub Actions audit (2026-12-21 to 2026-12-22)
+
+Audit scope: 49 workflow runs in the repository (18 contract/generator runs and 31 Android runs, using the latest attempt shown by GitHub). All 18 contract runs completed successfully. Of the 31 Android runs, 13 completed successfully and 18 ended in failure; run 50942692212 succeeded on attempt 2 after a dependency-registry throttling failure on attempt 1. A failed Android run sometimes still produced an APK and checksum; build and validation outcomes must be reported independently.
+
+## CL-003 — Complete Gradle project and plugin repository bootstrap
+
+- **Responsible layer:** Android build configuration / dependency resolution.
+- **Observed:** Runs 50927852088, 50928162439 and 50928167622 failed before app compilation: the copied directory initially lacked a Gradle build root, then Android/Chaquopy plugins could not be resolved.
+- **Root cause:** A valid app module is insufficient without root Gradle settings/build files and plugin-resolution repositories.
+- **Reusable rule:** Check the root project layout and `pluginManagement.repositories` (Google, Maven Central and Gradle Plugin Portal as required) before changing application code.
+- **Regression/evidence:** Later APK assembly succeeded, including runs 50932258119, 50941459979 and 50942692212.
+
+## CL-004 — Use an explicit Gradle project directory in nested action scripts
+
+- **Responsible layer:** CI shell/process working-directory boundary.
+- **Observed:** Run 50940871380 reached instrumentation setup but Gradle reported that the current directory did not contain a Gradle build.
+- **Root cause:** A directory change made in one shell context was not in effect in the later emulator action script.
+- **Correction:** Pass `--project-dir "$RUNNER_TEMP/android-app"` to Gradle.
+- **Regression/evidence:** Run 50941459979 passed the full Android workflow after the correction.
+
+## CL-005 — Keep Python smoke tests in standalone files
+
+- **Responsible layer:** CI shell/YAML script composition.
+- **Observed:** Run 50928173991 emitted `/usr/bin/sh: import: not found`.
+- **Root cause:** A Python heredoc was split by the action script boundary and interpreted as shell commands.
+- **Correction:** Extract the smoke test to `lab/adapters/android-webview/smoke_test.py` and invoke it with `python3`.
+- **Regression/evidence:** PR #1 and run 50932258119 passed.
+
+## CL-006 — Initialize static web root before route-specific handling
+
+- **Responsible layer:** Python HTTP server.
+- **Observed:** Run 50939955451 failed `test_static_frontend_remains_available_without_token` with `UnboundLocalError: web_root`.
+- **Root cause:** The request handler referenced `web_root` before that local variable had been initialized on the static GET path.
+- **Correction and regression:** Initialize the web root before dispatching routes and retain a test proving static frontend access works without API credentials. The later authenticated API and WebView runs passed.
+
+## CL-007 — Make Android server shutdown session-owned and idempotent
+
+- **Responsible layer:** Android Activity lifecycle / Python server lifecycle.
+- **Observed risk:** Destroying or recreating an Activity could leave a Python server alive or allow a stale Activity to affect a newer session.
+- **Correction:** Bind shutdown to the expected session token, revoke the token before shutdown, wait for the server thread, and make repeated shutdown safe.
+- **Regression/evidence:** PR #4 lifecycle test and Android run 50942692212 passed, including session rotation and idempotent shutdown.
+
+## CL-008 — Scope loopback API authentication to one Activity session
+
+- **Responsible layer:** Android-WebView security boundary.
+- **Reusable rule:** Generate a cryptographically random per-session token; require Bearer auth on every `/api/*` route; compare tokens in constant time; keep tokens out of URLs, logs and persistent release storage; test missing, wrong, rotated and valid credentials.
+- **Evidence:** PR #2 runs 50940102005 and 50940195005, plus lifecycle run 50942692212.
+
+## CL-009 — Report the actual test layer, not a broader claim
+
+- **Responsible layer:** Test strategy / evidence reporting.
+- **Discovery:** The initial smoke test exercised HTTP and SQLite. PR #3 added a real WebView/JavaScript/API/SQLite E2E flow. PR #5 added UIAutomator taps through Android's accessibility tree.
+- **Reusable rule:** DOM `.click()` proves DOM behavior only. It does not prove Android input dispatch, native system UI or a complete accessibility audit.
+- **Evidence:** Runs 50941459979, 51037725437 and 51037762601.
+
+## CL-010 — Treat Maven HTTP 429 as dependency infrastructure throttling
+
+- **Responsible layer:** External dependency registry / CI reliability.
+- **Observed:** PR #4 run 50942692212 attempt 1 was blocked by Maven Central HTTP 429 while resolving JUnit dependencies.
+- **Correction:** Retry only the failed Android job rather than rerunning successful jobs or changing app code.
+- **Evidence:** Attempt 2 of the same run passed. A retry is not itself proof of a code fix; preserve the original cause and both attempts.
+
+## CL-011 — Preserve artifacts when later validation fails
+
+- **Responsible layer:** CI artifact/evidence pipeline.
+- **Discovery:** Several Android jobs uploaded APKs and checksums before emulator/instrumentation failed, e.g. runs 50928173991 and 51039529069.
+- **Reusable rule:** Upload build artifacts and test reports with `if: always()` after their production point. Report compilation, artifact availability and device-test outcome separately.
+- **Evidence:** Failed runs 51040386402 and 51040364631 also retained APK and instrumentation-report artifacts.
+
+## CL-012 — Record successful runs as bounded capability evidence
+
+- **Responsible layer:** Verification and release documentation.
+- **Reusable rule:** A green run proves only the checks it actually executed. Record commit, workflow, test layer, artifact hash and limitations; emulator success is not MEmu, physical-device or production validation.
+- **Evidence:** Contract run 50927851962; WebView E2E run 50941459979; lifecycle run 50942692212; UIAutomator run 51037762601.
+
+## CL-013 — Diagnose instrumentation failures from test reports
+
+- **Responsible layer:** Android instrumentation / CI observability.
+- **Observed:** Multiple PR #5 and PR #7 runs compiled and uploaded the APK but failed at `connectedDebugAndroidTest`; Gradle's final message only said that tests failed.
+- **Reusable rule:** Inspect XML/HTML test reports and identify the failing test/assertion before changing code. Ignore unrelated emulator boot/kernel warnings unless they correlate with a failed assertion or step.
+- **Evidence:** Runs 51021859654–51033956684 and report artifacts named `lumos-android-instrumentation-reports`.
+
+## Audit conclusion
+
+The initial CI runs did not automatically create or load lessons. This audit now seeds the catalog with reusable rules and evidence. New failures must be triaged into a root cause, layer, reusable rule and regression; a raw red/green status is not a lesson. The machine-readable catalog is `lab/knowledge/lessons.json`; this file remains the human-readable history.
+
+
+## CL-014 — Make nested unittest discovery imports explicit
+
+- **Date:** 2026-12-22
+- **Affected validation:** PR #8, learning-catalog tests in both workflows.
+- **Observed failure:** Runs 51042278143 and 51042277567 loaded the test file but failed with `ModuleNotFoundError: No module named 'load_lessons'`.
+- **Root cause:** `unittest discover -s lab/knowledge/tests` adds the discovery start directory to the import path; it does not automatically add the parent directory containing `load_lessons.py`.
+- **Responsible layer:** Python test harness / import-path configuration.
+- **Correction:** Explicitly add the knowledge module directory to `sys.path` in the test module before importing the loader.
+- **Regression:** Both workflows run the same `python -m unittest discover -s lab/knowledge/tests -v` command.
+- **General lesson:** Test discovery commands and Python import roots are separate concerns. A test must not rely on an assumed working-directory or parent-path side effect.
+- **Closure status:** Pending rerun of both CI workflows after the import-path correction.
+
+ 
+## CL-015 — Do not overconstrain WebView accessibility selectors to a native class
+
+- **Date:** 2026-12-22
+- **Affected validation:** Android WebView instrumentation, PR #8 / run 51042462171.
+- **Observed failure:** Four of five instrumentation tests passed. The native document-picker test failed before tapping because the helper could not find `Choose photos` using the combined selector `android.widget.Button` + exact text.
+- **Evidence from the generated UI:** The frontend declares a real HTML `button` with visible text and `aria-label="Choose photos"`; the photo API, persistence, Activity recreation and other interaction tests passed. The failing assertion therefore points first to the test locator's accessibility mapping, not to the photo storage path.
+- **Root-cause hypothesis:** The shared helper assumes WebView exposes this control specifically as `android.widget.Button` with its accessible name in the text field. WebView may expose the name as a content description or use a different native class mapping. This is an overconstraint in the Android test harness; the next emulator run must confirm the corrected locator.
+- **Responsible layer:** Android instrumentation / accessibility locator strategy.
+- **Correction:** Search for the exact accessible name as either clickable text or clickable content description, without assuming a native class. Continue to reject zero or multiple matches and perform a real `UiDevice` tap.
+- **Regression:** `webViewPhotoInputOpensNativeAndroidDocumentPicker` must find exactly one actionable `Choose photos` control, tap it, and verify that DocumentsUI opens. Keep the photo API/persistence test independent.
+- **Closure status:** Pending emulator rerun. Do not close this lesson until the native picker test passes.

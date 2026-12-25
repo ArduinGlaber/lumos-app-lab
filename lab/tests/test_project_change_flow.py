@@ -164,9 +164,14 @@ class ProjectChangeFlowTests(unittest.TestCase):
             )
 
     def test_project_store_secret_field_policy_is_preserved(self):
+        self.store.create_project({
+            "project_id": "secret-project",
+            "name": "Secret Project",
+            "status": "planning",
+        })
         with self.assertRaisesRegex(ValueError, "Credential-like field"):
             initialize_project_revisions(
-                self.store, "sample-project",
+                self.store, "secret-project",
                 {"name": "Catalog", "api_key": "must-not-be-stored"},
                 self.plan_v1,
             )

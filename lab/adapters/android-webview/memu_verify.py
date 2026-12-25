@@ -63,20 +63,26 @@ class MEmuVerifier:
     def verify_listener_loopback(self):
         table = self.adb_run("shell", "cat", "/proc/net/tcp")
         port = f"{self.remote_port:04X}"
-        matches = [line.split()[1].upper() for line in table.splitlines()[1:]
-                   if len(line.split()) > 1 and line.split()[1].upper().endswith(":" + port)]
+        matches = []
+        for line in table.splitlines()[1:]:
+            fields = line.split()
+            if len(fields) > 3 and fields[3] == "0A" and fields[1].upper().endswith(":" + port):
+                matches.append(fields[1].upper())
         expected = f"0100007F:{port}"
         if matches != [expected]:
-            raise RuntimeError(f"Expected only 127.0.0.1:{self.remote_port} in /proc/net/tcp; observed {matches or 'no listener'}.")
+            raise RuntimeError(f"Expected only 127.0.0.1:{self.remote_port} LISTEN socket in /proc/net/tcp; observed {matches or 'no listener'}.")
         print(f"PASS: device listener is 127.0.0.1:{self.remote_port} (not 0.0.0.0)")
 
     def check_no_crash(self):
         logs = self.adb_run("logcat", "-d", "-v", "brief", timeout=30)
-        match = re.search(r"FATAL EXCEPTION|Fatal signal|Process: " + re.escape(self.package), logs, re.I)
-        if match:
+        java_crash = "FATAL EXCEPTION" in logs and f"Process: {self.package}" in logs
+        native_crash = re.search(r"Fatal signal.*\\(" + re.escape(self.package) + r"\\)", logs, re.I)
+        if java_crash or native_crash:
+            marker = "FATAL EXCEPTION" if java_crash else native_crash.group(0)
+            index = logs.find(marker)
             lines = logs.splitlines()
-            index = logs[:match.start()].count("\n")
-            raise RuntimeError("Crash signature found in logcat:\n" + "\n".join(lines[max(0,index-8):index+15]))
+            line_index = logs[:index].count("\n")
+            raise RuntimeError("App crash signature found in logcat:\n" + "\n".join(lines[max(0,line_index-8):line_index+18]))
         print("PASS: no app crash signature found in captured logcat")
 
     def run_all(self):

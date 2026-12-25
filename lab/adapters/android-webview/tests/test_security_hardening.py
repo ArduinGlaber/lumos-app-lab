@@ -9,7 +9,6 @@ ROOT = Path(__file__).resolve().parents[4]
 RUNTIME = ROOT / "lab/adapters/android-webview/runtime"
 sys.path.insert(0, str(RUNTIME))
 import loopback_host  # noqa: E402
-from loopback_host import start_server, stop_server  # noqa: E402
 
 TOKEN = "c" * 64
 WRONG_TOKEN = "d" * 64
@@ -20,10 +19,13 @@ class LoopbackSecurityBoundaryTests(unittest.TestCase):
         self.web = Path(self.temp.name) / "web"
         self.web.mkdir()
         (self.web / "index.html").write_text("<h1>Security probe</h1>", encoding="utf-8")
-        self.base = start_server(self.temp.name, TOKEN)
+        self.base = loopback_host.start_server(
+            self.temp.name, TOKEN, self.web,
+            lambda method, path, query, payload: (200, {"ok": True}),
+        )
 
     def tearDown(self):
-        stop_server(TOKEN)
+        loopback_host.stop_server(TOKEN)
         self.temp.cleanup()
 
     def request(self, path, token=None):
@@ -42,9 +44,9 @@ class LoopbackSecurityBoundaryTests(unittest.TestCase):
         self.assertEqual(self.base, "http://127.0.0.1:8765/")
 
     def test_missing_and_wrong_bearer_credentials_receive_http_401(self):
-        status, _ = self.request("/api/notes")
+        status, _ = self.request("/api/health")
         self.assertEqual(status, 401)
-        status, _ = self.request("/api/notes", WRONG_TOKEN)
+        status, _ = self.request("/api/health", WRONG_TOKEN)
         self.assertEqual(status, 401)
         status, body = self.request("/")
         self.assertEqual(status, 200)
@@ -52,7 +54,8 @@ class LoopbackSecurityBoundaryTests(unittest.TestCase):
 
     def test_invalid_session_token_length_is_rejected_before_binding(self):
         with self.assertRaisesRegex(ValueError, "256-bit hexadecimal session token"):
-            start_server(self.temp.name, "short")
+            loopback_host.start_server(self.temp.name, "short", self.web,
+                                       lambda *_args: (200, {}))
 
     def test_android_session_token_is_generated_randomly_and_not_embedded_as_literal(self):
         activity = (ROOT / "lab/adapters/android-webview/template/app/src/main/java/org/lumos/generated/MainActivity.java").read_text(encoding="utf-8")

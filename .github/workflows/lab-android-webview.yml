@@ -93,4 +93,29 @@ jobs:
             adb forward tcp:8765 tcp:8765
             python3 "$GITHUB_WORKSPACE/lab/adapters/android-webview/smoke_test.py"
             gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon --stacktrace :app:connectedDebugAndroidTest
-            adb logcat -d -t 3000 | grep -E "Python|Chaquopy|chromium|AndroidRuntime" | tail -80 || true
+            adb logcat -d -t 3000 | grep -E "Python|Chaquopy|chromium|AndroidRuntime|Lumos" | tail -100 || true
+      - name: Upload Android instrumentation reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumos-android-instrumentation-reports
+          path: |
+            ${{ runner.temp }}/android-app/app/build/outputs/androidTest-results/connected/
+            ${{ runner.temp }}/android-app/app/build/reports/androidTests/connected/
+          if-no-files-found: warn
+          retention-days: 7
+
+  notify:
+    name: Notify completion in GitHub
+    if: always()
+    needs: [build-and-smoke-test]
+    uses: ./.github/workflows/notify-action-completion.yml
+    with:
+      workflow_name: Android WebView
+      result: ${{ needs.build-and-smoke-test.result }}
+      pull_request_number: ${{ github.event.pull_request.number || 0 }}
+      notify_user: ${{ github.repository_owner }}
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write

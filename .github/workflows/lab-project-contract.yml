@@ -72,3 +72,18 @@ jobs:
             ${{ runner.temp }}/build-plan.json
           if-no-files-found: error
           retention-days: 7
+
+  notify:
+    name: Notify completion in GitHub
+    if: always()
+    needs: [validate-and-generate]
+    uses: ./.github/workflows/notify-action-completion.yml
+    with:
+      workflow_name: Contract validation and generation
+      result: ${{ needs.validate-and-generate.result }}
+      pull_request_number: ${{ github.event.pull_request.number || 0 }}
+      notify_user: ${{ github.repository_owner }}
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write

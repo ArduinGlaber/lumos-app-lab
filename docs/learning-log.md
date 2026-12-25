@@ -422,3 +422,16 @@ The initial CI runs did not automatically create or load lessons. This audit now
 - Evidence: PR #71 runs [51825587970](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51825587970) and [51825799331](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51825799331) informed the final design.
 - General lesson: Keep architecture-specific build outputs isolated and publish only the variant needed by the recipient.
 - Status: Implementation committed; CI verification pending.
+
+
+## CL-039 — Map DOM tap coordinates through the measured WebView viewport
+
+- **Date:** 2026-12-25
+- **Affected validation:** Android native photo picker and camera instrumentation, PR #71.
+- **Observed failure:** Run [51826125066](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51826125066) passed 8/10 instrumentation tests. Both photo-control tests failed in the DOM-derived real-tap fallback. The per-test logcat gives the decisive diagnostic: `UiDevice: Cannot click. Point (1593, 3221) is outside display (1080, 2340).`
+- **Root cause:** The fallback multiplied CSS coordinates by Android display density and `WebView.getScale()`. In this WebView configuration that overestimated the CSS-to-screen factor, producing coordinates beyond the physical display. The previous density-times-scale conversion rule in CL-036 is superseded.
+- **Responsible layer:** Android WebView accessibility fallback / instrumentation coordinate mapping.
+- **Correction:** Use the actual measured WebView width divided by DOM `window.innerWidth` as the CSS-to-screen ratio; add the WebView screen origin; assert the computed point is inside both the WebView and the physical display before dispatching the real `UiDevice.click()`. Include coordinate and bounds diagnostics in assertion failures.
+- **Regression:** `WebViewNotesE2ETest.tapNativeButton`; require both `takePhotoLaunchesTheNativeSystemCamera` and `webViewPhotoInputOpensNativeAndroidDocumentPicker` to pass and confirm that native camera/picker UI appears.
+- **General lesson:** Coordinate conversion must use the actual source and destination viewport geometry. Combining scale factors without checking the resulting point against screen bounds can silently create invalid automation coordinates.
+- **Status:** Correction committed on PR #71; CI validation pending.

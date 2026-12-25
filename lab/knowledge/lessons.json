@@ -392,6 +392,22 @@
       "regression": "In each generic WebView instrumentation test, wait for window.__lumosAuthReady === true before authenticated API calls; keep the HTTP 401 unauthenticated check in the host smoke test."
     },
     {
+      "id": "CL-024",
+      "title": "Stop the API smoke-test Activity before UI instrumentation",
+      "areas": [
+        "android",
+        "workflow",
+        "test-harness",
+        "lifecycle"
+      ],
+      "status": "active",
+      "rule": "After the external HTTP smoke probe completes, force-stop the target package and wait before connectedDebugAndroidTest so a manually launched Activity/WebView does not remain alive during instrumentation. Apply the same isolation boundary to the reference app and generic starter. Preserve real UIAutomator interactions and classify remaining failures separately.",
+      "evidence": [
+        "docs/learning-log.md CL-024; workflow run 51437293420"
+      ],
+      "regression": "Run both Android jobs; require generic Hello Lumos instrumentation and the Field Notes 7/7 suite to pass, then inspect fresh XML/logcat for launcher ANR and WebView renderer events."
+    },
+    {
       "id": "CL-025",
       "title": "Keep automatic adapter selection domain-neutral",
       "areas": [

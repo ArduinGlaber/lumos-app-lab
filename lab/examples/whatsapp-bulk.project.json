@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "project": {
+    "id": "whatsapp-bulk",
+    "name": "WhatsApp Bulk Sender",
+    "description": "Independent Android application for preparing text-and-image campaigns and managing destination records.",
+    "domain": "messaging"
+  },
+  "brief": {
+    "user_goal": "Create an Android application to prepare consent-based text and image campaigns, maintain a destination catalog, and track a persistent sending queue with safe pause and stop behavior.",
+    "mode": "create",
+    "assumptions": [
+      "The application is a separate repository and keeps its own domain models, dependencies, tests and release workflow.",
+      "WhatsApp interaction is limited to documented or user-mediated Android intents and UI routes that are explicitly validated.",
+      "Unknown delivery outcomes must remain unknown and must never be retried automatically."
+    ],
+    "open_questions": [
+      "Which destination types expose a supported user-mediated route in each tested WhatsApp version?",
+      "Which persistence and recovery behaviors will be implemented in the first functional increment?"
+    ]
+  },
+  "target": {
+    "platform": "android",
+    "application_type": "mobile",
+    "stack": "kotlin-compose",
+    "frontend": "native",
+    "backend": "none",
+    "min_android_api": 30
+  },
+  "requirements": [
+    {
+      "id": "CAMPAIGN-DRAFT",
+      "description": "Users can prepare and save a campaign containing message text and an optional user-selected image.",
+      "kind": "functional",
+      "priority": "P0"
+    },
+    {
+      "id": "DESTINATION-CATALOG",
+      "description": "Users can maintain a typed destination catalog without reading private WhatsApp databases.",
+      "kind": "functional",
+      "priority": "P0"
+    },
+    {
+      "id": "CONSENT-GATE",
+      "description": "Campaign execution is restricted to destinations with recorded user authorization.",
+      "kind": "security",
+      "priority": "P0"
+    },
+    {
+      "id": "QUEUE-STATE",
+      "description": "Queue progress and operation outcomes are persisted and recoverable across process restarts.",
+      "kind": "quality",
+      "priority": "P0"
+    },
+    {
+      "id": "SAFE-STOP",
+      "description": "Users can pause or stop an active operation and the app stops when its observed state becomes ambiguous.",
+      "kind": "security",
+      "priority": "P0"
+    },
+    {
+      "id": "UNKNOWN-OUTCOME",
+      "description": "An operation with an unknown result is never automatically retried and is not represented as delivered.",
+      "kind": "security",
+      "priority": "P0"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "given": "A campaign has text and an optional image",
+      "when": "The user saves it",
+      "then": "The campaign is retained locally and can be reopened after an application restart."
+    },
+    {
+      "id": "AC-02",
+      "given": "A destination has no recorded authorization",
+      "when": "The user attempts to start a campaign",
+      "then": "The destination is excluded and the reason is visible."
+    },
+    {
+      "id": "AC-03",
+      "given": "An operation is in progress when the app process stops",
+      "when": "The application resumes",
+      "then": "The unresolved operation is marked unknown and is not retried automatically."
+    },
+    {
+      "id": "AC-04",
+      "given": "The user presses Stop or an unexpected external UI state is detected",
+      "when": "The execution controller handles the event",
+      "then": "No subsequent destination action is initiated."
+    }
+  ],
+  "privacy": {
+    "data_classification": "personal",
+    "real_data_allowed_in_ci": false,
+    "secrets_required": false
+  },
+  "delivery": {
+    "artifacts": [
+      "apk",
+      "source-archive",
+      "test-report",
+      "build-evidence"
+    ],
+    "release_to_production": false
+  }
+}

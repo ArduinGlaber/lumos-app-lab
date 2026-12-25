@@ -350,12 +350,34 @@ public final class WebViewNotesE2ETest {
         waitFor("window.__lumosAuthReady === true");
         UiDevice device = UiDevice.getInstance(
                 InstrumentationRegistry.getInstrumentation());
+        // Resolve the handler on this emulator instead of assuming one DocumentsUI package.
+        Intent pickerIntent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        pickerIntent.addCategory(Intent.CATEGORY_OPENABLE);
+        pickerIntent.setType("image/*");
+        ResolveInfo pickerHandler = InstrumentationRegistry.getInstrumentation()
+                .getTargetContext().getPackageManager().resolveActivity(pickerIntent, 0);
+        assertNotNull("The emulator must provide a handler for ACTION_OPEN_DOCUMENT image/*",
+                pickerHandler);
+        String pickerPackage = pickerHandler.activityInfo.packageName;
+
         // Scroll and focus the actual button so WebView can refresh its native accessibility node.
         // A real tap preserves Android's user-activation requirement for file chooser UI.
         prepareNativeButton("#choose-photos");
         tapNativeButton(device, "#choose-photos", "Choose photos");
-        assertTrue("The accessible photo button must launch Android's document picker",
-                device.wait(Until.hasObject(By.pkg("com.google.android.documentsui")), 10_000));
+        boolean pickerOpened = device.wait(
+                Until.hasObject(By.pkg(pickerPackage)), 10_000);
+        if (!pickerOpened) {
+            String foreground = device.getCurrentPackageName();
+            java.io.File hierarchy = new java.io.File(
+                    InstrumentationRegistry.getInstrumentation()
+                            .getTargetContext().getFilesDir(),
+                    "lumos-photo-picker-hierarchy.xml");
+            device.dumpWindowHierarchy(hierarchy);
+            String dump = new String(java.nio.file.Files.readAllBytes(hierarchy.toPath()));
+            fail("Photo picker handler " + pickerPackage
+                    + " was not opened; foreground=" + foreground
+                    + "; hierarchy=" + dump);
+        }
         device.pressBack();
         waitFor("window.__lumosAuthReady === true");
     }

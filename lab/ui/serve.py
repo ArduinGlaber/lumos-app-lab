@@ -1,50 +1,219 @@
 #!/usr/bin/env python3
-"""Serve the Lumos App Lab interface locally using only Python's standard library."""
+"""Serve the Lumos App Lab UI and its loopback-only project registry API."""
 from __future__ import annotations
+
 import argparse
 import json
 import os
+import re
+import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
 
 WEB_ROOT = Path(__file__).resolve().parent
+LAB_ROOT = WEB_ROOT.parent
+ENGINE_ROOT = LAB_ROOT / "engine"
+if str(ENGINE_ROOT) not in sys.path:
+    sys.path.insert(0, str(ENGINE_ROOT))
+
+from project_store import ProjectConflictError, ProjectStore, ProjectStoreError  # noqa: E402
+
+
+PROJECT_PATH = re.compile(r"^/api/projects/([a-z0-9][a-z0-9-]{1,48})$")
+EVENT_PATH = re.compile(r"^/api/projects/([a-z0-9][a-z0-9-]{1,48})/events$")
+EVIDENCE_PATH = re.compile(r"^/api/projects/([a-z0-9][a-z0-9-]{1,48})/evidence$")
+MAX_REQUEST_BYTES = 1_000_000
+LOOPBACK_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
 
 class LabUIHandler(SimpleHTTPRequestHandler):
+    """Static UI server with explicit JSON API routes and security headers."""
+
+    project_store: ProjectStore | None = None
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB_ROOT), **kwargs)
+
+    def parse_request(self):
+        if not super().parse_request():
+            return False
+        host_headers = self.headers.get_all("Host", [])
+        request_host = urlsplit("//" + host_headers[0]).hostname if len(host_headers) == 1 else None
+        if request_host not in LOOPBACK_HOSTS:
+            self.send_error(421, "This local service only accepts one loopback Host header.")
+            return False
+        return True
 
     def end_headers(self):
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-        self.send_header("Content-Security-Policy", "default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'self'; style-src 'self'; script-src 'self'; "
+            "img-src 'self' data:; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'",
+        )
         super().end_headers()
+
+    def _json_response(self, payload, status=200):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _read_json(self):
+        content_type = self.headers.get("Content-Type", "").split(";", 1)[0].strip().lower()
+        if content_type != "application/json":
+            raise ValueError("Content-Type must be application/json.")
+        try:
+            size = int(self.headers.get("Content-Length", "0"))
+        except ValueError as exc:
+            raise ValueError("Invalid Content-Length.") from exc
+        if size < 1 or size > MAX_REQUEST_BYTES:
+            raise ValueError("Request body must be between 1 byte and 1 MB.")
+        try:
+            value = json.loads(self.rfile.read(size))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise ValueError("Request body must contain valid JSON.") from exc
+        if not isinstance(value, dict):
+            raise ValueError("Request JSON root must be an object.")
+        return value
+
+    def _store(self) -> ProjectStore:
+        if self.project_store is None:
+            raise RuntimeError("Project store is not configured.")
+        return self.project_store
+
+    def _api_error(self, error):
+        if isinstance(error, ProjectConflictError):
+            return self._json_response({"error": str(error)}, 409)
+        if isinstance(error, ProjectStoreError):
+            status = 404 if str(error).startswith("Unknown project:") else 409 if "already exists" in str(error) else 400
+            return self._json_response({"error": str(error)}, status)
+        if isinstance(error, ValueError):
+            return self._json_response({"error": str(error)}, 400)
+        return self._json_response({"error": "Internal server error."}, 500)
+
+    def _project_activity(self):
+        store = self._store()
+        activity = []
+        for project in store.list_projects():
+            for event in store.events_for(project["project_id"]):
+                activity.append({
+                    "project_id": project["project_id"],
+                    "project_name": project["name"],
+                    "kind": "event",
+                    **event,
+                })
+            for evidence in store.evidence_for(project["project_id"]):
+                activity.append({
+                    "project_id": project["project_id"],
+                    "project_name": project["name"],
+                    "kind": "evidence",
+                    **evidence,
+                })
+        activity.sort(
+            key=lambda item: item.get("occurred_at") or item.get("created_at") or "",
+            reverse=True,
+        )
+        return activity
 
     def do_GET(self):
         path = urlsplit(self.path).path
         if path == "/healthz":
-            payload = json.dumps({"status": "ok", "service": "lumos-lab-ui"}).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(payload)))
-            self.end_headers()
-            self.wfile.write(payload)
-            return
+            return self._json_response({"status": "ok", "service": "lumos-lab-ui"})
+        if path == "/api/projects":
+            return self._json_response(self._store().list_projects())
+        if path == "/api/activity":
+            return self._json_response(self._project_activity())
+        match = PROJECT_PATH.fullmatch(path)
+        if match:
+            try:
+                return self._json_response(self._store().resume_project(match.group(1)))
+            except ProjectStoreError as error:
+                return self._api_error(error)
         if path.startswith("/api/"):
-            self.send_error(404, "The application API is not connected yet")
-            return
+            return self._json_response({"error": "API route not found."}, 404)
         if path == "/":
             self.path = "/index.html"
-        super().do_GET()
+        return super().do_GET()
+
+    def do_POST(self):
+        path = urlsplit(self.path).path
+        try:
+            payload = self._read_json()
+            if path == "/api/projects":
+                project = self._store().create_project(payload)
+                return self._json_response(project, 201)
+            match = EVENT_PATH.fullmatch(path)
+            if match:
+                event_payload = payload.get("payload", {})
+                if not isinstance(event_payload, dict):
+                    raise ValueError("Event payload must be an object.")
+                event_id = self._store().record_event(
+                    match.group(1), payload.get("event_type"), event_payload
+                )
+                return self._json_response({"event_id": event_id}, 201)
+            match = EVIDENCE_PATH.fullmatch(path)
+            if match:
+                evidence_id = self._store().record_evidence(match.group(1), payload)
+                return self._json_response({"evidence_id": evidence_id}, 201)
+            return self._json_response({"error": "API route not found."}, 404)
+        except (ProjectStoreError, ValueError) as error:
+            return self._api_error(error)
+
+    def do_PATCH(self):
+        path = urlsplit(self.path).path
+        match = PROJECT_PATH.fullmatch(path)
+        if not match:
+            return self._json_response({"error": "API route not found."}, 404)
+        try:
+            payload = self._read_json()
+            expected_revision = payload.get("expected_revision")
+            changes = payload.get("changes")
+            if not isinstance(changes, dict):
+                raise ValueError("changes must be an object.")
+            project = self._store().update_project(
+                match.group(1), changes, expected_revision=expected_revision
+            )
+            return self._json_response(project)
+        except (ProjectStoreError, ValueError) as error:
+            return self._api_error(error)
+
+    def do_DELETE(self):
+        if urlsplit(self.path).path.startswith("/api/"):
+            return self._json_response({"error": "Delete is not exposed by this API."}, 405)
+        return self._json_response({"error": "Method not allowed."}, 405)
 
     def log_message(self, format, *args):
         if os.environ.get("LUMOS_UI_ACCESS_LOG") == "1":
             super().log_message(format, *args)
 
-def make_server(host: str = "127.0.0.1", port: int = 8766) -> ThreadingHTTPServer:
-    """Create the local UI server. The default bind is loopback-only."""
-    return ThreadingHTTPServer((host, port), LabUIHandler)
+
+def make_server(
+    host: str = "127.0.0.1",
+    port: int = 8766,
+    store: ProjectStore | None = None,
+) -> ThreadingHTTPServer:
+    """Create a loopback-only UI/API server with an injectable durable store."""
+    if host not in LOOPBACK_HOSTS:
+        raise ValueError("Lumos UI/API currently binds to loopback only; remote access is not authenticated.")
+    if store is None:
+        database_path = os.environ.get(
+            "LUMOS_PROJECT_DB",
+            str(Path.home() / ".local" / "share" / "lumos-app-lab" / "projects.sqlite3"),
+        )
+        store = ProjectStore(database_path)
+
+    class BoundLabUIHandler(LabUIHandler):
+        project_store = store
+
+    return ThreadingHTTPServer((host, port), BoundLabUIHandler)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -59,6 +228,7 @@ def main():
         pass
     finally:
         server.server_close()
+
 
 if __name__ == "__main__":
     main()

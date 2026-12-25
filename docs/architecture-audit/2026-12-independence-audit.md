@@ -133,14 +133,14 @@ These results validate the Python planner/registry tests and Field Notes generat
 
 | Capability | Classification | Evidence / limit |
 |---|---|---|
-| Generic project contract validation | Implemented, tested | CI run 51397961346 passed contract, Lab UI and registry tests. |
+| Generic project contract validation | Implemented, tested | CI run 51399681397 passed contract, Lab UI/API and registry tests (24 Lab tests). |
 | Adapter registry and create-plan routing | Implemented, tested for current cases | Python/WebView resolves only for local-notes; Kotlin/Compose and unknown-domain regression tests pass. |
 | Python + WebView source generation | Implemented, specialized | Field Notes fixture generation and generated tests pass; not a general-purpose app generator. |
 | Android WebView packaging | Implemented for reference app | APK builds; instrumentation is still under investigation and physical-device evidence is separate. |
 | Kotlin + Jetpack Compose generation | Not implemented | Registry status is planned; no Lumos generator or build adapter exists. |
 | Existing-project modification | Contract/plan only | PR #11 does not execute checkout, edits, commits or target-repository tests. |
-| Lumos workspace UI | Prototype | Static fixtures; prompts are local session drafts; project/activity API returns 404. |
-| Durable project registry and resume | Partial engine service implemented | SQLite project store, append-only events/evidence metadata and revision checks pass five new tests (run 51398597624); the UI is still fixture-driven and not connected to the store. |
+| Lumos workspace UI | Prototype, not yet API-wired | Static project/activity fixtures remain; prompts are local session drafts; no AI provider or automatic repository continuation. |
+| Durable project registry and resume | Partial engine service implemented | SQLite project store, append-only events/evidence metadata and revision checks pass five tests (run 51398597624); the UI is not yet connected. |\n| Loopback project API | Implemented, tested | Projects, resume, activity and evidence endpoints; loopback binding/Host validation; included in 24 passing Lab tests (run 51399681397). |
 | APK inspection/recovery | Not implemented | No executable inspection/reconstruction workflow demonstrated. |
 | Security/provenance | Partial | Android session token, FileProvider and checksum exist; artifact provenance, toolchain pinning and multi-project privacy evidence remain incomplete. |
 | WhatsApp Bulk as independent target | Partial external reference | Separate Kotlin/Compose repo and build workflow; app functionality and Room persistence are still planned. |

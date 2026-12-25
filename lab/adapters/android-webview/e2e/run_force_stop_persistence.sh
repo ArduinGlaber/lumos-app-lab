@@ -24,7 +24,7 @@ fi
 echo "Resolved instrumentation runner: $INSTRUMENTATION"
 adb shell pm path "$APP_ID" | grep '^package:'
 
-APP_UID_BEFORE="$(adb shell dumpsys package "$APP_ID" | tr -d '\r' | sed -n 's/.*userId=\([0-9][0-9]*\).*/\1/p' | head -n 1)"
+APP_UID_BEFORE="$(adb shell dumpsys package "$APP_ID" | tr -d '\r' | sed -n 's/.*appId=\([0-9][0-9]*\).*/\1/p' | head -n 1)"
 if [ -z "$APP_UID_BEFORE" ]; then
   echo "::error::Could not resolve app UID"
   adb shell dumpsys package "$APP_ID" | grep -iE 'userId|appId|pkg'
@@ -40,7 +40,7 @@ echo "::endgroup::"
 
 echo "::group::Force-stop and relaunch without reinstalling target app"
 adb shell pm path "$APP_ID" | grep '^package:'
-UID_AFTER_PREPARE="$(adb shell dumpsys package "$APP_ID" | tr -d '\r' | sed -n 's/.*userId=\([0-9][0-9]*\).*/\1/p' | head -n 1)"
+UID_AFTER_PREPARE="$(adb shell dumpsys package "$APP_ID" | tr -d '\r' | sed -n 's/.*appId=\([0-9][0-9]*\).*/\1/p' | head -n 1)"
 test "$UID_AFTER_PREPARE" = "$APP_UID_BEFORE"
 adb shell am force-stop "$APP_ID"
 sleep 2
@@ -49,7 +49,7 @@ adb shell monkey -p "$APP_ID" -c android.intent.category.LAUNCHER 1
 sleep 5
 PID="$(adb shell pidof "$APP_ID" | tr -d '\r')"
 test -n "$PID"
-UID_AFTER_RELAUNCH="$(adb shell dumpsys package "$APP_ID" | tr -d '\r' | sed -n 's/.*userId=\([0-9][0-9]*\).*/\1/p' | head -n 1)"
+UID_AFTER_RELAUNCH="$(adb shell dumpsys package "$APP_ID" | tr -d '\r' | sed -n 's/.*appId=\([0-9][0-9]*\).*/\1/p' | head -n 1)"
 test "$UID_AFTER_RELAUNCH" = "$APP_UID_BEFORE"
 echo "Relaunched PID: $PID; unchanged UID: $UID_AFTER_RELAUNCH"
 echo "::endgroup::"

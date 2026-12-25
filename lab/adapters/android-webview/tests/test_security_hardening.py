@@ -8,7 +8,9 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[4]
 RUNTIME = ROOT / "lab/adapters/android-webview/runtime"
 sys.path.insert(0, str(RUNTIME))
+sys.path.insert(0, str(ROOT / "lab/adapters/android-webview"))
 import loopback_host  # noqa: E402
+from security_scan import scan_text  # noqa: E402
 
 TOKEN = "c" * 64
 WRONG_TOKEN = "d" * 64
@@ -72,6 +74,12 @@ class LoopbackSecurityBoundaryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "256-bit hexadecimal session token"):
             loopback_host.start_server(self.temp.name, "short", self.web,
                                        lambda *_args: (200, {}))
+
+    def test_secret_scanner_detects_fixed_camel_case_session_tokens(self):
+        candidate = "AbCdEf0123456789" * 2
+        findings = scan_text("fixture.py", 'apiToken = "' + candidate + '"')
+        self.assertTrue(findings)
+        self.assertEqual(scan_text("fixture.py", 'apiToken = "short"'), [])
 
     def test_android_session_token_is_generated_randomly_and_not_embedded_as_literal(self):
         activity = (ROOT / "lab/adapters/android-webview/template/app/src/main/java/org/lumos/generated/MainActivity.java").read_text(encoding="utf-8")

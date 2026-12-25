@@ -84,10 +84,13 @@ jobs:
           cp lab/adapters/android-webview/e2e/ForceStopPersistencePrepareTest.java "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated/"
           cp lab/adapters/android-webview/e2e/ForceStopPersistenceVerifyTest.java "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated/"
           cd "$RUNNER_TEMP/android-app"
-          gradle --no-daemon --stacktrace :app:assembleDebug :app:assembleDebugAndroidTest
+          # Build the emulator ABI and its instrumentation APK first.
+          gradle --no-daemon --stacktrace -PlumosAbis=x86_64 :app:assembleDebug :app:assembleDebugAndroidTest
           mkdir -p "$RUNNER_TEMP/apk" "$RUNNER_TEMP/emulator-apk"
-          cp app/build/outputs/apk/debug/app-arm64-v8a-debug.apk "$RUNNER_TEMP/apk/lumos-field-notes-arm64-v8a-debug.apk"
-          cp app/build/outputs/apk/debug/app-x86_64-debug.apk "$RUNNER_TEMP/emulator-apk/lumos-field-notes-x86_64-debug.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/emulator-apk/lumos-field-notes-x86_64-debug.apk"
+          # Build a separate ARM64-only APK for the user's physical Android device.
+          gradle --no-daemon --stacktrace -PlumosAbis=arm64-v8a :app:assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/apk/lumos-field-notes-arm64-v8a-debug.apk"
           sha256sum "$RUNNER_TEMP/apk/lumos-field-notes-arm64-v8a-debug.apk" | tee "$RUNNER_TEMP/apk/SHA256SUMS.txt"
       - name: Upload lightweight ARM64 APK and checksum
         if: always()
@@ -130,7 +133,7 @@ jobs:
             # otherwise an extra WebView/renderer remains alive throughout instrumentation.
             adb shell am force-stop org.lumos.generated
             sleep 2
-            gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon --stacktrace :app:connectedDebugAndroidTest
+            gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon --stacktrace -PlumosAbis=x86_64 :app:connectedDebugAndroidTest
             # Keep shell state and the prepare/force-stop/verify sequence in one Bash process.
             bash "$GITHUB_WORKSPACE/lab/adapters/android-webview/e2e/run_force_stop_persistence.sh"
             grep -qE 'OK \([0-9]+ tests?\)' "$RUNNER_TEMP/force-stop-verify.txt"

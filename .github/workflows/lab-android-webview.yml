@@ -130,9 +130,14 @@ jobs:
             cp "$GITHUB_WORKSPACE/lab/adapters/android-webview/e2e/ForceStopPersistenceVerifyTest.java" "$RUNNER_TEMP/android-app/app/src/androidTest/java/org/lumos/generated/"
             gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon :app:assembleDebugAndroidTest
             gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.lumos.generated.ForceStopPersistencePrepareTest
+            # Android Gradle's connected-test task may leave the launcher component
+            # temporarily unavailable after instrumentation teardown. Resolve the
+            # launcher through Package Manager instead of hard-coding its component.
+            adb shell pm path org.lumos.generated
             adb shell am force-stop org.lumos.generated
-            adb shell am start -n org.lumos.generated/.MainActivity
+            adb shell monkey -p org.lumos.generated -c android.intent.category.LAUNCHER 1
             sleep 5
+            adb shell pidof org.lumos.generated
             gradle --project-dir "$RUNNER_TEMP/android-app" --no-daemon :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=org.lumos.generated.ForceStopPersistenceVerifyTest
             adb logcat -d -t 3000 | grep -E "Python|Chaquopy|chromium|AndroidRuntime|Lumos" | tail -100 || true
       - name: Upload Android instrumentation reports

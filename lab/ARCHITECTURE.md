@@ -50,5 +50,8 @@ A prototype adapter is present under `lab/adapters/android-webview`. Chaquopy em
 ## Factory orchestrator and adapter SPI
 `lab/engine/orchestrator.py` is the single gated executor: validate -> resolve adapter -> approval -> generate -> verify -> evidence manifest. `lab/engine/adapter_spi.py` binds every implemented registry adapter to a uniform `generate(contract_path, output_dir) -> report` callable; planned adapters resolve as honestly blocked. The work-order workflow and project creation both go through this core instead of importing concrete generators.
 
+## Repository modification
+`lab/engine/modification_orchestrator.py` composes inspection, approval, the isolated `lumos/*` worktree patch executor, the client's own tests and an evidence-bounded PR body. It never commits, pushes or merges; publication is a separate approved step, and the client default branch is never touched.
+
 ## Current generator boundary
 Three generators exist: a domain-neutral Python/SQLite web CRUD generator driven by typed entities, a domain-neutral Android WebView starter scaffold, and a specialized local-notes generator retained as a reference regression. Each writes a generation report that defers any requirement without a matching capability and rejects unsupported targets instead of silently generating the wrong app. This is not yet a general-purpose natural-language app generator; current verified boundaries live in `docs/factory-capability-status.md`.

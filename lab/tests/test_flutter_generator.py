@@ -42,6 +42,7 @@ class FlutterGeneratorTests(unittest.TestCase):
             self.assertIn("SharedPreferences", main)
             pubspec = (out / "pubspec.yaml").read_text()
             self.assertIn("shared_preferences: 2.5.6", pubspec)
+            self.assertTrue((out / "analysis_options.yaml").exists())
 
     def test_non_flutter_contract_is_refused(self):
         contract = json.loads((ROOT / "examples" / "inventory-catalog-android.project.json").read_text())

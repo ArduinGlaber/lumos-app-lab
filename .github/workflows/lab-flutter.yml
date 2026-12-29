@@ -70,6 +70,7 @@ jobs:
           flutter create --platforms=android,web \
             --project-name lumos_generated "$RUNNER_TEMP/flutter-app"
           cp "$RUNNER_TEMP/flutter-overlay/pubspec.yaml" "$RUNNER_TEMP/flutter-app/pubspec.yaml"
+          cp "$RUNNER_TEMP/flutter-overlay/analysis_options.yaml" "$RUNNER_TEMP/flutter-app/analysis_options.yaml"
           cp "$RUNNER_TEMP/flutter-overlay/lib/main.dart" "$RUNNER_TEMP/flutter-app/lib/main.dart"
           cp "$RUNNER_TEMP/flutter-overlay/test/widget_test.dart" "$RUNNER_TEMP/flutter-app/test/widget_test.dart"
           cd "$RUNNER_TEMP/flutter-app"

@@ -368,6 +368,11 @@ def generate(project_path: Path, output_dir: Path) -> dict[str, Any]:
     (output_dir / "lib").mkdir(parents=True, exist_ok=True)
     (output_dir / "test").mkdir(parents=True, exist_ok=True)
     (output_dir / "pubspec.yaml").write_text(_pubspec(project), encoding="utf-8")
+    # The scaffold's analysis_options includes flutter_lints, which this
+    # overlay deliberately does not depend on; ship a self-contained one.
+    (output_dir / "analysis_options.yaml").write_text(
+        "analyzer:\n  language:\n    strict-casts: true\n", encoding="utf-8"
+    )
     (output_dir / "lib" / "main.dart").write_text(_main_dart(project), encoding="utf-8")
     (output_dir / "test" / "widget_test.dart").write_text(_widget_test(project), encoding="utf-8")
     (output_dir / "project.json").write_text(

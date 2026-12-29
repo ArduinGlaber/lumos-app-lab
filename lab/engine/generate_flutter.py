@@ -27,6 +27,7 @@ SCHEMA = ROOT / "PROJECT_SPEC.schema.json"
 GENERATOR_VERSION = 1
 FLUTTER_VERSION = "3.50.0"
 SHARED_PREFERENCES_VERSION = "2.5.6"
+MATERIAL_UI_VERSION = "1.14.0"  # flutter/material.dart deprecated since 3.47
 
 
 def _dart_string(value: str) -> str:
@@ -41,7 +42,7 @@ def _main_dart(project: dict[str, Any]) -> str:
 // iOS/macOS are pending (macOS runner + Apple signing); desktop unverified.
 import 'dart:convert';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const String appName = {_dart_string(name)};
@@ -314,12 +315,13 @@ version: 1.0.0+1
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
-  flutter: ">=3.24.0"
+  flutter: ">=3.47.0"
 
 dependencies:
   flutter:
     sdk: flutter
   shared_preferences: {SHARED_PREFERENCES_VERSION}
+  material_ui: {MATERIAL_UI_VERSION}
 
 dev_dependencies:
   flutter_test:

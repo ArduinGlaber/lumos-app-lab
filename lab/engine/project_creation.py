@@ -173,7 +173,7 @@ def create_project_from_spec(
     plan = build_plan(contract)
     if not plan.get("source_generation_ready"):
         return _blocked_project(contract, plan, store)
-    if plan.get("resolved_adapter") not in {"python-webview-starter", "python-web-crud"}:
+    if plan.get("resolved_adapter") not in {"python-webview-starter", "python-web-crud", "python-webview-domain"}:
         return _blocked_project(
             contract,
             plan,

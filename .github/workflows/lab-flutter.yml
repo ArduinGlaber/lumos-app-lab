@@ -1,0 +1,97 @@
+name: Lumos Lab - Flutter adapter (Android + Web)
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_spec:
+        description: Repository path to a Flutter project contract JSON file
+        required: true
+        default: lab/examples/inventory-catalog-flutter.project.json
+        type: string
+  pull_request:
+    paths:
+      - 'lab/engine/generate_flutter.py'
+      - 'lab/adapters/registry.json'
+      - 'lab/examples/inventory-catalog-flutter.project.json'
+      - '.github/workflows/lab-flutter.yml'
+      - '.github/workflows/notify-action-completion.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'lab/engine/generate_flutter.py'
+      - 'lab/adapters/registry.json'
+      - 'lab/examples/inventory-catalog-flutter.project.json'
+      - '.github/workflows/lab-flutter.yml'
+      - '.github/workflows/notify-action-completion.yml'
+
+permissions:
+  contents: read
+
+env:
+  PROJECT_SPEC: ${{ inputs.project_spec || 'lab/examples/inventory-catalog-flutter.project.json' }}
+
+jobs:
+  flutter-android-web:
+    name: Generate, analyze, test and build Flutter app (Android + Web)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Lumos App Lab
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Load applicable lab lessons
+        run: python3 lab/knowledge/load_lessons.py --area all >> "$GITHUB_STEP_SUMMARY"
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install exact lab dependencies
+        run: python3 -m pip install --disable-pip-version-check -r requirements-dev.txt
+      - name: Generate Flutter overlay from contract
+        run: |
+          python3 lab/engine/orchestrator.py "$PROJECT_SPEC" \
+            --out "$RUNNER_TEMP/flutter-overlay" --approved
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Flutter (pinned)
+        uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e # v2.21.0
+        with:
+          flutter-version: '3.50.0'
+          channel: stable
+          cache: true
+      - name: Scaffold android+web and apply overlay
+        run: |
+          flutter create --platforms=android,web \
+            --project-name lumos_generated "$RUNNER_TEMP/flutter-app"
+          cp "$RUNNER_TEMP/flutter-overlay/pubspec.yaml" "$RUNNER_TEMP/flutter-app/pubspec.yaml"
+          cp "$RUNNER_TEMP/flutter-overlay/lib/main.dart" "$RUNNER_TEMP/flutter-app/lib/main.dart"
+          cp "$RUNNER_TEMP/flutter-overlay/test/widget_test.dart" "$RUNNER_TEMP/flutter-app/test/widget_test.dart"
+          cd "$RUNNER_TEMP/flutter-app"
+          flutter pub get
+      - name: Analyze and test
+        working-directory: ${{ runner.temp }}/flutter-app
+        run: |
+          flutter analyze
+          flutter test
+      - name: Build Android APK and Web
+        working-directory: ${{ runner.temp }}/flutter-app
+        run: |
+          flutter build apk --release
+          flutter build web --release
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lumos-flutter-evidence
+          path: |
+            ${{ runner.temp }}/flutter-overlay/evidence-manifest.json
+            ${{ runner.temp }}/flutter-overlay/generation-report.json
+            ${{ runner.temp }}/flutter-app/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: warn
+          retention-days: 14

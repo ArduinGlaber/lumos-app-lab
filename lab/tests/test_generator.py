@@ -1,6 +1,7 @@
 from __future__ import annotations
-import copy
 import importlib.util
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -58,6 +59,39 @@ class GeneratorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             with self.assertRaisesRegex(ValueError, "requires Python"):
                 generator.generate(contract, Path(temp) / "output")
+
+    def _notes_contract(self, name="Test Notes"):
+        return {
+            "project": {"id": "test-notes", "name": name},
+            "brief": {"user_goal": "Create local field notes"},
+            "requirements": [{"id": "notes", "description": "Create and edit notes"}],
+            "target": {"stack": "auto", "backend": "python", "frontend": "html-css-js"},
+        }
+
+    def test_project_name_is_escaped_in_generated_html(self):
+        hostile = "</title><script>alert(1)</script>"
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "output"
+            generator.generate(self._notes_contract(hostile), output)
+            html = (output / "web" / "index.html").read_text()
+            self.assertNotIn(hostile, html)
+            self.assertIn("&lt;/title&gt;", html)
+
+    def test_generated_server_refuses_non_loopback_host(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "output"
+            generator.generate(self._notes_contract(), output)
+            env = {**os.environ, "APP_HOST": "0.0.0.0", "APP_PORT": "0"}
+            try:
+                result = subprocess.run(
+                    [sys.executable, str(output / "app.py")],
+                    env=env, capture_output=True, text=True, timeout=5,
+                )
+            except subprocess.TimeoutExpired:
+                self.fail("generated server started on a non-loopback host without authentication")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("loopback", (result.stderr + result.stdout).lower())
+
 
 if __name__ == "__main__":
     unittest.main()

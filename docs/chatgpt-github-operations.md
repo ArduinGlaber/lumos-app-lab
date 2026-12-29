@@ -1,12 +1,12 @@
-# ChatGPT-hosted GitHub project operations
+# Assistant-hosted GitHub project operations
 
 ## Operating boundary
 
-ChatGPT is the conversational operator. The Lumos App Lab repository contains the durable mission, contracts, generators, validation rules and reusable engineering knowledge. Client applications remain in independent GitHub repositories.
+The authorized conversational assistant is the operator. The Lumos App Lab repository contains the durable mission, contracts, generators, validation rules and reusable engineering knowledge. Client applications remain in independent GitHub repositories.
 
-The user creates each client repository manually in GitHub and supplies its repository URL in the ChatGPT conversation. Lumos does not create GitHub repositories, require a separate AI provider, or ask the user to repeat the application brief in another chat interface.
+The user creates each client repository manually in GitHub and supplies its repository URL in the conversation. Lumos does not create GitHub repositories, require a separate AI provider, or ask the user to repeat the application brief in another chat interface.
 
-This document is an operating protocol for ChatGPT using the currently authorized GitHub tools. It is not a claim that the local Python engine can authenticate to GitHub or execute remote jobs by itself.
+This document is an operating protocol for the authorized assistant using the currently authorized GitHub tools. It is not a claim that the local Python engine can authenticate to GitHub or execute remote jobs by itself.
 
 ## Repository handoff
 
@@ -71,9 +71,9 @@ A project is not "created in GitHub" merely because a local scaffold exists. Rep
 
 ## Concrete GitHub connection boundary
 
-The currently available ChatGPT GitHub connection supports repository/branch/tree/file reads, branch creation, individual file create/update operations, pull-request creation and Actions run/job/artifact inspection. It does not provide a general-purpose remote shell or guarantee that arbitrary client build/test commands can be executed on demand.
+The currently available assistant GitHub connection supports repository/branch/tree/file reads, branch creation, individual file create/update operations, pull-request creation and Actions run/job/artifact inspection. It does not provide a general-purpose remote shell or guarantee that arbitrary client build/test commands can be executed on demand.
 
-For a reviewed file set, ChatGPT must run the repository's pure validate_remote_change_bundle pre-publication gate with the exact inspected base SHA. It rejects stale bases, unsafe/duplicate paths, unsupported file modes, oversized files and possible embedded credentials. The gate is local validation only; it does not publish anything.
+For a reviewed file set, the assistant must run the repository's pure validate_remote_change_bundle pre-publication gate with the exact inspected base SHA. It rejects stale bases, unsafe/duplicate paths, unsupported file modes, oversized files and possible embedded credentials. The gate is local validation only; it does not publish anything.
 
 Publication sequence:
 
@@ -85,4 +85,4 @@ Publication sequence:
 6. Open the PR only after the published file set is complete and verified.
 7. Inspect Actions runs associated with the resulting head commit. Report client tests only when a client workflow actually ran and completed. No workflow run means no client build/test evidence.
 
-The local git_patch_executor.py remains useful when a trusted local clone exists: it creates an isolated worktree and applies a reviewed unified diff, but deliberately does not commit, push or run project code. Remote GitHub file operations are performed by ChatGPT, not by that local Python module.
+The local git_patch_executor.py remains useful when a trusted local clone exists: it creates an isolated worktree and applies a reviewed unified diff, but deliberately does not commit, push or run project code. Remote GitHub file operations are performed by the authorized assistant, not by that local Python module.

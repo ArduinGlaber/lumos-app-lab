@@ -1,4 +1,4 @@
-name: Notify GitHub when a lab workflow completes
+name: Notify GitHub when a lab workflow fails
 
 on:
   workflow_call:
@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Publish completion notification
-        uses: actions/github-script@v7
+        uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
         env:
           WORKFLOW_NAME: ${{ inputs.workflow_name }}
           WORKFLOW_RESULT: ${{ inputs.result }}
@@ -57,6 +57,11 @@ jobs:
               'Notificación automática al finalizar GitHub Actions.'
             ].join('\n');
 
+            await core.summary.addRaw(body).write();
+            if (result === 'success') {
+              core.info('Success recorded in the job summary; no notification issue created.');
+              return;
+            }
             const prNumber = Number(process.env.PR_NUMBER || 0);
             if (prNumber > 0) {
               await github.rest.issues.createComment({

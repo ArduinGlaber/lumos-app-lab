@@ -1,0 +1,11 @@
+[project]
+name = "lumos-app-lab"
+version = "0.1.0"
+description = "Independent application factory operated through an authorized conversational assistant"
+requires-python = ">=3.12"
+
+[tool.ruff]
+target-version = "py312"
+# Conservative gate: syntax errors and pyflakes only. Style rules can be
+# adopted incrementally without a mass reformat.
+lint.select = ["E9", "F"]

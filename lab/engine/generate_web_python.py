@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate a Python + HTML/CSS/JS starter from a validated Lumos contract."""
-import argparse,json
+import argparse,html,json
 from pathlib import Path
 from validate_project import validate
 APP="""import base64,binascii,json,os,re,sqlite3,uuid
@@ -108,7 +108,9 @@ def handler(store):
   def log_message(self,*a):pass
  return H
 def main():
- host=os.environ.get('APP_HOST','127.0.0.1');port=int(os.environ.get('APP_PORT','8000'));s=ThreadingHTTPServer((host,port),handler(NoteStore()))
+ host=os.environ.get('APP_HOST','127.0.0.1')
+ if host not in ('127.0.0.1','localhost','::1'):raise SystemExit('Refusing non-loopback APP_HOST: this local app has no remote authentication; bind loopback only.')
+ port=int(os.environ.get('APP_PORT','8000'));s=ThreadingHTTPServer((host,port),handler(NoteStore()))
  print(f'Listening on http://{host}:{port}',flush=True)
  try:s.serve_forever()
  except KeyboardInterrupt:pass
@@ -151,7 +153,7 @@ def generate(contract,out):
   raise ValueError("This generator requires Python logic and an HTML/CSS/JS frontend.")
  if out.exists() and any(out.iterdir()):raise ValueError(f'Output directory is not empty: {out}')
  out.mkdir(parents=True,exist_ok=True);(out/'web').mkdir();(out/'tests').mkdir()
- (out/'app.py').write_text(APP);(out/'web/index.html').write_text(HTML.replace('{{NAME}}',contract['project']['name']));(out/'web/style.css').write_text(CSS);(out/'web/app.js').write_text(JS)
+ (out/'app.py').write_text(APP);(out/'web/index.html').write_text(HTML.replace('{{NAME}}',html.escape(contract['project']['name'])));(out/'web/style.css').write_text(CSS);(out/'web/app.js').write_text(JS)
  (out/'project-spec.json').write_text(json.dumps(contract,indent=2,ensure_ascii=False)+'\n')
  report={"status":"vertical_slice_generated","template":"local-notes-python-web","implemented_capabilities":["local note create/read/update/delete","local text search","SQLite persistence on device","private local photo attachments exposed through the local API","user-initiated photo capture through the HTML capture input and Android system camera adapter","bundled offline HTML/CSS/JavaScript UI"],"deferred_requirements":[]}
  for requirement in contract["requirements"]:

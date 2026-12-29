@@ -1,0 +1,19 @@
+name: Orden de trabajo
+description: Entrega una orden de trabajo JSON para que GitHub Actions genere la app Android sin asistente conectado.
+title: "[orden] "
+labels: ["work-order"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Pega la orden de trabajo JSON (ver `docs/work-order.md`). Solo los
+        issues del propietario o colaboradores disparan la fábrica. El
+        resultado (APK y evidencia) queda en el run de Actions enlazado.
+  - type: textarea
+    id: work_order
+    attributes:
+      label: Orden de trabajo JSON
+      description: JSON completo, idealmente en un bloque ```json.
+      render: json
+    validations:
+      required: true

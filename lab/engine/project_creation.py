@@ -21,8 +21,7 @@ if str(ENGINE_ROOT) not in sys.path:
 
 from project_store import ProjectStore, ProjectStoreError  # noqa: E402
 from validate_project import build_plan, load_json, validate_data  # noqa: E402
-from generate_webview_starter import generate as generate_webview_starter  # noqa: E402
-from generate_data_web import generate as generate_data_web  # noqa: E402
+from adapter_spi import get_adapter  # noqa: E402
 
 
 SECRET_PATTERNS = (
@@ -203,8 +202,10 @@ def create_project_from_spec(
                 encoding="utf-8",
             )
             adapter_id = plan["resolved_adapter"]
-            generator = generate_data_web if adapter_id == "python-web-crud" else generate_webview_starter
-            report = generator(contract_path, output_dir)
+            adapter = get_adapter(adapter_id)
+            if adapter is None or not adapter.implemented:
+                raise RuntimeError(f"Adapter '{adapter_id}' is not executable.")
+            report = adapter.generate(contract_path, output_dir)
 
         checks = ["project_contract_validation", "python_source_compilation"]
         skipped: list[str] = []

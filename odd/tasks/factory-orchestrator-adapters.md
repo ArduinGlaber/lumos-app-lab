@@ -15,11 +15,12 @@ S3. The work-order workflow runs through the orchestrator.
     Acceptance: factory-work-order.yml invokes the orchestrator CLI; owner-submitted orders count as the approval, stated explicitly in the workflow.
 
 ## Tasks
-- [ ] T1 (S1) route: adapter SPI commit: pending
-- [ ] T2 (S2) route: orchestrator commit: pending
-- [ ] T3 (S3) route: workflow + project_creation integration commit: pending
-- [ ] T4 (S1-S3) route: verification and closure commit: pending
+- [x] T1 (S1) route: adapter SPI commit: recorded in git log
+- [x] T2 (S2) route: orchestrator commit: recorded in git log
+- [x] T3 (S3) route: workflow + project_creation integration commit: recorded in git log
+- [x] T4 (S1-S3) route: verification and closure commit: pending
 
 ## Log
 L1. "Empieza la Fase 2: núcleo orquestador y adaptadores ejecutables"
 L2. Classification: substantial — new core modules, gate semantics and workflow integration cannot be resumed from the request plus git diff alone.
+L3. Verification (local, 2026-12-29): ruff clean; lab tests 117 OK (110 + 7 new orchestrator/SPI tests); knowledge tests 5 OK; workflow YAML valid. Push/PR/dispatch pending José's separate approval.

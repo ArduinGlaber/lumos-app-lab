@@ -81,6 +81,17 @@ jobs:
       - name: Test
         working-directory: ${{ runner.temp }}/flutter-app
         run: flutter test 2>&1 | tee "$RUNNER_TEMP/flutter-test.log"; test ${PIPESTATUS[0]} -eq 0
+      - name: Publish analyze/test logs to summary on failure
+        if: failure()
+        run: |
+          for log in "$RUNNER_TEMP/flutter-analyze.log" "$RUNNER_TEMP/flutter-test.log"; do
+            if [ -f "$log" ]; then
+              echo "### $log" >> "$GITHUB_STEP_SUMMARY"
+              echo '```' >> "$GITHUB_STEP_SUMMARY"
+              tail -100 "$log" >> "$GITHUB_STEP_SUMMARY"
+              echo '```' >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
       - name: Build Android APK and Web
         working-directory: ${{ runner.temp }}/flutter-app
         run: |

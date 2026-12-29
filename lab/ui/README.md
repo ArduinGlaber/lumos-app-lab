@@ -1,6 +1,6 @@
 # Lumos App Lab — Panel de seguimiento
 
-Interfaz móvil de consulta para revisar los proyectos y la actividad persistidos por Lumos App Lab. La conversación, las instrucciones y las decisiones se realizan en ChatGPT; esta interfaz no implementa ni duplica un chat.
+Interfaz móvil de consulta para revisar los proyectos y la actividad persistidos por Lumos App Lab. La conversación, las instrucciones y las decisiones se realizan con el asistente conversacional autorizado; esta interfaz no implementa ni duplica un chat.
 
 ## Ejecución local
 
@@ -38,4 +38,4 @@ El servidor solo acepta binding loopback y encabezados Host loopback. La API no 
 
 ## Límite de integración actual
 
-Este panel consulta el registro SQLite local. No se publica automáticamente dentro de ChatGPT, no se sincroniza directamente con GitHub y no está desplegado en una URL pública. La conversación de ChatGPT y la operación del repositorio siguen siendo el canal de trabajo; la publicación o sincronización de este panel requiere una integración separada y explícita.
+Este panel consulta el registro SQLite local. No se publica automáticamente dentro del asistente, no se sincroniza directamente con GitHub y no está desplegado en una URL pública. La conversación con el asistente y la operación del repositorio siguen siendo el canal de trabajo; la publicación o sincronización de este panel requiere una integración separada y explícita.

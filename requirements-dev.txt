@@ -1,0 +1,3 @@
+# Exact pins for reproducible CI. Update deliberately, with a CI run as evidence.
+jsonschema==4.26.0
+ruff==0.17.8

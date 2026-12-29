@@ -2,9 +2,9 @@
 
 ## Purpose
 
-This protocol defines how ChatGPT turns a user's natural-language description into a reviewable Lumos project specification. The conversation takes place in ChatGPT itself. This is not a separate chat UI, an embedded model, or an external AI-provider integration.
+This protocol defines how the authorized assistant turns a user's natural-language description into a reviewable Lumos project specification. The conversation takes place with the authorized assistant itself. This is not a separate chat UI, an embedded model, or an external AI-provider integration.
 
-The user may describe the application in a single message or over many conversational turns, including by voice transcription. ChatGPT is responsible for consolidating those turns into one coherent brief.
+The user may describe the application in a single message or over many conversational turns, including by voice transcription. The assistant is responsible for consolidating those turns into one coherent brief.
 
 ## Intake sequence
 
@@ -55,7 +55,7 @@ The reviewed brief and the user's approval to create it are handled by the intak
 3. **Verification** — present the test/build/device checks to be run and their scope before treating the result as accepted.
 4. **Delivery** — present the resulting artifacts, evidence, known limitations and handoff before considering the work complete.
 
-For each checkpoint, ChatGPT must:
+For each checkpoint, the assistant must:
 - State the checkpoint's goal, exact deliverable, assumptions/dependencies and known blockers.
 - Stop and wait for an explicit user decision before beginning the next checkpoint or its state-changing work.
 - Treat **approved**, **rejected** and **changes requested** as distinct outcomes. Rejection or requested changes never unlock the next checkpoint.
@@ -64,11 +64,11 @@ For each checkpoint, ChatGPT must:
 
 The reusable controller is `lab/engine/approval_flow.py`. It records checkpoint requests and decisions as append-only events through `ProjectStore`, enforces the order above, prevents overlapping pending checkpoints, and exposes `require_checkpoint_approval` for callers to gate their next action. The event history survives reopening the SQLite project store.
 
-**Important boundary:** these records reflect decisions supplied by the ChatGPT conversation. They are not cryptographic proof of the user's identity or of message origin. The controller is a workflow/audit mechanism, not an authentication or authorization security boundary. A caller must explicitly invoke `require_checkpoint_approval` before its protected action; this helper does not automatically wrap every existing generator or CI operation.
+**Important boundary:** these records reflect decisions supplied by the conversation. They are not cryptographic proof of the user's identity or of message origin. The controller is a workflow/audit mechanism, not an authentication or authorization security boundary. A caller must explicitly invoke `require_checkpoint_approval` before its protected action; this helper does not automatically wrap every existing generator or CI operation.
 
 ## Corrections during intake
 
-The user may correct any requirement at any time. ChatGPT must update the working specification, identify affected requirements and acceptance criteria, and present the revised brief for confirmation when the change is material. Earlier assumptions must be replaced when contradicted by the user's correction. Do not discard unrelated confirmed decisions.
+The user may correct any requirement at any time. The assistant must update the working specification, identify affected requirements and acceptance criteria, and present the revised brief for confirmation when the change is material. Earlier assumptions must be replaced when contradicted by the user's correction. Do not discard unrelated confirmed decisions.
 
 ## Corrections during active construction and resumable work
 
@@ -87,4 +87,4 @@ The change controller stores snapshots inside the append-only event log and ther
 
 ## Reporting discipline
 
-Distinguish what ChatGPT has understood from what the generator can execute. A reviewed brief is not generated source; a successful contract validation is not a build; a generated project is not a remotely published or production-ready application. Report only checks that actually ran and identify skipped or unsupported work.
+Distinguish what the assistant has understood from what the generator can execute. A reviewed brief is not generated source; a successful contract validation is not a build; a generated project is not a remotely published or production-ready application. Report only checks that actually ran and identify skipped or unsupported work.

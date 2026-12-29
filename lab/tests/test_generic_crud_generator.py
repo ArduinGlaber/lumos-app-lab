@@ -103,7 +103,7 @@ class GenericCrudGeneratorTests(unittest.TestCase):
                 "title": "A Wizard of Earthsea", "author": "Ursula K. Le Guin"
             }).encode(), headers={"Content-Type": "application/json"}, method="POST")
             with urlopen(request, timeout=3) as response:
-                created = json.load(response)
+                json.load(response)
                 self.assertEqual(response.status, 201)
             with urlopen(base + "/api/book?q=earthsea", timeout=3) as response:
                 listing = json.load(response)

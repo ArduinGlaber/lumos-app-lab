@@ -75,11 +75,12 @@ jobs:
           cp "$RUNNER_TEMP/flutter-overlay/test/widget_test.dart" "$RUNNER_TEMP/flutter-app/test/widget_test.dart"
           cd "$RUNNER_TEMP/flutter-app"
           flutter pub get
-      - name: Analyze and test
+      - name: Analyze
         working-directory: ${{ runner.temp }}/flutter-app
-        run: |
-          flutter analyze
-          flutter test
+        run: flutter analyze 2>&1 | tee "$RUNNER_TEMP/flutter-analyze.log"; test ${PIPESTATUS[0]} -eq 0
+      - name: Test
+        working-directory: ${{ runner.temp }}/flutter-app
+        run: flutter test 2>&1 | tee "$RUNNER_TEMP/flutter-test.log"; test ${PIPESTATUS[0]} -eq 0
       - name: Build Android APK and Web
         working-directory: ${{ runner.temp }}/flutter-app
         run: |
@@ -94,5 +95,7 @@ jobs:
             ${{ runner.temp }}/flutter-overlay/evidence-manifest.json
             ${{ runner.temp }}/flutter-overlay/generation-report.json
             ${{ runner.temp }}/flutter-app/build/app/outputs/flutter-apk/app-release.apk
+            ${{ runner.temp }}/flutter-analyze.log
+            ${{ runner.temp }}/flutter-test.log
           if-no-files-found: warn
           retention-days: 14

@@ -167,6 +167,108 @@
         "run_project_declared_tests",
         "export_diff_and_provenance"
       ]
+    },
+    {
+      "id": "python-webview-domain",
+      "stack": "python-webview",
+      "status": "implemented",
+      "platforms": [
+        "android"
+      ],
+      "domains": [
+        "*"
+      ],
+      "frontends": [
+        "html-css-js"
+      ],
+      "backends": [
+        "python"
+      ],
+      "generator": "lab/engine/generate_android_domain.py",
+      "generation_stages": [
+        "validate_domain_neutral_data_model",
+        "generate_android_domain_application"
+      ],
+      "verification_stages": [
+        "run_domain_generator_unit_tests",
+        "run_generated_python_and_static_checks"
+      ],
+      "platform_stages": [
+        "build_debug_apk",
+        "run_android_emulator_tests"
+      ],
+      "platform_blockers": [
+        "Entity CRUD only; relationships and workflows beyond CRUD are not implemented.",
+        "Android emulator evidence is not physical-device acceptance."
+      ],
+      "capabilities": [
+        "contract-driven-entities",
+        "typed-fields",
+        "sqlite-persistence",
+        "create-read-update-delete",
+        "search",
+        "authenticated-loopback-api",
+        "offline-html-css-js-shell"
+      ],
+      "patch_executor": "lab/engine/git_patch_executor.py",
+      "modification_stages": [
+        "create_isolated_local_git_worktree",
+        "apply_reviewed_unified_diff",
+        "run_git_diff_check",
+        "export_diff_and_provenance"
+      ]
+    },
+    {
+      "id": "flutter",
+      "stack": "flutter",
+      "status": "implemented",
+      "platforms": [
+        "android",
+        "web"
+      ],
+      "domains": [
+        "*"
+      ],
+      "frontends": [
+        "native"
+      ],
+      "backends": [
+        "none"
+      ],
+      "generator": "lab/engine/generate_flutter.py",
+      "generation_stages": [
+        "validate_domain_neutral_data_model",
+        "generate_flutter_application"
+      ],
+      "verification_stages": [
+        "run_flutter_generator_unit_tests",
+        "flutter_analyze",
+        "flutter_test"
+      ],
+      "platform_stages": [
+        "build_android_apk",
+        "build_web"
+      ],
+      "platform_blockers": [
+        "iOS/macOS pending: require macOS runners and Apple signing.",
+        "Desktop unverified.",
+        "Entity CRUD only; relationships and workflows beyond CRUD are not implemented."
+      ],
+      "capabilities": [
+        "contract-driven-entities",
+        "typed-fields",
+        "create-read-update-delete",
+        "search",
+        "local-persistence",
+        "android-web-single-codebase"
+      ],
+      "patch_executor": "lab/engine/git_patch_executor.py",
+      "modification_stages": [
+        "create_isolated_local_git_worktree",
+        "apply_reviewed_unified_diff",
+        "run_git_diff_check",
+        "export_diff_and_provenance"
+      ]
     }
   ]
 }

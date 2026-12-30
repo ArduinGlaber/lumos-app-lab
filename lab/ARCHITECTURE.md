@@ -47,5 +47,14 @@ The v1 JSON contract is `lab/PROJECT_SPEC.schema.json`. JSON is the canonical in
 ## Android Python/WebView prototype
 A prototype adapter is present under `lab/adapters/android-webview`. Chaquopy embeds the Python runtime; a small Java Activity starts a loopback-only Python HTTP service, while the WebView renders bundled HTML/CSS/JS. The prototype targets minSdk 24 and arm64-v8a/x86_64. This is a deliberate thin Android bridge, not a switch to Java/Kotlin application logic. Build, emulator, lifecycle, security and physical-device tests are still required before production use.
 
+## Factory orchestrator and adapter SPI
+`lab/engine/orchestrator.py` is the single gated executor: validate -> resolve adapter -> approval -> generate -> verify -> evidence manifest. `lab/engine/adapter_spi.py` binds every implemented registry adapter to a uniform `generate(contract_path, output_dir) -> report` callable; planned adapters resolve as honestly blocked. The work-order workflow and project creation both go through this core instead of importing concrete generators.
+
+## Repository modification
+`lab/engine/modification_orchestrator.py` composes inspection, approval, the isolated `lumos/*` worktree patch executor, the client's own tests and an evidence-bounded PR body. It never commits, pushes or merges; publication is a separate approved step, and the client default branch is never touched.
+
+## Flutter adapter (Android + Web)
+`lab/engine/generate_flutter.py` emits a Dart CRUD overlay from a contract data_model; `.github/workflows/lab-flutter.yml` scaffolds android+web with pinned Flutter 3.50.0, then analyzes, tests and builds APK + web on Linux. iOS/macOS are pending (macOS runner + Apple signing), desktop unverified, and Kotlin/Compose remains the planned deep-Android specialist.
+
 ## Current generator boundary
 Three generators exist: a domain-neutral Python/SQLite web CRUD generator driven by typed entities, a domain-neutral Android WebView starter scaffold, and a specialized local-notes generator retained as a reference regression. Each writes a generation report that defers any requirement without a matching capability and rejects unsupported targets instead of silently generating the wrong app. This is not yet a general-purpose natural-language app generator; current verified boundaries live in `docs/factory-capability-status.md`.

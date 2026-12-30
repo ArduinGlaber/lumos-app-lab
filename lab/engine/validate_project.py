@@ -77,8 +77,11 @@ def resolve_adapter(project: dict[str, Any], registry: dict[str, Any]) -> dict[s
     # For automatic stack selection, prefer the domain-neutral adapter so
     # one product-specific adapter cannot become the default for unrelated apps.
     # An explicitly selected stack may still prefer its exact domain adapter.
+    has_data_model = bool(project.get("data_model"))
     candidates.sort(key=lambda item: (
         item.get("status") != "implemented",
+        # A contract with a data_model needs a domain generator, not a scaffold.
+        has_data_model and "contract-driven-entities" not in item.get("capabilities", []),
         ("*" in item.get("domains", [])) != (requested_stack == "auto"),
     ))
     return candidates[0]

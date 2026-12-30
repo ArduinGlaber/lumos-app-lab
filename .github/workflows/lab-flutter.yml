@@ -15,6 +15,9 @@ on:
   pull_request:
     paths:
       - 'lab/engine/generate_flutter.py'
+      - 'lab/engine/generate_flutter_quote.py'
+      - 'lab/templates/flutter_quote_main.dart'
+      - 'lab/examples/cotiza-electrica.project.json'
       - 'lab/engine/design.py'
       - 'lab/adapters/registry.json'
       - 'lab/examples/inventory-catalog-flutter.project.json'
@@ -24,6 +27,9 @@ on:
     branches: [main]
     paths:
       - 'lab/engine/generate_flutter.py'
+      - 'lab/engine/generate_flutter_quote.py'
+      - 'lab/templates/flutter_quote_main.dart'
+      - 'lab/examples/cotiza-electrica.project.json'
       - 'lab/engine/design.py'
       - 'lab/adapters/registry.json'
       - 'lab/examples/inventory-catalog-flutter.project.json'
@@ -34,13 +40,19 @@ permissions:
   contents: read
 
 env:
-  PROJECT_SPEC: ${{ inputs.project_spec || 'lab/examples/inventory-catalog-flutter.project.json' }}
+  PROJECT_SPEC: ${{ inputs.project_spec || matrix.project_spec }}
 
 jobs:
   flutter-android-web:
     name: Generate, analyze, test and build Flutter app (Android + Web)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        project_spec:
+          - lab/examples/inventory-catalog-flutter.project.json
+          - lab/examples/cotiza-electrica.project.json
     steps:
       - name: Checkout Lumos App Lab
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -119,7 +131,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: lumos-flutter-evidence
+          name: lumos-flutter-evidence-${{ strategy.job-index }}
           path: |
             ${{ runner.temp }}/flutter-overlay/evidence-manifest.json
             ${{ runner.temp }}/flutter-overlay/generation-report.json

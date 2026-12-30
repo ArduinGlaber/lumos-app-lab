@@ -39,14 +39,14 @@ on:
 permissions:
   contents: read
 
-env:
-  PROJECT_SPEC: ${{ inputs.project_spec || matrix.project_spec }}
 
 jobs:
   flutter-android-web:
     name: Generate, analyze, test and build Flutter app (Android + Web)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      PROJECT_SPEC: ${{ inputs.project_spec || matrix.project_spec }}
     strategy:
       fail-fast: false
       matrix:

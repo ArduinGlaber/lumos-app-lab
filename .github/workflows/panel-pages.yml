@@ -47,6 +47,10 @@ jobs:
           python-version: '3.12'
       - name: Regenerate panel.json from public repo state
         run: python3 lab/engine/generate_panel.py
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
+        with:
+          enablement: true
       - name: Upload panel artifact
         uses: actions/upload-pages-artifact@56afc609e74202658d3e6f73d777ba95e1b9c225 # v3
         with:

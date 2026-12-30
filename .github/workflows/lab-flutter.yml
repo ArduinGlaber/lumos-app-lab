@@ -79,6 +79,7 @@ jobs:
           flutter-version: '3.50.0'
           channel: stable
           cache: true
+          cache-key: flutter-${{ strategy.job-index }}-${{ hashFiles('lab/engine/generate_flutter.py', 'lab/engine/generate_flutter_quote.py') }}
       - name: Scaffold android+web and apply overlay
         run: |
           flutter create --platforms=android,web \

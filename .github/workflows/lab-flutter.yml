@@ -1,7 +1,7 @@
 name: Lumos Lab - Flutter adapter (Android + Web)
 
 concurrency:
-  group: lumos-runner-queue
+  group: lumos-queue-flutter
   queue: max
 
 on:

@@ -1,7 +1,7 @@
 name: Lumos Lab - Field Notes Android WebView reference app
 
 concurrency:
-  group: lumos-runner-queue
+  group: lumos-queue-android
   queue: max
 
 on:

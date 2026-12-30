@@ -11,10 +11,10 @@ QUEUED = [
 ]
 
 class WorkflowQueueTests(unittest.TestCase):
-    def test_heavy_workflows_share_fifo_queue_without_cancellation(self):
+    def test_heavy_workflows_have_fifo_lanes_without_cancellation(self):
         for name in QUEUED:
             text = (ROOT / ".github" / "workflows" / name).read_text()
-            self.assertIn("group: lumos-runner-queue", text, name)
+            self.assertIn("group: lumos-queue-", text, name)
             self.assertIn("queue: max", text, name)
             self.assertNotIn("cancel-in-progress", text, name)
 

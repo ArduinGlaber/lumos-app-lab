@@ -21,7 +21,7 @@ permissions:
   issues: write
 
 concurrency:
-  group: lumos-runner-queue
+  group: lumos-queue-factory
   queue: max
 
 jobs:

@@ -86,11 +86,10 @@ approved and Pages is enabled.
 
 ## Runner queue
 
-All heavy workflows (contract tests, Android, Flutter, factory work orders and
-panel Pages) share one GitHub Actions concurrency group,
-`lumos-runner-queue`, with `queue: max`. GitHub keeps up to 100 runs pending
-in that group and starts them one at a time in waiting order; no run is
-cancelled by a newer push and no extra branch or patch is needed to enqueue
-work. The lightweight completion notifier stays outside the queue so it can
-report finished runs. Trade-off: checks serialize, so total wall time grows,
-in exchange for a predictable queue on a single-runner budget.
+Each heavy workflow has its own FIFO lane (`lumos-queue-tests`,
+`lumos-queue-android`, `lumos-queue-flutter`, `lumos-queue-factory`,
+`lumos-queue-panel`) with `queue: max`: GitHub keeps up to 100 runs pending
+per lane and starts them one at a time in waiting order, while different
+lanes run in parallel on separate runners. No run is cancelled by a newer
+push and no extra branch or patch is needed to enqueue work. The lightweight
+completion notifier stays outside the lanes so it can report finished runs.

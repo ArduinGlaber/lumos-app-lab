@@ -1,7 +1,7 @@
 name: Lumos Lab - generic contract validation and Field Notes generator regression
 
 concurrency:
-  group: lumos-runner-queue
+  group: lumos-queue-tests
   queue: max
 
 on:

@@ -345,6 +345,13 @@ def check_apk_icon(apk: Path) -> list[str]:
         names = archive.namelist()
     found = [n for n in names if "ic_launcher" in n]
     if not found:
+        # Release APKs shrink resource file names; the launcher icon then
+        # only survives as a name inside resources.arsc.
+        with zipfile.ZipFile(apk) as archive:
+            arsc = archive.read("resources.arsc") if "resources.arsc" in names else b""
+        if b"ic_launcher" in arsc or "ic_launcher".encode("utf-16-le") in arsc:
+            found = ["resources.arsc:ic_launcher"]
+    if not found:
         raise SystemExit(f"No ic_launcher icon resources in {apk}")
     return found
 

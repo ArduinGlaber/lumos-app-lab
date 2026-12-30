@@ -73,3 +73,13 @@ generated identity over the Android template / Flutter scaffold and run
 `design.py check-apk-icon` on the built APK as scriptable identity
 evidence. Screenshot/visual-diff evidence in the emulator remains pending
 Actions; it is not claimed here.
+
+## Factory panel (Phase 6B)
+`panel/` is a lightweight installable static PWA for GitHub Pages, viewed
+from the phone and addable to the home screen. `lab/engine/generate_panel.py`
+builds `panel/panel.json` from public repository state only (example
+contracts with their design identity, adapter registry, ODD phases); the
+repository and Pages are public, so no tokens or private data ever enter
+the panel, and actions link out to GitHub. `.github/workflows/panel-pages.yml`
+regenerates and deploys it with minimal permissions once publishing is
+approved and Pages is enabled.

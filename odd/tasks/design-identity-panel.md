@@ -44,11 +44,11 @@ S7. Verificación: ruff, tests lab completos con venv, YAML válido,
     Acceptance: salidas observadas registradas en Log con hashes.
 
 ## Tasks
-- [x] T1 (S2,S3,S4) route: design.py tokens+iconos, schema, tests RED->GREEN commit: pending
-- [x] T2 (S3,S4) route: integrar generadores WebView/CRUD/Android/Flutter + template/workflow commit: pending
-- [x] T3 (S2,S5) route: ejemplos con design, docs, check icono APK commit: pending
-- [ ] T4 (S6) route: panel PWA + generate_panel.py + workflow Pages local commit: pending
-- [ ] T5 (S7) route: verificación completa y cierre commit: pending
+- [x] T1 (S2,S3,S4) route: design.py tokens+iconos, schema, tests RED->GREEN commit: d958cc8
+- [x] T2 (S3,S4) route: integrar generadores WebView/CRUD/Android/Flutter + template/workflow commit: d958cc8
+- [x] T3 (S2,S5) route: ejemplos con design, docs, check icono APK commit: d958cc8
+- [x] T4 (S6) route: panel PWA + generate_panel.py + workflow Pages local commit: pending
+- [x] T5 (S7) route: verificación completa y cierre commit: pending
 
 ## Log
 L1. José, 2026-12-30: "¿Qué haríamos en la fase seis y sobre todo por qué no hemos analizado cómo diseñar la interfaz gráfica y los aplicaciones que generamos salen sin icono? Tenemos que solucionar todo eso."
@@ -56,3 +56,4 @@ L2. José, 2026-12-30: "Dónde veríamos el panel de la fase 6b" — respuesta: 
 L3. José, 2026-12-30: "Perfecto. 6a primero y luego 6b".
 L4. Rama local feat/design-identity-panel desde origin/main 48e5827. Sin push/PR/merge/dispatch.
 L5. 6A: tests diseño RED (design.py ausente) -> GREEN 7 tests; suite lab 133 OK tras ajustar test de escape a display_name. Capturas emulador pendientes de Actions; check-apk-icon scriptable añadido a workflows.
+L6. 6B: panel PWA ~56KB, generate_panel.py (6 proyectos, 6 adaptadores), workflow Pages local sin dispatch. Verificación: ruff OK, YAML 6 workflows OK, suite lab 137 OK, generación Android+Flutter con icono vía orquestador, Flutter local scaffold+apply-flutter: label "Stock Claro", analyze limpio, widget test OK. Pendiente Actions: APK/emulador con icono, capturas visuales, despliegue Pages tras aprobación y activación.

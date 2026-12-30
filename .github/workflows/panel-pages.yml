@@ -1,0 +1,56 @@
+name: Lumos Lab - Panel (GitHub Pages)
+
+# Panel estático de la fábrica (Fase 6B). El repositorio es público, así
+# que GitHub Pages también es público: el panel solo muestra datos
+# públicos del repo (contratos de ejemplo, registro de adaptadores,
+# fases ODD) y enlaces a GitHub/Actions. Sin tokens ni datos privados.
+# Este workflow existe como archivo; publicarlo requiere aprobación
+# separada (push + activar Pages en ajustes del repo).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'panel/**'
+      - 'lab/engine/generate_panel.py'
+      - 'lab/examples/**'
+      - 'lab/adapters/registry.json'
+      - 'odd/tasks/**'
+      - '.github/workflows/panel-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: panel-pages
+  cancel-in-progress: true
+
+jobs:
+  panel:
+    name: Build and deploy factory panel
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout Lumos App Lab
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Load applicable lab lessons
+        run: python3 lab/knowledge/load_lessons.py --area all >> "$GITHUB_STEP_SUMMARY"
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Regenerate panel.json from public repo state
+        run: python3 lab/engine/generate_panel.py
+      - name: Upload panel artifact
+        uses: actions/upload-pages-artifact@56afc609e74202658d3e6f73d777ba95e1b9c225 # v3
+        with:
+          path: panel
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@d6db901bac9f0cbcdbd9312b7f47cb93a2005491 # v4

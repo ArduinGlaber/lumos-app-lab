@@ -66,6 +66,19 @@
     "real_data_allowed_in_ci": false,
     "secrets_required": false
   },
+  "design": {
+    "display_name": "Stock Claro Web",
+    "tagline": "Inventario en el navegador",
+    "palette": {
+      "seed": "#0369a1"
+    },
+    "color_mode": "system",
+    "icon": {
+      "motif": "bars",
+      "background": "#0369a1",
+      "foreground": "#ffffff"
+    }
+  },
   "data_model": {
     "entities": [
       {

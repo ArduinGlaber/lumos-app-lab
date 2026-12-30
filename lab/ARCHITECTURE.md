@@ -58,3 +58,18 @@ A prototype adapter is present under `lab/adapters/android-webview`. Chaquopy em
 
 ## Current generator boundary
 Three generators exist: a domain-neutral Python/SQLite web CRUD generator driven by typed entities, a domain-neutral Android WebView starter scaffold, and a specialized local-notes generator retained as a reference regression. Each writes a generation report that defers any requirement without a matching capability and rejects unsupported targets instead of silently generating the wrong app. This is not yet a general-purpose natural-language app generator; current verified boundaries live in `docs/factory-capability-status.md`.
+
+## Design identity (Phase 6A)
+The optional contract `design` section (display_name, tagline, style,
+palette seed/primary/background, color_mode, density, navigation, icon
+motif/initials/colors) resolves in `lab/engine/design.py` to shared tokens
+with deterministic defaults when absent, so old contracts keep working.
+WebView starter, CRUD web, Android domain and Flutter all consume the same
+tokens (CSS variables / Flutter colorSchemeSeed), and icons are rendered
+deterministically with the standard library only: SVG + PNG, favicon/web
+icons, Android adaptive icon resources with legacy mipmaps, and
+`android:icon`/`roundIcon` in the template manifest. Workflows apply the
+generated identity over the Android template / Flutter scaffold and run
+`design.py check-apk-icon` on the built APK as scriptable identity
+evidence. Screenshot/visual-diff evidence in the emulator remains pending
+Actions; it is not claimed here.

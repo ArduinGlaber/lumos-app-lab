@@ -55,6 +55,12 @@ Reglas:
   descripción exija otra cosa; nunca incluyas secretos ni datos reales.
 - Si la app guarda datos estructurados, añade data_model.entities con
   campos tipados (string|text|integer|number|boolean|date).
+- design (opcional pero recomendado): display_name, tagline, style
+  (material|minimal|bold), palette {seed,primary,background} en #rrggbb,
+  color_mode (light|dark|system), density, navigation e icon
+  {motif: initials|diamond|circle|bars, initials, foreground, background}.
+  Si falta, la fábrica deriva una identidad determinista del proyecto:
+  ninguna app sale ya sin icono ni paleta.
 - Nada de código dentro del JSON: la orden describe, la fábrica genera.
 
 Descripción: <pega aquí la descripción de la aplicación>

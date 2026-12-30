@@ -72,5 +72,18 @@
       "build-evidence"
     ],
     "release_to_production": false
+  },
+  "design": {
+    "display_name": "Hello Lumos",
+    "tagline": "Primera app de la fábrica",
+    "palette": {
+      "seed": "#7c3aed"
+    },
+    "color_mode": "dark",
+    "icon": {
+      "motif": "diamond",
+      "background": "#7c3aed",
+      "foreground": "#ffffff"
+    }
   }
 }

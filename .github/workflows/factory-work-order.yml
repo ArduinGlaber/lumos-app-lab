@@ -87,10 +87,12 @@ jobs:
           cp "$GENERATED/server.py" "$PY/server.py"
           cp lab/adapters/android-webview/runtime/loopback_host.py "$PY/loopback_host.py"
           cp -a "$GENERATED/web/." "$PY/web/"
+          python3 lab/engine/design.py apply-android "$GENERATED" "$APP"
           cd "$APP"
           gradle wrapper --gradle-version 9.6.0 --distribution-type bin
           ./gradlew --no-daemon --stacktrace -PlumosAbis=arm64-v8a :app:assembleDebug
           cp app/build/outputs/apk/debug/app-debug.apk "$OUT/app-debug-arm64.apk"
+          python3 "$GITHUB_WORKSPACE/lab/engine/design.py" check-apk-icon "$OUT/app-debug-arm64.apk"
           cp "$RUNNER_TEMP/work-order/order.json" "$OUT/order.json"
           cp "$GENERATED/evidence-manifest.json" "$OUT/evidence-manifest.json"
           cp -a "$GENERATED" "$OUT/generated-source"

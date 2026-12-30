@@ -56,6 +56,7 @@ class WebViewStarterGeneratorTests(unittest.TestCase):
     def test_html_escapes_contract_text(self):
         project = json.loads(CONTRACT.read_text(encoding="utf-8"))
         project["project"]["name"] = "Hello <script>alert(1)</script>"
+        project.setdefault("design", {})["display_name"] = project["project"]["name"]
         source = Path(self.temp.name) / "escaped.json"
         source.write_text(json.dumps(project), encoding="utf-8")
         generator.generate(source, self.output)

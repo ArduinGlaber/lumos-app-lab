@@ -15,6 +15,7 @@ on:
   pull_request:
     paths:
       - 'lab/engine/generate_flutter.py'
+      - 'lab/engine/design.py'
       - 'lab/adapters/registry.json'
       - 'lab/examples/inventory-catalog-flutter.project.json'
       - '.github/workflows/lab-flutter.yml'
@@ -23,6 +24,7 @@ on:
     branches: [main]
     paths:
       - 'lab/engine/generate_flutter.py'
+      - 'lab/engine/design.py'
       - 'lab/adapters/registry.json'
       - 'lab/examples/inventory-catalog-flutter.project.json'
       - '.github/workflows/lab-flutter.yml'
@@ -73,6 +75,9 @@ jobs:
           cp "$RUNNER_TEMP/flutter-overlay/analysis_options.yaml" "$RUNNER_TEMP/flutter-app/analysis_options.yaml"
           cp "$RUNNER_TEMP/flutter-overlay/lib/main.dart" "$RUNNER_TEMP/flutter-app/lib/main.dart"
           cp "$RUNNER_TEMP/flutter-overlay/test/widget_test.dart" "$RUNNER_TEMP/flutter-app/test/widget_test.dart"
+          mkdir -p "$RUNNER_TEMP/flutter-app/assets/icon"
+          cp -a "$RUNNER_TEMP/flutter-overlay/assets/icon/." "$RUNNER_TEMP/flutter-app/assets/icon/"
+          python3 lab/engine/design.py apply-flutter "$RUNNER_TEMP/flutter-overlay" "$RUNNER_TEMP/flutter-app"
           cd "$RUNNER_TEMP/flutter-app"
           flutter pub get
       - name: Analyze
@@ -96,6 +101,7 @@ jobs:
         working-directory: ${{ runner.temp }}/flutter-app
         run: |
           flutter build apk --release
+          python3 "$GITHUB_WORKSPACE/lab/engine/design.py" check-apk-icon build/app/outputs/flutter-apk/app-release.apk
           flutter build web --release
       - name: Upload evidence
         if: always()
@@ -105,6 +111,8 @@ jobs:
           path: |
             ${{ runner.temp }}/flutter-overlay/evidence-manifest.json
             ${{ runner.temp }}/flutter-overlay/generation-report.json
+            ${{ runner.temp }}/flutter-overlay/identity.json
+            ${{ runner.temp }}/flutter-overlay/assets/icon/icon-512.png
             ${{ runner.temp }}/flutter-app/build/app/outputs/flutter-apk/app-release.apk
             ${{ runner.temp }}/flutter-analyze.log
             ${{ runner.temp }}/flutter-test.log

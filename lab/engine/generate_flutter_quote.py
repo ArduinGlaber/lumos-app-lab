@@ -71,7 +71,6 @@ def _widget_test(project: dict[str, Any], tokens: dict[str, Any]) -> str:
     name = tokens["display_name"].replace("'", "\\'")
     category = project["quote_model"]["activity_categories"][0]["name"]
     return f"""import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:{_package_name(project['project']['id'])}/main.dart';

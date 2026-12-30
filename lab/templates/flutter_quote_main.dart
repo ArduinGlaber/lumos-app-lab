@@ -467,7 +467,7 @@ class _HomePageState extends State<HomePage> {
               ListTile(
                 title: Text('${p['name']}'),
                 subtitle: Text('${p['category']} · '
-                    '${money(_num(p['price']), '${p['currency']}'.isEmpty ? cur : p['currency']}')} / ${p['unit']}'),
+                    '${money(_num(p['price']), cur)} / ${p['unit']}'),
               ),
             Wrap(spacing: 8, children: [
               TextButton.icon(

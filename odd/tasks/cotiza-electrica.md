@@ -28,9 +28,10 @@ S6. Flutter Android primero, identidad 6A (nombre/icono), persistencia
     hardcodeada en el generador).
 
 ## Tasks
-- [ ] T1 Contrato quote_model + adaptador flutter-quote + resolución + tests
-- [ ] T2 Generador Dart (catálogos, cotización, CSV, PDF, share) + ejemplo
-- [ ] T3 Verificación: lab tests, ruff, flutter analyze/test, build web
+- [x] T1 Contrato quote_model + adaptador flutter-quote + resolución + tests
+- [x] T2 Generador Dart (catálogos, cotización, CSV, PDF, share) + ejemplo
+- [x] T3 Verificación: lab tests, ruff, flutter analyze/test, build web
 
 ## Log
 - 2026-12-30: José aprobó implementar tras cerrar diseño en conversación.
+- Verificación local: 141 tests lab OK, ruff OK, flutter analyze sin issues, flutter test 4/4 (widget, CSV, totales, PDF), build web release OK con título Cotiza Eléctrica. APK/emulador pendientes de Actions.

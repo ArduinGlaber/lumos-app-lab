@@ -276,6 +276,94 @@
         }
       }
     },
+    "design": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Optional visual identity; deterministic defaults are derived when absent.",
+      "properties": {
+        "display_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "tagline": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "style": {
+          "enum": [
+            "material",
+            "minimal",
+            "bold"
+          ]
+        },
+        "palette": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "seed": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "primary": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "background": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          }
+        },
+        "color_mode": {
+          "enum": [
+            "light",
+            "dark",
+            "system"
+          ]
+        },
+        "density": {
+          "enum": [
+            "comfortable",
+            "compact"
+          ]
+        },
+        "navigation": {
+          "enum": [
+            "chips",
+            "tabs",
+            "drawer",
+            "single"
+          ]
+        },
+        "icon": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "motif": {
+              "enum": [
+                "initials",
+                "diamond",
+                "circle",
+                "bars"
+              ]
+            },
+            "initials": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,3}$"
+            },
+            "foreground": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            },
+            "background": {
+              "type": "string",
+              "pattern": "^#[0-9a-fA-F]{6}$"
+            }
+          }
+        }
+      }
+    },
     "data_model": {
       "type": "object",
       "additionalProperties": false,

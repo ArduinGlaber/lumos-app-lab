@@ -40,6 +40,15 @@ una cuenta. Este documento es el punto de entrada para ese asistente.
   emulador ≠ prueba en dispositivo físico. Reporta solo lo que realmente se
   ejecutó, con commit, run y capa de prueba.
 
+## Identidad de las apps generadas (Fase 6A)
+
+Toda app generada lleva identidad: sección `design` opcional del contrato
+(nombre visible, tagline, paleta, modo, icono) resuelta por
+`lab/engine/design.py` a tokens compartidos por WebView/CRUD/Android/
+Flutter, con icono SVG/PNG/adaptativo generado determinísticamente. Si el
+usuario no pide un aspecto concreto, deja que los defaults deterministas
+actúen; no inventes una marca distinta por stack.
+
 ## Si no tienes acceso a GitHub
 
 Puedes seguir siendo útil: convierte la descripción del usuario en una

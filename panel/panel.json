@@ -1,0 +1,227 @@
+{
+ "panel_version": 1,
+ "factory": "Lumos App Lab",
+ "note": "Datos públicos del repositorio; sin credenciales ni datos privados.",
+ "projects": [
+  {
+   "id": "hello-lumos",
+   "display_name": "Hello Lumos",
+   "tagline": "Primera app de la fábrica",
+   "domain": "general-mobile",
+   "platform": "android",
+   "stack": "python-webview",
+   "icon": "#7c3aed",
+   "initials": "HL",
+   "entities": [],
+   "contract_path": "lab/examples/hello-lumos.project.json"
+  },
+  {
+   "id": "inventory-catalog-android",
+   "display_name": "Stock Claro",
+   "tagline": "Inventario sin fricción",
+   "domain": "inventory",
+   "platform": "android",
+   "stack": "python-webview",
+   "icon": "#0f766e",
+   "initials": "SC",
+   "entities": [
+    "product"
+   ],
+   "contract_path": "lab/examples/inventory-catalog-android.project.json"
+  },
+  {
+   "id": "inventory-catalog-flutter",
+   "display_name": "Stock Claro",
+   "tagline": "Inventario sin fricción",
+   "domain": "inventory",
+   "platform": "android",
+   "stack": "flutter",
+   "icon": "#0f766e",
+   "initials": "SC",
+   "entities": [
+    "product"
+   ],
+   "contract_path": "lab/examples/inventory-catalog-flutter.project.json"
+  },
+  {
+   "id": "inventory-catalog",
+   "display_name": "Stock Claro Web",
+   "tagline": "Inventario en el navegador",
+   "domain": "inventory",
+   "platform": "web",
+   "stack": "python-web",
+   "icon": "#0369a1",
+   "initials": "SC",
+   "entities": [
+    "product"
+   ],
+   "contract_path": "lab/examples/inventory-catalog-web.project.json"
+  },
+  {
+   "id": "field-notes",
+   "display_name": "Field Notes",
+   "tagline": "A small offline-first field-notes application.",
+   "domain": "local-notes",
+   "platform": "android",
+   "stack": "python-webview",
+   "icon": "#be185d",
+   "initials": "FN",
+   "entities": [],
+   "contract_path": "lab/examples/simple-field-notes.project.json"
+  },
+  {
+   "id": "whatsapp-bulk",
+   "display_name": "WhatsApp Bulk Sender",
+   "tagline": "Independent Android application for preparing text-and-image campaigns and managing destination records.",
+   "domain": "messaging",
+   "platform": "android",
+   "stack": "kotlin-compose",
+   "icon": "#7c3aed",
+   "initials": "WB",
+   "entities": [],
+   "contract_path": "lab/examples/whatsapp-bulk.project.json"
+  }
+ ],
+ "adapters": [
+  {
+   "id": "python-webview",
+   "status": "implemented",
+   "platforms": [
+    "android"
+   ],
+   "capabilities": [
+    "local-crud",
+    "sqlite-persistence",
+    "offline-web-ui",
+    "private-photo-attachments"
+   ],
+   "blockers": [
+    "Android packaging and emulator validation are reference-app evidence only; physical-device acceptance remains a separate gate."
+   ]
+  },
+  {
+   "id": "kotlin-compose",
+   "status": "planned",
+   "platforms": [
+    "android"
+   ],
+   "capabilities": [],
+   "blockers": []
+  },
+  {
+   "id": "python-webview-starter",
+   "status": "implemented",
+   "platforms": [
+    "android"
+   ],
+   "capabilities": [
+    "contract-driven-project-scaffold",
+    "authenticated-loopback-api",
+    "offline-html-css-js-shell",
+    "project-metadata-endpoint"
+   ],
+   "blockers": [
+    "This adapter generates a domain-neutral starter scaffold, not domain-specific business workflows; implement and test the project's requirements before release.",
+    "Android emulator evidence is not physical-device acceptance."
+   ]
+  },
+  {
+   "id": "python-web-crud",
+   "status": "implemented",
+   "platforms": [
+    "web"
+   ],
+   "capabilities": [
+    "contract-driven-entities",
+    "typed-fields",
+    "sqlite-persistence",
+    "create-read-update-delete",
+    "search",
+    "responsive-web-ui"
+   ],
+   "blockers": [
+    "Authentication, deployment hardening, TLS, multi-user authorization and production operations are not included in this CRUD adapter."
+   ]
+  },
+  {
+   "id": "python-webview-domain",
+   "status": "implemented",
+   "platforms": [
+    "android"
+   ],
+   "capabilities": [
+    "contract-driven-entities",
+    "typed-fields",
+    "sqlite-persistence",
+    "create-read-update-delete",
+    "search",
+    "authenticated-loopback-api",
+    "offline-html-css-js-shell"
+   ],
+   "blockers": [
+    "Entity CRUD only; relationships and workflows beyond CRUD are not implemented.",
+    "Android emulator evidence is not physical-device acceptance."
+   ]
+  },
+  {
+   "id": "flutter",
+   "status": "implemented",
+   "platforms": [
+    "android",
+    "web"
+   ],
+   "capabilities": [
+    "contract-driven-entities",
+    "typed-fields",
+    "create-read-update-delete",
+    "search",
+    "local-persistence",
+    "android-web-single-codebase"
+   ],
+   "blockers": [
+    "iOS/macOS pending: require macOS runners and Apple signing.",
+    "Desktop unverified.",
+    "Entity CRUD only; relationships and workflows beyond CRUD are not implemented."
+   ]
+  }
+ ],
+ "phases": [
+  {
+   "name": "android-domain-generation",
+   "tasks_done": 3,
+   "tasks_pending": 0
+  },
+  {
+   "name": "design-identity-panel",
+   "tasks_done": 3,
+   "tasks_pending": 2
+  },
+  {
+   "name": "factory-orchestrator-adapters",
+   "tasks_done": 4,
+   "tasks_pending": 0
+  },
+  {
+   "name": "flutter-adapter",
+   "tasks_done": 2,
+   "tasks_pending": 0
+  },
+  {
+   "name": "mobile-actions-governance-hardening",
+   "tasks_done": 5,
+   "tasks_pending": 0
+  },
+  {
+   "name": "repo-modification-orchestration",
+   "tasks_done": 2,
+   "tasks_pending": 0
+  }
+ ],
+ "links": {
+  "repository": "https://github.com/ArduinGlaber/lumos-app-lab",
+  "actions": "https://github.com/ArduinGlaber/lumos-app-lab/actions",
+  "pull_requests": "https://github.com/ArduinGlaber/lumos-app-lab/pulls",
+  "work_order": "https://github.com/ArduinGlaber/lumos-app-lab/issues/new?template=work-order.yml",
+  "work_order_guide": "https://github.com/ArduinGlaber/lumos-app-lab/blob/main/docs/work-order.md"
+ }
+}

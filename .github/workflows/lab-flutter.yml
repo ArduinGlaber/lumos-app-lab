@@ -1,8 +1,8 @@
 name: Lumos Lab - Flutter adapter (Android + Web)
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: lumos-queue-flutter
+  queue: max
 
 on:
   workflow_dispatch:
@@ -15,6 +15,7 @@ on:
   pull_request:
     paths:
       - 'lab/engine/generate_flutter.py'
+      - 'lab/engine/design.py'
       - 'lab/adapters/registry.json'
       - 'lab/examples/inventory-catalog-flutter.project.json'
       - '.github/workflows/lab-flutter.yml'
@@ -23,6 +24,7 @@ on:
     branches: [main]
     paths:
       - 'lab/engine/generate_flutter.py'
+      - 'lab/engine/design.py'
       - 'lab/adapters/registry.json'
       - 'lab/examples/inventory-catalog-flutter.project.json'
       - '.github/workflows/lab-flutter.yml'
@@ -73,6 +75,9 @@ jobs:
           cp "$RUNNER_TEMP/flutter-overlay/analysis_options.yaml" "$RUNNER_TEMP/flutter-app/analysis_options.yaml"
           cp "$RUNNER_TEMP/flutter-overlay/lib/main.dart" "$RUNNER_TEMP/flutter-app/lib/main.dart"
           cp "$RUNNER_TEMP/flutter-overlay/test/widget_test.dart" "$RUNNER_TEMP/flutter-app/test/widget_test.dart"
+          mkdir -p "$RUNNER_TEMP/flutter-app/assets/icon"
+          cp -a "$RUNNER_TEMP/flutter-overlay/assets/icon/." "$RUNNER_TEMP/flutter-app/assets/icon/"
+          python3 lab/engine/design.py apply-flutter "$RUNNER_TEMP/flutter-overlay" "$RUNNER_TEMP/flutter-app"
           cd "$RUNNER_TEMP/flutter-app"
           flutter pub get
       - name: Analyze
@@ -84,7 +89,7 @@ jobs:
       - name: Publish analyze/test logs to summary on failure
         if: failure()
         run: |
-          for log in "$RUNNER_TEMP/flutter-analyze.log" "$RUNNER_TEMP/flutter-test.log"; do
+          for log in "$RUNNER_TEMP/flutter-analyze.log" "$RUNNER_TEMP/flutter-test.log" "$RUNNER_TEMP/flutter-build.log"; do
             if [ -f "$log" ]; then
               echo "### $log" >> "$GITHUB_STEP_SUMMARY"
               echo '```' >> "$GITHUB_STEP_SUMMARY"
@@ -95,8 +100,21 @@ jobs:
       - name: Build Android APK and Web
         working-directory: ${{ runner.temp }}/flutter-app
         run: |
-          flutter build apk --release
-          flutter build web --release
+          set -o pipefail
+          {
+            flutter build apk --release
+            python3 "$GITHUB_WORKSPACE/lab/engine/design.py" check-apk-icon build/app/outputs/flutter-apk/app-release.apk
+            flutter build web --release
+          } 2>&1 | tee "$RUNNER_TEMP/flutter-build.log"
+      - name: Publish build log to summary on failure
+        if: failure()
+        run: |
+          if [ -f "$RUNNER_TEMP/flutter-build.log" ]; then
+            echo "### flutter-build.log" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -120 "$RUNNER_TEMP/flutter-build.log" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Upload evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -105,8 +123,11 @@ jobs:
           path: |
             ${{ runner.temp }}/flutter-overlay/evidence-manifest.json
             ${{ runner.temp }}/flutter-overlay/generation-report.json
+            ${{ runner.temp }}/flutter-overlay/identity.json
+            ${{ runner.temp }}/flutter-overlay/assets/icon/icon-512.png
             ${{ runner.temp }}/flutter-app/build/app/outputs/flutter-apk/app-release.apk
             ${{ runner.temp }}/flutter-analyze.log
             ${{ runner.temp }}/flutter-test.log
+            ${{ runner.temp }}/flutter-build.log
           if-no-files-found: warn
           retention-days: 14

@@ -67,6 +67,24 @@
     "real_data_allowed_in_ci": false,
     "secrets_required": false
   },
+  "design": {
+    "display_name": "Stock Claro",
+    "tagline": "Inventario sin fricción",
+    "style": "material",
+    "palette": {
+      "seed": "#0f766e",
+      "primary": "#0f766e"
+    },
+    "color_mode": "light",
+    "density": "comfortable",
+    "navigation": "chips",
+    "icon": {
+      "motif": "initials",
+      "initials": "SC",
+      "foreground": "#ffffff",
+      "background": "#0f766e"
+    }
+  },
   "data_model": {
     "entities": [
       {

@@ -8,7 +8,12 @@ import re
 from pathlib import Path
 from typing import Any
 
-from validate_project import validate
+try:
+    from . import design as design_module
+    from .validate_project import validate
+except ImportError:
+    import design as design_module  # type: ignore[no-redef]
+    from validate_project import validate  # type: ignore[no-redef]
 
 ROOT = Path(__file__).resolve().parents[1]
 SCHEMA = ROOT / "PROJECT_SPEC.schema.json"
@@ -199,7 +204,7 @@ class Handler(BaseHTTPRequestHandler):
         if target != root and root not in target.parents or not target.is_file():
             return self._send(404, {"error": "Not found"})
         body = target.read_bytes()
-        content_type = "text/html; charset=utf-8" if target.suffix == ".html" else "text/css; charset=utf-8" if target.suffix == ".css" else "application/json; charset=utf-8" if target.suffix == ".json" else "application/javascript; charset=utf-8"
+        content_type = {".html":"text/html; charset=utf-8",".css":"text/css; charset=utf-8",".json":"application/json; charset=utf-8",".webmanifest":"application/manifest+json",".png":"image/png",".svg":"image/svg+xml"}.get(target.suffix,"application/javascript; charset=utf-8")
         self.send_response(200)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
@@ -227,20 +232,22 @@ if __name__ == "__main__":
 
 HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light dark"><title>Lumos application</title><link rel="stylesheet" href="/style.css"></head>
-<body><header><p class="eyebrow">LUMOS APP LAB</p><h1 id="app-title"></h1><p id="app-description"></p></header>
+<meta name="theme-color" content="__THEME__"><title>Lumos application</title><link rel="icon" href="/favicon.png"><link rel="manifest" href="/manifest.webmanifest"><link rel="stylesheet" href="/style.css"></head>
+<body><header><p class="eyebrow">__TAGLINE__</p><h1 id="app-title"></h1><p id="app-description"></p></header>
 <main id="app" aria-live="polite"><p>Loading application model…</p></main><script src="/app.js"></script></body></html>
 """
 
-CSS = """*{box-sizing:border-box}body{margin:0;padding:24px;font:16px system-ui;background:#10172a;color:#eef2ff}
+CSS = """*{box-sizing:border-box}body{margin:0;padding:24px;font:16px system-ui;background:var(--lumos-bg);color:var(--lumos-text)}
 header,main{max-width:900px;margin:0 auto}header{padding:20px 0}h1{font-size:2rem;margin:.2em 0}
-.eyebrow{letter-spacing:.14em;color:#9aa9d0;font-size:.75rem}section{background:#19233b;border:1px solid #354365;border-radius:16px;padding:20px;margin:20px 0}
-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}label{display:grid;gap:6px;color:#c5cee3}
-input,textarea{font:inherit;padding:10px;border:1px solid #536386;border-radius:8px;background:#10172a;color:#fff}
-button{font:inherit;border:0;border-radius:8px;padding:10px 14px;margin:4px;background:#8998ff;color:#10172a;font-weight:650;cursor:pointer}
-button.danger{background:#b84d67;color:white}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-article{padding:12px;margin:10px 0;border:1px solid #354365;border-radius:10px;overflow-wrap:anywhere}
-article h3{margin:0 0 8px}.muted{color:#aab6d2}.error{color:#ff9ba9}
+.eyebrow{letter-spacing:.14em;color:var(--lumos-muted);font-size:.75rem;text-transform:uppercase}section{background:var(--lumos-surface);border:1px solid var(--lumos-border);border-radius:var(--lumos-radius);padding:20px;margin:20px 0}
+form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}label{display:grid;gap:6px;color:var(--lumos-muted)}
+input,textarea,select{font:inherit;min-height:var(--lumos-touch);padding:10px;border:1px solid var(--lumos-border);border-radius:8px;background:var(--lumos-bg);color:var(--lumos-text)}
+button{font:inherit;min-height:var(--lumos-touch);border:0;border-radius:8px;padding:10px 14px;margin:4px;background:var(--lumos-primary);color:var(--lumos-on-primary);font-weight:650;cursor:pointer}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--lumos-primary);outline-offset:2px}
+button.danger{background:var(--lumos-danger);color:white}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+article{padding:12px;margin:10px 0;border:1px solid var(--lumos-border);border-radius:10px;overflow-wrap:anywhere}
+article h3{margin:0 0 8px}.muted{color:var(--lumos-muted)}.error{color:var(--lumos-error)}
+.empty-state{border:1px dashed var(--lumos-border);border-radius:var(--lumos-radius);padding:24px;text-align:center;color:var(--lumos-muted)}
 """
 
 JS = r"""(() => {
@@ -279,7 +286,7 @@ function buildEntity(entity){
     del.addEventListener("click",async()=>{if(!confirm("Delete this record?"))return;try{await request("/api/"+entity.id+"/"+record.id,{method:"DELETE"});await load()}catch(error){message.textContent=error.message;message.className="error"}});
     card.append(title,details,edit,del);list.append(card);
    }
-   if(!data.items.length)list.append(el("p",{class:"muted"},"No records yet."));
+   if(!data.items.length)list.append(el("p",{class:"empty-state"},"No records yet. Create the first record above."));
   }catch(error){message.textContent=error.message;message.className="error"}
  }
  form.addEventListener("submit",async event=>{event.preventDefault();const payload={};for(const field of entity.fields){const input=inputs[field.id];payload[field.id]=field.type==="boolean"?input.checked:field.type==="integer"?(input.value===""?null:Number.parseInt(input.value,10)):field.type==="number"?(input.value===""?null:Number(input.value)):input.value}
@@ -298,14 +305,20 @@ def generate(project_path: Path, output_dir: Path) -> dict[str, Any]:
     output_dir = Path(output_dir)
     if output_dir.exists() and any(output_dir.iterdir()):
         raise ValueError(f"Output directory is not empty: {output_dir}")
+    tokens = design_module.resolve_design(project)
     web = output_dir / "web"
     web.mkdir(parents=True, exist_ok=True)
+    design_module.write_icon_assets(tokens, web / "icons")
+    (web / "favicon.png").write_bytes((web / "icons" / "favicon.png").read_bytes())
+    (web / "manifest.webmanifest").write_text(design_module.web_manifest(tokens), encoding="utf-8")
+    design_module.write_android_icon_resources(tokens, output_dir / "android" / "res")
+    design_module.write_identity(tokens, output_dir)
     files = {
         output_dir / "server.py": _server_source(project),
         output_dir / "project.json": json.dumps(project, indent=2, ensure_ascii=False) + "\n",
         web / "project-model.json": json.dumps({"project": project["project"], "brief": project["brief"], "data_model": model}, ensure_ascii=False, indent=2) + "\n",
-        web / "index.html": HTML.replace("<title>Lumos application</title>", "<title>" + html.escape(project["project"]["name"]) + "</title>"),
-        web / "style.css": CSS,
+        web / "index.html": HTML.replace("<title>Lumos application</title>", "<title>" + html.escape(tokens["display_name"]) + "</title>").replace("__THEME__", tokens["palette"]["primary"]).replace("__TAGLINE__", html.escape(tokens["tagline"] or "Lumos App Lab")),
+        web / "style.css": design_module.css_tokens(tokens) + CSS,
         web / "app.js": JS,
     }
     for path, source in files.items():
@@ -317,8 +330,9 @@ def generate(project_path: Path, output_dir: Path) -> dict[str, Any]:
         "generator": "generate_data_web.py",
         "project_id": project["project"]["id"],
         "adapter_id": "python-web-crud",
-        "generated_files": sorted(path.relative_to(output_dir).as_posix() for path in files),
-        "implemented_capabilities": ["contract-driven entities and fields", "create/read/update/delete records", "SQLite persistence", "search over searchable text fields", "server-side field validation", "responsive HTML/CSS/JavaScript UI"],
+        "generated_files": sorted(p.relative_to(output_dir).as_posix() for p in output_dir.rglob("*") if p.is_file()),
+        "design": tokens,
+        "implemented_capabilities": ["contract-driven entities and fields", "create/read/update/delete records", "SQLite persistence", "search over searchable text fields", "server-side field validation", "responsive HTML/CSS/JavaScript UI", "contract design tokens, generated icon (SVG/PNG/adaptive Android) and web manifest"],
         "not_implemented": ["authentication and multi-user authorization", "deployment and TLS", "foreign-key relationships and workflows beyond entity CRUD", "production backup and migration policy"],
     }
     (output_dir / "generation-report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

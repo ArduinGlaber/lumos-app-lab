@@ -1,8 +1,8 @@
 name: Lumos Lab - Field Notes Android WebView reference app
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: true
+  group: lumos-runner-queue
+  queue: max
 
 on:
   workflow_dispatch:

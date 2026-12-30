@@ -83,3 +83,14 @@ repository and Pages are public, so no tokens or private data ever enter
 the panel, and actions link out to GitHub. `.github/workflows/panel-pages.yml`
 regenerates and deploys it with minimal permissions once publishing is
 approved and Pages is enabled.
+
+## Runner queue
+
+All heavy workflows (contract tests, Android, Flutter, factory work orders and
+panel Pages) share one GitHub Actions concurrency group,
+`lumos-runner-queue`, with `queue: max`. GitHub keeps up to 100 runs pending
+in that group and starts them one at a time in waiting order; no run is
+cancelled by a newer push and no extra branch or patch is needed to enqueue
+work. The lightweight completion notifier stays outside the queue so it can
+report finished runs. Trade-off: checks serialize, so total wall time grows,
+in exchange for a predictable queue on a single-runner budget.

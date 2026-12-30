@@ -82,6 +82,8 @@ jobs:
           cache-key: flutter-${{ strategy.job-index }}-${{ hashFiles('lab/engine/generate_flutter.py', 'lab/engine/generate_flutter_quote.py') }}
       - name: Scaffold android+web and apply overlay
         run: |
+          exec > >(tee "$RUNNER_TEMP/flutter-scaffold.log") 2>&1
+          set -x
           flutter create --platforms=android,web \
             --project-name lumos_generated "$RUNNER_TEMP/flutter-app"
           cp "$RUNNER_TEMP/flutter-overlay/pubspec.yaml" "$RUNNER_TEMP/flutter-app/pubspec.yaml"
@@ -102,7 +104,7 @@ jobs:
       - name: Publish analyze/test logs to summary on failure
         if: failure()
         run: |
-          for log in "$RUNNER_TEMP/flutter-analyze.log" "$RUNNER_TEMP/flutter-test.log" "$RUNNER_TEMP/flutter-build.log"; do
+          for log in "$RUNNER_TEMP/flutter-analyze.log" "$RUNNER_TEMP/flutter-test.log" "$RUNNER_TEMP/flutter-build.log" "$RUNNER_TEMP/flutter-scaffold.log"; do
             if [ -f "$log" ]; then
               echo "### $log" >> "$GITHUB_STEP_SUMMARY"
               echo '```' >> "$GITHUB_STEP_SUMMARY"

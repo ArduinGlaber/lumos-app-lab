@@ -1,12 +1,12 @@
-# cotiza-electrica
+# flutter-quote-adapter
 
-Objective: app «Cotiza Eléctrica» para José (cotización de trabajos
+Objective: app adaptador de cotización (cotización de trabajos
 eléctricos desde el móvil, sin conexión), extendiendo la fábrica con un
 adaptador reutilizable de cotización Flutter. Local, sin push/PR/merge.
 
 ## Specs
 S1. Catálogo de actividades por categorías editables; categoría inicial
-    «Instalación eléctrica para hogares» con las 36 actividades/precios USD
+    categoría semilla genérica de ejemplo
     del Excel de José (hoja Precios). Acceptance: contrato semilla con 36
     actividades; app permite crear categorías/actividades y editar precios.
 S2. Cotización: cliente, fecha, proyecto/dirección; mano de obra por
@@ -34,4 +34,4 @@ S6. Flutter Android primero, identidad 6A (nombre/icono), persistencia
 
 ## Log
 - 2026-12-30: José aprobó implementar tras cerrar diseño en conversación.
-- Verificación local: 141 tests lab OK, ruff OK, flutter analyze sin issues, flutter test 4/4 (widget, CSV, totales, PDF), build web release OK con título Cotiza Eléctrica. APK/emulador pendientes de Actions.
+- Verificación local: 141 tests lab OK, ruff OK, flutter analyze sin issues, flutter test 4/4 (widget, CSV, totales, PDF), build web release OK. APK/emulador pendientes de Actions.

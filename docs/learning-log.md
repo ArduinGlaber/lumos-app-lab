@@ -472,3 +472,7 @@ APK: 24.138.700 bytes; SHA-256 `5cae5ebe1aaf057b49db040f14acd389d02e1454825b5a99
 - **CL-040 — Cerrada:** el harness usa el APK x86_64 correcto y completa preparación → force-stop → relanzamiento → recuperación sin reinstalar durante el intervalo.
 
 Evidencia común: [run Android #51834463118](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118), reporte [17868285480](https://github.com/ArduinGlaber/lumos-app-lab/actions/runs/51834463118/artifacts/17868285480) y confirmación física del usuario. Los diagnósticos previos permanecen conservados para evitar repetir los mismos errores.
+
+## Un repo por aplicación (2026-12-30)
+
+Regla del operador: cada aplicación o herramienta nueva tiene su propio repositorio en GitHub. A lumos-app-lab solo vuelven las capacidades reutilizables (adaptador, plantilla, tests genéricos) y las lecciones; nunca precios, datos ni código específico del cliente. Primera aplicación: la app de cotización vive en su repo privado y el ejemplo de la fábrica pasó a ser genérico (`quote-demo`).

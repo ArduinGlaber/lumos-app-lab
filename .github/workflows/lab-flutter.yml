@@ -17,7 +17,7 @@ on:
       - 'lab/engine/generate_flutter.py'
       - 'lab/engine/generate_flutter_quote.py'
       - 'lab/templates/flutter_quote_main.dart'
-      - 'lab/examples/cotiza-electrica.project.json'
+      - 'lab/examples/quote-demo.project.json'
       - 'lab/engine/design.py'
       - 'lab/adapters/registry.json'
       - 'lab/examples/inventory-catalog-flutter.project.json'
@@ -29,7 +29,7 @@ on:
       - 'lab/engine/generate_flutter.py'
       - 'lab/engine/generate_flutter_quote.py'
       - 'lab/templates/flutter_quote_main.dart'
-      - 'lab/examples/cotiza-electrica.project.json'
+      - 'lab/examples/quote-demo.project.json'
       - 'lab/engine/design.py'
       - 'lab/adapters/registry.json'
       - 'lab/examples/inventory-catalog-flutter.project.json'
@@ -52,7 +52,7 @@ jobs:
       matrix:
         project_spec:
           - lab/examples/inventory-catalog-flutter.project.json
-          - lab/examples/cotiza-electrica.project.json
+          - lab/examples/quote-demo.project.json
     steps:
       - name: Checkout Lumos App Lab
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4

@@ -96,4 +96,4 @@ completion notifier stays outside the lanes so it can report finished runs.
 
 ## Flutter quote adapter
 
-`flutter-quote` (stack flutter) generates offline quote apps from a contract `quote_model`: editable activity categories with seed prices, suppliers with CSV catalogs (import by paste, export via share), room-by-room labor, materials compared across suppliers, tax/totals and a shareable PDF report. Example: `lab/examples/cotiza-electrica.project.json`.
+`flutter-quote` (stack flutter) generates offline quote apps from a contract `quote_model`: editable activity categories with seed prices, suppliers with CSV catalogs (import by paste, export via share), room-by-room labor, materials compared across suppliers, tax/totals and a shareable PDF report. Example: `lab/examples/quote-demo.project.json`.

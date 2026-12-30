@@ -7,7 +7,7 @@ from lab.engine import generate_flutter_quote
 from lab.engine.validate_project import load_adapter_registry, resolve_adapter, validate
 
 ROOT = Path(__file__).resolve().parents[2]
-EXAMPLE = ROOT / "lab/examples/cotiza-electrica.project.json"
+EXAMPLE = ROOT / "lab/examples/quote-demo.project.json"
 
 
 class FlutterQuoteGeneratorTest(unittest.TestCase):
@@ -16,8 +16,8 @@ class FlutterQuoteGeneratorTest(unittest.TestCase):
         adapter = resolve_adapter(project, load_adapter_registry())
         self.assertEqual(adapter["id"], "flutter-quote")
         cats = project["quote_model"]["activity_categories"]
-        self.assertEqual(cats[0]["name"], "Instalación eléctrica para hogares")
-        self.assertEqual(len(cats[0]["activities"]), 36)
+        self.assertEqual(cats[0]["name"], "General installation")
+        self.assertEqual(len(cats[0]["activities"]), 3)
 
     def test_generation_emits_app_identity_and_report(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -25,12 +25,12 @@ class FlutterQuoteGeneratorTest(unittest.TestCase):
             report = generate_flutter_quote.generate(EXAMPLE, out)
             self.assertEqual(report["adapter_id"], "flutter-quote")
             main = (out / "lib/main.dart").read_text(encoding="utf-8")
-            self.assertIn("Cotiza Eléctrica", main)
+            self.assertIn("Quote Demo", main)
             self.assertIn("parseSupplierCsv", main)
             self.assertIn("buildQuotePdf", main)
             self.assertTrue((out / "assets/icon/icon-512.png").exists())
             identity = json.loads((out / "identity.json").read_text(encoding="utf-8"))
-            self.assertEqual(identity["display_name"], "Cotiza Eléctrica")
+            self.assertEqual(identity["display_name"], "Quote Demo")
 
     def test_contract_without_quote_model_refused(self):
         with tempfile.TemporaryDirectory() as tmp:

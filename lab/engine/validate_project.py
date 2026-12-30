@@ -78,8 +78,11 @@ def resolve_adapter(project: dict[str, Any], registry: dict[str, Any]) -> dict[s
     # one product-specific adapter cannot become the default for unrelated apps.
     # An explicitly selected stack may still prefer its exact domain adapter.
     has_data_model = bool(project.get("data_model"))
+    has_quote_model = bool(project.get("quote_model"))
     candidates.sort(key=lambda item: (
         item.get("status") != "implemented",
+        # A quote_model contract needs the quote generator, not CRUD.
+        has_quote_model and "quote-catalogs" not in item.get("capabilities", []),
         # A contract with a data_model needs a domain generator, not a scaffold.
         has_data_model and "contract-driven-entities" not in item.get("capabilities", []),
         ("*" in item.get("domains", [])) != (requested_stack == "auto"),

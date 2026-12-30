@@ -1,0 +1,325 @@
+{
+  "schema_version": 1,
+  "project": {
+    "id": "cotiza-electrica",
+    "name": "Cotiza Eléctrica",
+    "description": "Cotización de trabajos eléctricos por habitaciones, con materiales por suministrador.",
+    "domain": "electrical-quotes"
+  },
+  "brief": {
+    "user_goal": "Cotizar trabajos eléctricos desde el móvil sin conexión: actividades por categorías, mano de obra por habitaciones, materiales comparando suministradores e informe PDF oficial.",
+    "mode": "create",
+    "assumptions": [
+      "Un solo operador",
+      "Sin cuentas ni servidor",
+      "Precios en USD"
+    ]
+  },
+  "target": {
+    "platform": "android",
+    "application_type": "mobile",
+    "stack": "flutter",
+    "frontend": "native",
+    "backend": "none",
+    "min_android_api": 24
+  },
+  "requirements": [
+    {
+      "id": "CATALOG",
+      "description": "Actividades por categorías editables con semilla de 36 precios.",
+      "kind": "functional",
+      "priority": "P0"
+    },
+    {
+      "id": "QUOTE",
+      "description": "Cotización por habitaciones con subtotales, impuesto y total.",
+      "kind": "functional",
+      "priority": "P0"
+    },
+    {
+      "id": "SUPPLIERS",
+      "description": "Suministradores con catálogo CSV importable/exportable y comparación de precios.",
+      "kind": "functional",
+      "priority": "P0"
+    },
+    {
+      "id": "PDF",
+      "description": "Informe oficial PDF compartible, suministrador ocultable.",
+      "kind": "functional",
+      "priority": "P0"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "given": "la app abre por primera vez",
+      "when": "se ve el catálogo",
+      "then": "existe la categoría Instalación eléctrica para hogares con 36 actividades"
+    },
+    {
+      "id": "AC-02",
+      "given": "una cotización con habitaciones y materiales",
+      "when": "se edita una cantidad",
+      "then": "subtotales, impuesto y total se recalculan"
+    },
+    {
+      "id": "AC-03",
+      "given": "un CSV de suministrador con una línea mala",
+      "when": "se importa",
+      "then": "las líneas buenas entran y la mala se señala"
+    }
+  ],
+  "privacy": {
+    "data_classification": "internal",
+    "real_data_allowed_in_ci": false,
+    "secrets_required": false
+  },
+  "design": {
+    "display_name": "Cotiza Eléctrica",
+    "tagline": "Cotiza en obra, sin conexión",
+    "style": "material",
+    "palette": {
+      "seed": "#b45309",
+      "primary": "#b45309"
+    },
+    "color_mode": "light",
+    "density": "comfortable",
+    "navigation": "chips",
+    "icon": {
+      "motif": "initials",
+      "initials": "CE",
+      "foreground": "#ffffff",
+      "background": "#b45309"
+    }
+  },
+  "quote_model": {
+    "business_name": "Servicios Eléctricos",
+    "currency": "USD",
+    "tax_percent": 0,
+    "terms": "Validez de la cotización: 15 días. Forma de pago a convenir.",
+    "activity_categories": [
+      {
+        "name": "Instalación eléctrica para hogares",
+        "activities": [
+          {
+            "code": "1",
+            "name": "Distribuir y fijar mangueras y cajitas eléctricas para losa de hormigón",
+            "unit": "ML",
+            "price": 2
+          },
+          {
+            "code": "2",
+            "name": "Distribuir, Ranurar y fijar mangueras elect en paredes sólidas",
+            "unit": "ML",
+            "price": 3
+          },
+          {
+            "code": "3",
+            "name": "Ranurar y fijar con mortero cajitas para tomas y interruptor en paredes sólidas",
+            "unit": "U",
+            "price": 2
+          },
+          {
+            "code": "4",
+            "name": "Ranurar y fijar con mortero cajas de registro en paredes sólidas",
+            "unit": "U",
+            "price": 2.5
+          },
+          {
+            "code": "5",
+            "name": "Ubicar, Ranurar y fijar con mortero Caja brekera pequeña en paredes sólidas",
+            "unit": "U",
+            "price": 10
+          },
+          {
+            "code": "6",
+            "name": "Ubicar, Ranurar y fijar con mortero Caja brekera mediana en paredes sólidas",
+            "unit": "U",
+            "price": 15
+          },
+          {
+            "code": "7",
+            "name": "Ubicar, Ranurar y fijar con mortero Caja brekera Grande en paredes sólidas",
+            "unit": "U",
+            "price": 20
+          },
+          {
+            "code": "8",
+            "name": "Fijación de breker y distribución Eléctrica en caja brekera pequeña. [3>4 breker",
+            "unit": "U",
+            "price": 60
+          },
+          {
+            "code": "9",
+            "name": "Fijación de breker y distribución Eléctrica en caja brekera mediana. [5>8 breker",
+            "unit": "U",
+            "price": 120
+          },
+          {
+            "code": "10",
+            "name": "Fijación de breker y distribución Eléctrica en caja brekera Grande [9>15 breker",
+            "unit": "U",
+            "price": 300
+          },
+          {
+            "code": "11",
+            "name": "Cableado con cables # 14 para lámpara en casa puntal alto (doble)",
+            "unit": "ML",
+            "price": 4
+          },
+          {
+            "code": "12",
+            "name": "Cableado con cable # 14 para lámpara en casa altura estándar (doble)",
+            "unit": "ML",
+            "price": 3
+          },
+          {
+            "code": "13",
+            "name": "Cableado con cables # 12 para tomas (doble)",
+            "unit": "ML",
+            "price": 3
+          },
+          {
+            "code": "14",
+            "name": "Cableado con cables # 10 para circuitos de demanda como Split (doble)",
+            "unit": "ML",
+            "price": 3.5
+          },
+          {
+            "code": "15",
+            "name": "Cableado con cable # 14 para conexión de Threeway. Lámpara (triple)",
+            "unit": "ML",
+            "price": 4
+          },
+          {
+            "code": "16",
+            "name": "Empalmes en casas de altura estándar",
+            "unit": "U",
+            "price": 0.5
+          },
+          {
+            "code": "17",
+            "name": "Empalmes en casas de puntal alto",
+            "unit": "U",
+            "price": 1
+          },
+          {
+            "code": "18",
+            "name": "Colocación, instalación de tomas para utilizar equipos de Voltaje-110",
+            "unit": "U",
+            "price": 2
+          },
+          {
+            "code": "19",
+            "name": "Colocación, instalación de tomas para utilizar equipos de Voltaje-220",
+            "unit": "U",
+            "price": 3
+          },
+          {
+            "code": "20",
+            "name": "Colocación, instalación de toma & interruptor de voltaje-110",
+            "unit": "U",
+            "price": 3.5
+          },
+          {
+            "code": "21",
+            "name": "Colocación, instalación de toma & interruptor de voltaje-220",
+            "unit": "U",
+            "price": 3.5
+          },
+          {
+            "code": "22",
+            "name": "Colocación, instalación de interruptores simple para lámparas de V-110 & 220",
+            "unit": "U",
+            "price": 1.5
+          },
+          {
+            "code": "23",
+            "name": "Colocación, instalación de interruptores doble para lámpara de V-110 & 220",
+            "unit": "U",
+            "price": 2
+          },
+          {
+            "code": "24",
+            "name": "Colocación, instalación de interruptores triple para lámpara de V-110 & 220",
+            "unit": "U",
+            "price": 2.5
+          },
+          {
+            "code": "25",
+            "name": "Colocación, fijación de canaletas en línea recta en alturas estándar",
+            "unit": "ML",
+            "price": 0.5
+          },
+          {
+            "code": "26",
+            "name": "Colocación, fijación de canaletas en línea recta en puntal alto",
+            "unit": "ML",
+            "price": 1
+          },
+          {
+            "code": "27",
+            "name": "Colocación, fijación de canaletas, cortes de 90° de 45° y otros. Altura estándar",
+            "unit": "ML",
+            "price": 1
+          },
+          {
+            "code": "28",
+            "name": "Colocación, fijación de canaletas, cortes de 90° de 45° y otros. Puntal alto",
+            "unit": "ML",
+            "price": 1.5
+          },
+          {
+            "code": "29",
+            "name": "Instalación de lámparas de lujo y fijación. Techos altura estándar",
+            "unit": "U",
+            "price": 5
+          },
+          {
+            "code": "30",
+            "name": "Instalación de lámparas de lujo y fijación. Techo puntal alto",
+            "unit": "U",
+            "price": 6
+          },
+          {
+            "code": "31",
+            "name": "Instalación y fijación para ventilador de techo",
+            "unit": "U",
+            "price": 6
+          },
+          {
+            "code": "32",
+            "name": "Instalación y fijación de lámparas de tubos LED en alturas estándar",
+            "unit": "U",
+            "price": 2.8
+          },
+          {
+            "code": "33",
+            "name": "Instalación y fijación de lámparas de tubos LED en puntal alto",
+            "unit": "U",
+            "price": 3
+          },
+          {
+            "code": "34",
+            "name": "En exteriores, excavación de zanja",
+            "unit": "ML",
+            "price": 5
+          },
+          {
+            "code": "35",
+            "name": "Colocación de tubos en zanja con su cableado",
+            "unit": "ML",
+            "price": 7
+          },
+          {
+            "code": "36",
+            "name": "Excavación y conformación de registro pequeño con su tapa",
+            "unit": "U",
+            "price": 20
+          }
+        ]
+      }
+    ],
+    "suppliers": []
+  }
+}

@@ -269,6 +269,53 @@
         "run_git_diff_check",
         "export_diff_and_provenance"
       ]
+    },
+    {
+      "id": "flutter-quote",
+      "stack": "flutter",
+      "status": "implemented",
+      "platforms": [
+        "android",
+        "web"
+      ],
+      "domains": [
+        "*"
+      ],
+      "frontends": [
+        "native"
+      ],
+      "backends": [
+        "none"
+      ],
+      "generator": "lab/engine/generate_flutter_quote.py",
+      "generation_stages": [
+        "generate_flutter_quote_overlay"
+      ],
+      "verification_stages": [
+        "flutter_analyze",
+        "flutter_test"
+      ],
+      "platform_stages": [
+        "build_android_apk",
+        "build_web"
+      ],
+      "platform_blockers": [
+        "iOS/macOS pending: macOS runner + Apple signing.",
+        "Desktop unverified."
+      ],
+      "capabilities": [
+        "quote-catalogs",
+        "activity-categories",
+        "supplier-catalogs",
+        "csv-import-export",
+        "room-subtotals",
+        "tax-and-totals",
+        "pdf-quote-report",
+        "local-persistence",
+        "offline"
+      ],
+      "patch_executor": null,
+      "modification_stages": []
     }
   ]
 }

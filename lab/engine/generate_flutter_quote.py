@@ -139,6 +139,15 @@ void main() {{
     expect(listOf(state['quotes']).first['rooms'].length, 1);
   }});
 
+  test('material CUP lowercase converts; supplier text clean', () {{
+    final q = <String, dynamic>{{'rooms': [], 'tax_percent': 0, 'materials': [
+      {{'name': 'Cable', 'unit': 'm', 'price': 9700, 'qty': 1,
+        'currency': 'cup', 'supplier': 'Juan 555'}}]}};
+    expect(materialsTotal(q, 'USD', 970, 'USD'), 10);
+    expect(supplierOrderText(q, 'Juan 555'), contains('necesito tu ayuda'));
+    expect(supplierOrderText(q, 'Juan 555'), isNot(contains('555,')));
+  }});
+
   test('keyword search and whatsapp link', () {{
     expect(matchesQuery('Colocación de tomas 110V', 'toma'), isTrue);
     expect(matchesQuery('Canaleta recta', 'toma'), isFalse);
@@ -184,7 +193,11 @@ def generate(project_path: Path, output_dir: Path) -> dict[str, Any]:
     design_module.write_android_icon_resources(tokens, output_dir / "android" / "res")
     design_module.write_identity(tokens, output_dir)
     (output_dir / "assets" / "brand").mkdir(parents=True, exist_ok=True)
-    (output_dir / "assets" / "brand" / ".gitkeep").write_text("", encoding="utf-8")
+    # A declared asset directory must contain a real asset or the
+    # release build fails; seed it with the generated icon until the
+    # client app drops in its own brand logo/seal.
+    (output_dir / "assets" / "brand" / "logo.png").write_bytes(
+        (output_dir / "assets" / "icon" / "icon-512.png").read_bytes())
     (output_dir / "lib").mkdir(parents=True, exist_ok=True)
     (output_dir / "test").mkdir(parents=True, exist_ok=True)
     (output_dir / "pubspec.yaml").write_text(_pubspec(project), encoding="utf-8")

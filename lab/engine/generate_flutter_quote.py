@@ -193,7 +193,11 @@ def generate(project_path: Path, output_dir: Path) -> dict[str, Any]:
     design_module.write_android_icon_resources(tokens, output_dir / "android" / "res")
     design_module.write_identity(tokens, output_dir)
     (output_dir / "assets" / "brand").mkdir(parents=True, exist_ok=True)
-    (output_dir / "assets" / "brand" / ".gitkeep").write_text("", encoding="utf-8")
+    # A declared asset directory must contain a real asset or the
+    # release build fails; seed it with the generated icon until the
+    # client app drops in its own brand logo/seal.
+    (output_dir / "assets" / "brand" / "logo.png").write_bytes(
+        (output_dir / "assets" / "icon" / "icon-512.png").read_bytes())
     (output_dir / "lib").mkdir(parents=True, exist_ok=True)
     (output_dir / "test").mkdir(parents=True, exist_ok=True)
     (output_dir / "pubspec.yaml").write_text(_pubspec(project), encoding="utf-8")

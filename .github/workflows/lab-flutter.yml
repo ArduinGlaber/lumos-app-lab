@@ -144,6 +144,7 @@ jobs:
             ${{ runner.temp }}/flutter-analyze.log
             ${{ runner.temp }}/flutter-test.log
             ${{ runner.temp }}/flutter-build.log
+            ${{ runner.temp }}/flutter-scaffold.log
           if-no-files-found: warn
           retention-days: 14
 # retry checks

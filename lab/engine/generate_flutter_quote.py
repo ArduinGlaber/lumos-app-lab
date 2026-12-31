@@ -29,6 +29,7 @@ FLUTTER_VERSION = "3.50.0"
 SHARED_PREFERENCES_VERSION = "2.5.6"
 MATERIAL_UI_VERSION = "1.14.0"
 SHARE_PLUS_VERSION = "13.3.1"
+URL_LAUNCHER_VERSION = "6.3.3"
 
 
 def _dart_string(value: str) -> str:
@@ -55,6 +56,7 @@ dependencies:
   shared_preferences: {SHARED_PREFERENCES_VERSION}
   material_ui: {MATERIAL_UI_VERSION}
   share_plus: {SHARE_PLUS_VERSION}
+  url_launcher: {URL_LAUNCHER_VERSION}
 
 dev_dependencies:
   flutter_test:
@@ -64,6 +66,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/icon/
+    - assets/brand/
 """
 
 
@@ -114,6 +117,35 @@ void main() {{
     expect(grandTotal(q), closeTo(24.2, 0.001));
   }});
 
+  test('currency conversion USD/CUP at global rate', () {{
+    expect(convert(9700, 'CUP', 'USD', 970), 10);
+    expect(convert(10, 'USD', 'CUP', 970), 9700);
+    final q = <String, dynamic>{{
+      'rooms': [{{'name': 'R', 'lines': [
+        {{'name': 'A', 'unit': 'U', 'price': 970, 'qty': 2, 'currency': 'CUP'}}]}}],
+      'materials': [
+        {{'name': 'M', 'unit': 'U', 'price': 5, 'qty': 2, 'currency': 'USD'}}],
+      'tax_percent': 0,
+    }};
+    expect(grandTotal(q, 'USD', 970, 'USD'), 12);
+    expect(grandTotal(q, 'CUP', 970, 'USD'), 11640);
+  }});
+
+  test('listed maps are live references (draft persistence)', () {{
+    final state = <String, dynamic>{{'quotes': [
+      <String, dynamic>{{'client': 'A', 'rooms': <dynamic>[]}}]}};
+    final q = listOf(state['quotes']).first;
+    q['rooms'] = [{{'name': 'Portal', 'lines': []}}];
+    expect(listOf(state['quotes']).first['rooms'].length, 1);
+  }});
+
+  test('keyword search and whatsapp link', () {{
+    expect(matchesQuery('Colocación de tomas 110V', 'toma'), isTrue);
+    expect(matchesQuery('Canaleta recta', 'toma'), isFalse);
+    expect(whatsappTextUrl('+53 5 123-4567', 'Hola mundo'),
+        'https://api.whatsapp.com/send?phone=5351234567&text=Hola%20mundo');
+  }});
+
   test('pdf report starts with %PDF', () {{
     final state = <String, dynamic>{{
       'business_name': 'Negocio', 'currency': 'USD',
@@ -151,6 +183,8 @@ def generate(project_path: Path, output_dir: Path) -> dict[str, Any]:
         design_module.web_manifest(tokens), encoding="utf-8")
     design_module.write_android_icon_resources(tokens, output_dir / "android" / "res")
     design_module.write_identity(tokens, output_dir)
+    (output_dir / "assets" / "brand").mkdir(parents=True, exist_ok=True)
+    (output_dir / "assets" / "brand" / ".gitkeep").write_text("", encoding="utf-8")
     (output_dir / "lib").mkdir(parents=True, exist_ok=True)
     (output_dir / "test").mkdir(parents=True, exist_ok=True)
     (output_dir / "pubspec.yaml").write_text(_pubspec(project), encoding="utf-8")
@@ -198,7 +232,10 @@ def generate(project_path: Path, output_dir: Path) -> dict[str, Any]:
             "suppliers with product categories, manual edit and CSV import/export",
             "room-by-room labor with subtotals; materials compared by supplier/price",
             "tax percent and grand total; local persistence, offline",
-            "official PDF report via share sheet, supplier hideable",
+            "official PDF/photo invoice via share sheet, supplier hideable",
+            "keyword search in activity/material catalogs",
+            "WhatsApp wa.me supplier orders and client message",
+            "agreed dark interface and brand logo/seal in documents",
             "contract design tokens, icon assets and adaptive Android icon",
         ],
         "not_implemented": [

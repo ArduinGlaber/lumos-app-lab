@@ -66,10 +66,10 @@
     "tagline": "Quote on site, offline",
     "style": "material",
     "palette": {
-      "seed": "#0f766e",
-      "primary": "#0f766e"
+      "seed": "#102a44",
+      "primary": "#102a44"
     },
-    "color_mode": "light",
+    "color_mode": "dark",
     "density": "comfortable",
     "navigation": "chips",
     "icon": {
@@ -82,6 +82,7 @@
   "quote_model": {
     "business_name": "Demo Services",
     "currency": "USD",
+    "fx_rate_cup_per_usd": 970,
     "tax_percent": 0,
     "terms": "Quote valid for 15 days. Payment terms to agree.",
     "activity_categories": [
@@ -132,6 +133,13 @@
           }
         ]
       }
-    ]
+    ],
+    "ui": {
+      "dark_mode": true,
+      "accent": "#f2b705",
+      "accent2": "#2e7d4f",
+      "brand_logo_asset": "",
+      "invoice_logo_asset": ""
+    }
   }
 }

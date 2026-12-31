@@ -92,6 +92,10 @@ jobs:
           cp "$RUNNER_TEMP/flutter-overlay/test/widget_test.dart" "$RUNNER_TEMP/flutter-app/test/widget_test.dart"
           mkdir -p "$RUNNER_TEMP/flutter-app/assets/icon"
           cp -a "$RUNNER_TEMP/flutter-overlay/assets/icon/." "$RUNNER_TEMP/flutter-app/assets/icon/"
+          if [ -d "$RUNNER_TEMP/flutter-overlay/assets/brand" ]; then
+            mkdir -p "$RUNNER_TEMP/flutter-app/assets/brand"
+            cp -a "$RUNNER_TEMP/flutter-overlay/assets/brand/." "$RUNNER_TEMP/flutter-app/assets/brand/"
+          fi
           python3 lab/engine/design.py apply-flutter "$RUNNER_TEMP/flutter-overlay" "$RUNNER_TEMP/flutter-app"
           cd "$RUNNER_TEMP/flutter-app"
           flutter pub get

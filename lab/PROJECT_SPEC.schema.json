@@ -597,6 +597,31 @@
               }
             }
           }
+        },
+        "ui": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "dark_mode": {
+              "type": "boolean"
+            },
+            "accent": {
+              "type": "string",
+              "maxLength": 9
+            },
+            "accent2": {
+              "type": "string",
+              "maxLength": 9
+            },
+            "brand_logo_asset": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "invoice_logo_asset": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
         }
       }
     }

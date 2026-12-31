@@ -3,13 +3,130 @@
 // room-by-room labor, materials, tax, totals and a shareable PDF report.
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart' show rootBundle;
+import 'package:url_launcher/url_launcher.dart';
 
 const String appName = '__APP_NAME__';
 const String seedJson = '__SEED_JSON__';
+
+Json get seedMap {
+  try { return Json.from(jsonDecode(seedJson) as Map); } catch (_) { return {}; }
+}
+Json get seedUi => seedMap['ui'] is Map ? Json.from(seedMap['ui'] as Map) : {};
+bool get seedDark => seedUi['dark_mode'] == true;
+String get brandLogoAsset => '${seedUi['brand_logo_asset'] ?? ''}';
+String get invoiceLogoAsset => '${seedUi['invoice_logo_asset'] ?? ''}';
+Color _hex(String s, Color fb) {
+  final v = int.tryParse(s.replaceAll('#', ''), radix: 16);
+  return v == null ? fb : Color(0xFF000000 | v);
+}
+ThemeData _theme({bool dark = false}) {
+  final seed = const Color(0xFF__SEED__);
+  final scheme = ColorScheme.fromSeed(
+    seedColor: seed,
+    brightness: dark ? Brightness.dark : Brightness.light,
+    secondary: _hex('${seedUi['accent'] ?? ''}', const Color(0xFFF2B705)),
+    tertiary: _hex('${seedUi['accent2'] ?? ''}', const Color(0xFF2E7D4F)),
+  );
+  return ThemeData(
+    colorScheme: scheme,
+    useMaterial3: true,
+    scaffoldBackgroundColor: dark ? const Color(0xFF0B1F33) : null,
+    appBarTheme: AppBarTheme(
+      backgroundColor: dark ? const Color(0xFF102A44) : null,
+      foregroundColor: dark ? Colors.white : null,
+    ),
+    cardTheme: CardThemeData(
+      color: dark ? const Color(0xFF132E4A) : null,
+    ),
+  );
+}
+Future<Uint8List?> loadAssetBytes(String path) async {
+  if (path.isEmpty) return null;
+  try {
+    final d = await rootBundle.load(path);
+    return d.buffer.asUint8List();
+  } catch (_) { return null; }
+}
+String normalizeText(String s) {
+  const map = {'á':'a','é':'e','í':'i','ó':'o','ú':'u','ü':'u','ñ':'n'};
+  var r = s.toLowerCase();
+  map.forEach((k, v) => r = r.replaceAll(k, v));
+  return r;
+}
+bool matchesQuery(String haystack, String query) {
+  final h = normalizeText(haystack);
+  return normalizeText(query).split(RegExp(r'\s+'))
+      .where((w) => w.isNotEmpty).every(h.contains);
+}
+String waMeUrl(String phone, String text) {
+  final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+  return 'https://wa.me/$digits?text=${Uri.encodeComponent(text)}';
+}
+Future<void> openWhatsApp(String phone, String text) async {
+  final uri = Uri.parse(waMeUrl(phone, text));
+  if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
+    await SharePlus.instance.share(ShareParams(text: text));
+  }
+}
+Future<T?> showSearchPicker<T>(BuildContext context, String title,
+    List<(String, T)> options) {
+  return showDialog<T>(
+    context: context,
+    builder: (c) {
+      var query = '';
+      return StatefulBuilder(builder: (c, setSt) {
+        final shown = options.where((o) => matchesQuery(o.$1, query)).toList();
+        return AlertDialog(
+          title: Text(title),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: Column(mainAxisSize: MainAxisSize.min, children: [
+              TextField(
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Buscar por palabras clave',
+                  prefixIcon: Icon(Icons.search)),
+                onChanged: (v) => setSt(() => query = v),
+              ),
+              const SizedBox(height: 8),
+              Flexible(child: shown.isEmpty
+                  ? const Text('Sin resultados')
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: shown.length,
+                      itemBuilder: (_, i) => ListTile(
+                        title: Text(shown[i].$1),
+                        onTap: () => Navigator.pop(c, shown[i].$2),
+                      ))),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(c),
+                child: const Text('Cancelar')),
+          ],
+        );
+      });
+    },
+  );
+}
+String supplierOrderText(Json q, String supplier) {
+  final b = StringBuffer('Hola $supplier, necesito para '
+      '${q['client']} (${q['project']}):\n');
+  for (final l in _list(q['materials'])) {
+    if ('${l['supplier']}' == supplier) {
+      b.writeln('- ${l['name']}: ${_num(l['qty'])} ${l['unit']}');
+    }
+  }
+  return b.toString();
+}
 
 void main() => runApp(const QuoteApp());
 
@@ -19,10 +136,9 @@ class QuoteApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: appName,
-      theme: ThemeData(
-        colorSchemeSeed: const Color(0xFF__SEED__),
-        useMaterial3: true,
-      ),
+      theme: _theme(),
+      darkTheme: _theme(dark: true),
+      themeMode: seedDark ? ThemeMode.dark : ThemeMode.system,
       home: const HomePage(),
     );
   }
@@ -160,7 +276,7 @@ int mergeProducts(Json supplier, List<Json> incoming) {
 }
 
 /// Minimal multi-page PDF (Helvetica, WinAnsi) built without dependencies.
-Uint8List buildQuotePdf(Json state, Json q, {required bool showSupplier}) {
+Uint8List buildQuotePdf(Json state, Json q, {required bool showSupplier, Uint8List? logoJpeg}) {
   final cur = quoteCurrency(state, q);
   final rate = fxRate(state);
   final fb = '${state['currency']}';
@@ -207,10 +323,10 @@ Uint8List buildQuotePdf(Json state, Json q, {required bool showSupplier}) {
   for (final t in '${q['notes']}'.split('\n')) {
     add(t);
   }
-  return _pdfFromLines(lines);
+  return _pdfFromLines(lines, logoJpeg: logoJpeg);
 }
 
-Uint8List _pdfFromLines(List<(String, double, bool)> lines) {
+Uint8List _pdfFromLines(List<(String, double, bool)> lines, {Uint8List? logoJpeg}) {
   const perPage = 44;
   final pages = <List<(String, double, bool)>>[];
   for (var i = 0; i < lines.length; i += perPage) {
@@ -228,10 +344,26 @@ Uint8List _pdfFromLines(List<(String, double, bool)> lines) {
       '/Encoding /WinAnsiEncoding >>');
   final fontBoldId = addObj('<< /Type /Font /Subtype /Type1 '
       '/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  int? logoId;
+  if (logoJpeg != null && logoJpeg.isNotEmpty) {
+    objects.add((BytesBuilder()
+      ..add(latin1.encode('<< /Type /XObject /Subtype /Image /Width 512 '
+          '/Height 512 /ColorSpace /DeviceRGB /BitsPerComponent 8 '
+          '/Filter /DCTDecode /Length ${logoJpeg.length} >>\nstream\n'))
+      ..add(logoJpeg)
+      ..add(latin1.encode('\nendstream'))).toBytes());
+    logoId = objects.length;
+  }
   final pageIds = <int>[];
-  for (final page in pages) {
+  for (var pi = 0; pi < pages.length; pi++) {
+    final page = pages[pi];
     final content = StringBuffer();
     var y = 800.0;
+    if (pi == 0 && logoId != null) {
+      content.writeln('q 110 0 0 110 437 712 cm /Im1 Do Q');
+      content.writeln('0.07 0.18 0.32 rg 0 700 595 4 re f');
+      y = 688.0;
+    }
     for (final (text, size, bold) in page) {
       content.writeln('BT /${bold ? 'F2' : 'F1'} $size Tf 48 $y Td '
           '(${esc(_winAnsi(text))}) Tj ET');
@@ -242,7 +374,7 @@ Uint8List _pdfFromLines(List<(String, double, bool)> lines) {
         'stream\n$stream' 'endstream');
     pageIds.add(addObj('<< /Type /Page /Parent PAGES /MediaBox [0 0 595 842] '
         '/Contents $contentId 0 R /Resources << /Font << /F1 $fontId 0 R '
-        '/F2 $fontBoldId 0 R >> >> >>'));
+        '/F2 $fontBoldId 0 R >> ${logoId == null ? '' : '/XObject << /Im1 $logoId 0 R >>'} >> >>'));
   }
   final pagesId = objects.length + 1;
   addObj('<< /Type /Pages /Kids [${pageIds.map((i) => '$i 0 R').join(' ')}] '
@@ -321,6 +453,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       };
     }
     state['fx_rate_cup_per_usd'] ??= 970;
+    if (brandLogoAsset.isNotEmpty) {
+      state['business_name'] = seedMap['business_name'];
+    }
     if (mounted) setState(() => loaded = true);
   }
 
@@ -380,7 +515,16 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     }
     final bodies = [_quotesTab(), _activitiesTab(), _suppliersTab()];
     return Scaffold(
-      appBar: AppBar(title: Text(appName), actions: [
+      appBar: AppBar(
+        leading: brandLogoAsset.isEmpty ? null : Padding(
+          padding: const EdgeInsets.all(6),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: Image.asset(brandLogoAsset, fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => const Icon(Icons.bolt)),
+          ),
+        ),
+        title: Text(appName), actions: [
         IconButton(
           icon: const Icon(Icons.currency_exchange),
           tooltip: 'Moneda y tasa global',
@@ -439,6 +583,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     final now = DateTime.now();
     final r = await formDialog('Nueva cotización', [
       ('client', 'Nombre del cliente', false),
+      ('phone', 'Teléfono WhatsApp cliente', false),
       ('project', 'Proyecto / Dirección', false),
     ]);
     if (r == null || '${r['client']}'.isEmpty) return;
@@ -446,7 +591,7 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
     quotes.add({
       'id': DateTime.now().millisecondsSinceEpoch,
       'display_currency': cur, 'show_both_currencies': false,
-      'client': r['client'], 'project': r['project'],
+      'client': r['client'], 'phone': r['phone'] ?? '', 'project': r['project'],
       'date': '${now.day}/${now.month}/${now.year}',
       'rooms': [], 'materials': [],
       'tax_percent': state['tax_percent'], 'notes': state['terms'],
@@ -685,17 +830,10 @@ class _QuotePageState extends State<QuotePage> {
             },
           ),
           IconButton(
-            icon: const Icon(Icons.picture_as_pdf),
-            tooltip: 'Informe PDF',
-            onPressed: () async {
-              final bytes = buildQuotePdf(home.state, q,
-                  showSupplier: q['show_supplier'] == true);
-              await SharePlus.instance.share(ShareParams(
-                files: [XFile.fromData(bytes, mimeType: 'application/pdf')],
-                fileNameOverrides: ['cotizacion-${q['client']}.pdf'],
-                text: 'Cotización para ${q['client']}',
-              ));
-            },
+            icon: const Icon(Icons.receipt_long),
+            tooltip: 'Factura: foto o PDF',
+            onPressed: () => Navigator.push(context, MaterialPageRoute(
+                builder: (_) => InvoicePage(home: home, quote: q))),
           ),
         ],
       ),
@@ -708,6 +846,7 @@ class _QuotePageState extends State<QuotePage> {
           onTap: () async {
             final r = await home.formDialog('Cotización', [
               ('client', 'Nombre del cliente', false),
+              ('phone', 'Teléfono WhatsApp cliente', false),
               ('project', 'Proyecto / Dirección', false),
               ('date', 'Fecha', false),
             ], q);
@@ -815,6 +954,23 @@ class _QuotePageState extends State<QuotePage> {
           label: const Text('Añadir material (comparar suministradores)'),
           onPressed: () => _addMaterial(mats),
         ),
+        for (final supName in mats.map((l) => '${l['supplier']}').toSet())
+          if (supName.isNotEmpty)
+            TextButton.icon(
+              icon: const Icon(Icons.chat),
+              label: Text('Pedir por WhatsApp a $supName'),
+              onPressed: () async {
+                final sup = _list(home.state['suppliers']).where(
+                    (s) => '${s['name']}' == supName).firstOrNull;
+                final phone = '${sup?['phone'] ?? ''}';
+                final text = supplierOrderText(q, supName);
+                if (phone.replaceAll(RegExp(r'[^0-9]'), '').isEmpty) {
+                  await SharePlus.instance.share(ShareParams(text: text));
+                } else {
+                  await openWhatsApp(phone, text);
+                }
+              },
+            ),
         const Divider(),
         _totalRow('Subtotal mano de obra', laborTotal(q, cur, rate, fb)),
         _totalRow('Subtotal materiales', materialsTotal(q, cur, rate, fb)),
@@ -881,18 +1037,7 @@ class _QuotePageState extends State<QuotePage> {
             '${money(_num(a['price']), lineCur(a, fb))}/${a['unit']}', a));
       }
     }
-    final picked = await showDialog<Json>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: const Text('Elige actividad'),
-        children: [
-          for (final o in options)
-            SimpleDialogOption(
-                onPressed: () => Navigator.pop(c, o.$2),
-                child: Text(o.$1)),
-        ],
-      ),
-    );
+    final picked = await showSearchPicker<Json>(context, 'Elige actividad', options);
     if (picked == null || !mounted) return;
     final r = await home.formDialog('Cantidad, precio y moneda', [
       ('qty', 'Cantidad', true), ('price', 'Precio', true),
@@ -930,18 +1075,9 @@ class _QuotePageState extends State<QuotePage> {
           content: Text('Añade suministradores y productos primero.')));
       return;
     }
-    final picked = await showDialog<(Json, String)>(
-      context: context,
-      builder: (c) => SimpleDialog(
-        title: const Text('Opciones por suministrador y precio'),
-        children: [
-          for (final o in options)
-            SimpleDialogOption(
-                onPressed: () => Navigator.pop(c, (o.$2, o.$3)),
-                child: Text(o.$1)),
-        ],
-      ),
-    );
+    final picked = await showSearchPicker<(Json, String)>(
+        context, 'Opciones por suministrador y precio',
+        [for (final o in options) (o.$1, (o.$2, o.$3))]);
     if (picked == null || !mounted) return;
     final r = await home.formDialog('Cantidad, precio y moneda', [
       ('qty', 'Cantidad', true), ('price', 'Precio', true),
@@ -956,5 +1092,152 @@ class _QuotePageState extends State<QuotePage> {
     });
     q['materials'] = mats;
     await _persist();
+  }
+}
+
+
+class InvoicePage extends StatefulWidget {
+  const InvoicePage({super.key, required this.home, required this.quote});
+  final _HomePageState home;
+  final Json quote;
+  @override
+  State<InvoicePage> createState() => _InvoicePageState();
+}
+
+class _InvoicePageState extends State<InvoicePage> {
+  final _key = GlobalKey();
+  Json get q => widget.quote;
+  Json get state => widget.home.state;
+  String get cur => quoteCurrency(state, q);
+  double get rate => fxRate(state);
+  String get fb => '${state['currency']}';
+
+  Future<void> _sharePhoto() async {
+    final boundary = _key.currentContext?.findRenderObject()
+        as RenderRepaintBoundary?;
+    if (boundary == null) return;
+    final image = await boundary.toImage(pixelRatio: 2);
+    final data = await image.toByteData(format: ui.ImageByteFormat.png);
+    if (data == null) return;
+    await SharePlus.instance.share(ShareParams(
+      files: [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png')],
+      fileNameOverrides: ['factura-${q['client']}.png'],
+      text: 'Cotización para ${q['client']}: '
+          '${money(grandTotal(q, cur, rate, fb), cur)}',
+    ));
+  }
+
+  Future<void> _sharePdf() async {
+    final logo = await loadAssetBytes(invoiceLogoAsset);
+    final bytes = buildQuotePdf(state, q,
+        showSupplier: q['show_supplier'] == true, logoJpeg: logo);
+    await SharePlus.instance.share(ShareParams(
+      files: [XFile.fromData(bytes, mimeType: 'application/pdf')],
+      fileNameOverrides: ['cotizacion-${q['client']}.pdf'],
+      text: 'Cotización para ${q['client']}',
+    ));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final sub = laborTotal(q, cur, rate, fb) + materialsTotal(q, cur, rate, fb);
+    Widget row(String a, String b, [bool bold = false]) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 2),
+          child: Row(children: [
+            Expanded(child: Text(a, style: TextStyle(
+                color: Colors.black87,
+                fontWeight: bold ? FontWeight.bold : FontWeight.normal))),
+            Text(b, style: TextStyle(
+                color: Colors.black87,
+                fontWeight: bold ? FontWeight.bold : FontWeight.normal)),
+          ]),
+        );
+    return Scaffold(
+      appBar: AppBar(title: const Text('Factura')),
+      body: ListView(padding: const EdgeInsets.all(12), children: [
+        RepaintBoundary(
+          key: _key,
+          child: Container(
+            color: Colors.white,
+            padding: const EdgeInsets.all(20),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [
+                Expanded(child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${state['business_name']}',
+                        style: const TextStyle(fontSize: 22,
+                            fontWeight: FontWeight.bold, color: Color(0xFF102A44))),
+                    const Text('Cotización', style: TextStyle(
+                        fontSize: 16, color: Color(0xFF2E7D4F),
+                        fontWeight: FontWeight.bold)),
+                  ],
+                )),
+                if (invoiceLogoAsset.isNotEmpty)
+                  Image.asset(invoiceLogoAsset, width: 96, height: 96,
+                      errorBuilder: (_, __, ___) => const SizedBox()),
+              ]),
+              const Divider(color: Color(0xFFF2B705), thickness: 3),
+              Text('Cliente: ${q['client']}',
+                  style: const TextStyle(color: Colors.black87)),
+              Text('Fecha: ${q['date']} · ${q['project']}',
+                  style: const TextStyle(color: Colors.black87)),
+              const SizedBox(height: 10),
+              const Text('MANO DE OBRA', style: TextStyle(
+                  fontWeight: FontWeight.bold, color: Color(0xFF102A44))),
+              for (final room in _list(q['rooms'])) ...[
+                Text('${room['name']}', style: const TextStyle(
+                    fontWeight: FontWeight.bold, color: Colors.black87)),
+                for (final l in _list(room['lines']))
+                  row('  ${l['name']} x${_num(l['qty'])} ${l['unit']}',
+                      money(lineTotalIn(l, cur, rate, fb), cur)),
+                row('  Subtotal ${room['name']}',
+                    money(roomTotal(room, cur, rate, fb), cur), true),
+              ],
+              const SizedBox(height: 8),
+              const Text('MATERIALES', style: TextStyle(
+                  fontWeight: FontWeight.bold, color: Color(0xFF102A44))),
+              for (final l in _list(q['materials']))
+                row('  ${l['name']} x${_num(l['qty'])} ${l['unit']}',
+                    money(lineTotalIn(l, cur, rate, fb), cur)),
+              const Divider(),
+              row('Subtotal mano de obra', money(laborTotal(q, cur, rate, fb), cur)),
+              row('Subtotal materiales', money(materialsTotal(q, cur, rate, fb), cur)),
+              row('Impuesto (${_num(q['tax_percent'])}%)',
+                  money(sub * _num(q['tax_percent']) / 100, cur)),
+              row('TOTAL GENERAL', money(grandTotal(q, cur, rate, fb), cur), true),
+              if (q['show_both_currencies'] == true)
+                row('Equivalente ${cur == 'USD' ? 'CUP' : 'USD'}',
+                    money(grandTotal(q, cur == 'USD' ? 'CUP' : 'USD', rate, fb),
+                        cur == 'USD' ? 'CUP' : 'USD'), true),
+              const SizedBox(height: 8),
+              Text('${q['notes']}',
+                  style: const TextStyle(color: Colors.black54, fontSize: 12)),
+            ]),
+          ),
+        ),
+        const SizedBox(height: 16),
+        FilledButton.icon(
+          icon: const Icon(Icons.photo_camera),
+          label: const Text('Enviar factura como foto (WhatsApp)'),
+          onPressed: _sharePhoto,
+        ),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.picture_as_pdf),
+          label: const Text('Enviar factura en PDF'),
+          onPressed: _sharePdf,
+        ),
+        if ('${q['phone'] ?? ''}'.replaceAll(RegExp(r'[^0-9]'), '').isNotEmpty)
+          OutlinedButton.icon(
+            icon: const Icon(Icons.chat),
+            label: const Text('Mensaje WhatsApp al cliente (wa.me)'),
+            onPressed: () => openWhatsApp('${q['phone']}',
+                'Hola ${q['client']}, su cotización de '
+                '${state['business_name']} es '
+                '${money(grandTotal(q, cur, rate, fb), cur)}. '
+                'Le envío la factura en foto/PDF.'),
+          ),
+      ]),
+    );
   }
 }

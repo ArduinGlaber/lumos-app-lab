@@ -66,10 +66,10 @@
     "tagline": "Quote on site, offline",
     "style": "material",
     "palette": {
-      "seed": "#0f766e",
-      "primary": "#0f766e"
+      "seed": "#102a44",
+      "primary": "#102a44"
     },
-    "color_mode": "light",
+    "color_mode": "dark",
     "density": "comfortable",
     "navigation": "chips",
     "icon": {
@@ -133,6 +133,13 @@
           }
         ]
       }
-    ]
+    ],
+    "ui": {
+      "dark_mode": true,
+      "accent": "#f2b705",
+      "accent2": "#2e7d4f",
+      "brand_logo_asset": "",
+      "invoice_logo_asset": ""
+    }
   }
 }

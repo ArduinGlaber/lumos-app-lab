@@ -9,3 +9,10 @@ S3. Todo lo creado editable: materiales, suministradores y demás.
 - [x] T2 (S1,S2,S3) lección CL-042 y verificación local commit: this
 ## Log
 L1. Fallas señaladas por José 2026-12-31; bloque 1 aprobado.
+
+## Bloque 2 (capacidad genérica)
+- Interfaz acordada en contrato: modo oscuro, acentos, logo de marca y
+  sello/logo de factura como assets del contrato (sin datos de cliente).
+- Buscador por palabras clave en catálogos de actividades y materiales.
+- Compartir factura como foto (defecto) o PDF; wa.me a suministrador con
+  lista de materiales y wa.me al cliente.

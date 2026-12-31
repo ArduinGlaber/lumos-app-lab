@@ -108,6 +108,7 @@
             "python-kivy",
             "python-beeware",
             "kotlin-compose",
+            "kotlin-native",
             "flutter",
             "python-web"
           ]

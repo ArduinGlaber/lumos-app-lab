@@ -58,6 +58,33 @@
    "contract_path": "lab/examples/inventory-catalog-web.project.json"
   },
   {
+   "id": "notes-contacts-kotlin",
+   "display_name": "Notas Nativas",
+   "tagline": "Notas y contactos sin conexión",
+   "domain": "general-mobile",
+   "platform": "android",
+   "stack": "kotlin-native",
+   "icon": "#7c3aed",
+   "initials": "NN",
+   "entities": [
+    "note",
+    "contact"
+   ],
+   "contract_path": "lab/examples/notes-contacts-kotlin.project.json"
+  },
+  {
+   "id": "quote-demo",
+   "display_name": "Quote Demo",
+   "tagline": "Quote on site, offline",
+   "domain": "quotes",
+   "platform": "android",
+   "stack": "flutter",
+   "icon": "#0f766e",
+   "initials": "QD",
+   "entities": [],
+   "contract_path": "lab/examples/quote-demo.project.json"
+  },
+  {
    "id": "field-notes",
    "display_name": "Field Notes",
    "tagline": "A small offline-first field-notes application.",
@@ -107,6 +134,30 @@
    ],
    "capabilities": [],
    "blockers": []
+  },
+  {
+   "id": "kotlin-native",
+   "status": "implemented",
+   "platforms": [
+    "android"
+   ],
+   "capabilities": [
+    "contract-driven-entities",
+    "typed-fields",
+    "create-read-update-delete",
+    "search",
+    "local-persistence",
+    "native-compose-ui",
+    "dark-theme-from-contract",
+    "generated-launcher-icon",
+    "arm64-minified-release"
+   ],
+   "blockers": [
+    "Android only; no web/iOS/desktop target.",
+    "Entity CRUD only; relationships and workflows beyond CRUD are not implemented.",
+    "Release signing is a debug-key placeholder; production signing is not configured.",
+    "Emulator/physical-device acceptance is a separate evidence layer."
+   ]
   },
   {
    "id": "python-webview-starter",
@@ -183,6 +234,29 @@
     "Desktop unverified.",
     "Entity CRUD only; relationships and workflows beyond CRUD are not implemented."
    ]
+  },
+  {
+   "id": "flutter-quote",
+   "status": "implemented",
+   "platforms": [
+    "android",
+    "web"
+   ],
+   "capabilities": [
+    "quote-catalogs",
+    "activity-categories",
+    "supplier-catalogs",
+    "csv-import-export",
+    "room-subtotals",
+    "tax-and-totals",
+    "pdf-quote-report",
+    "local-persistence",
+    "offline"
+   ],
+   "blockers": [
+    "iOS/macOS pending: macOS runner + Apple signing.",
+    "Desktop unverified."
+   ]
   }
  ],
  "phases": [
@@ -193,8 +267,8 @@
   },
   {
    "name": "design-identity-panel",
-   "tasks_done": 3,
-   "tasks_pending": 2
+   "tasks_done": 5,
+   "tasks_pending": 0
   },
   {
    "name": "factory-orchestrator-adapters",
@@ -203,6 +277,16 @@
   },
   {
    "name": "flutter-adapter",
+   "tasks_done": 2,
+   "tasks_pending": 0
+  },
+  {
+   "name": "flutter-quote-adapter",
+   "tasks_done": 3,
+   "tasks_pending": 0
+  },
+  {
+   "name": "kotlin-native-adapter",
    "tasks_done": 2,
    "tasks_pending": 0
   },

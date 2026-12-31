@@ -54,7 +54,10 @@ A prototype adapter is present under `lab/adapters/android-webview`. Chaquopy em
 `lab/engine/modification_orchestrator.py` composes inspection, approval, the isolated `lumos/*` worktree patch executor, the client's own tests and an evidence-bounded PR body. It never commits, pushes or merges; publication is a separate approved step, and the client default branch is never touched.
 
 ## Flutter adapter (Android + Web)
-`lab/engine/generate_flutter.py` emits a Dart CRUD overlay from a contract data_model; `.github/workflows/lab-flutter.yml` scaffolds android+web with pinned Flutter 3.50.0, then analyzes, tests and builds APK + web on Linux. iOS/macOS are pending (macOS runner + Apple signing), desktop unverified, and Kotlin/Compose remains the planned deep-Android specialist.
+`lab/engine/generate_flutter.py` emits a Dart CRUD overlay from a contract data_model; `.github/workflows/lab-flutter.yml` scaffolds android+web with pinned Flutter 3.50.0, then analyzes, tests and builds APK + web on Linux. iOS/macOS are pending (macOS runner + Apple signing) and desktop is unverified.
+
+## Kotlin native adapter (Android Compose)
+`kotlin-native` (stack `kotlin-native`, android, domains `*`) is the deep-Android specialist: `lab/engine/generate_kotlin.py` emits a self-contained Gradle Kotlin DSL project (pinned AGP/Kotlin/Compose BOM, Compose MainActivity with entity CRUD, search and SharedPreferences persistence from the contract data_model, design-token theme with configurable dark mode, generated launcher icon). `.github/workflows/lab-kotlin.yml` generates the generic example, runs its unit tests and builds the arm64 release APK with minify/shrink as evidence. The older `kotlin-compose` registry entry remains planned, so contracts naming that stack stay honestly blocked. Release signing in generated projects is a debug-key placeholder, not production signing.
 
 ## Current generator boundary
 Three generators exist: a domain-neutral Python/SQLite web CRUD generator driven by typed entities, a domain-neutral Android WebView starter scaffold, and a specialized local-notes generator retained as a reference regression. Each writes a generation report that defers any requirement without a matching capability and rejects unsupported targets instead of silently generating the wrong app. This is not yet a general-purpose natural-language app generator; current verified boundaries live in `docs/factory-capability-status.md`.
@@ -87,7 +90,8 @@ approved and Pages is enabled.
 ## Runner queue
 
 Each heavy workflow has its own FIFO lane (`lumos-queue-tests`,
-`lumos-queue-android`, `lumos-queue-flutter`, `lumos-queue-factory`,
+`lumos-queue-android`, `lumos-queue-flutter`, `lumos-queue-kotlin`,
+`lumos-queue-factory`,
 `lumos-queue-panel`) with `queue: max`: GitHub keeps up to 100 runs pending
 per lane and starts them one at a time in waiting order, while different
 lanes run in parallel on separate runners. No run is cancelled by a newer

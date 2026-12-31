@@ -19,13 +19,14 @@ from pathlib import Path
 from typing import Any, Callable
 
 try:  # package import (lab.engine.*) and script import (engine on sys.path)
-    from . import generate_android_domain, generate_data_web, generate_flutter, generate_flutter_quote, generate_web_python, generate_webview_starter
+    from . import generate_android_domain, generate_data_web, generate_flutter, generate_flutter_quote, generate_kotlin, generate_web_python, generate_webview_starter
     from .validate_project import load_adapter_registry
 except ImportError:  # pragma: no cover - exercised by CLI scripts
     import generate_android_domain  # type: ignore[no-redef]
     import generate_data_web  # type: ignore[no-redef]
     import generate_flutter  # type: ignore[no-redef]
     import generate_flutter_quote  # type: ignore[no-redef]
+    import generate_kotlin  # type: ignore[no-redef]
     import generate_web_python  # type: ignore[no-redef]
     import generate_webview_starter  # type: ignore[no-redef]
     from validate_project import load_adapter_registry  # type: ignore[no-redef]
@@ -47,6 +48,7 @@ GENERATORS: dict[str, GenerateFn] = {
     "python-webview-domain": generate_android_domain.generate,
     "flutter": generate_flutter.generate,
     "flutter-quote": generate_flutter_quote.generate,
+    "kotlin-native": generate_kotlin.generate,
 }
 
 

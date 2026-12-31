@@ -6,6 +6,7 @@ QUEUED = [
     "lab-android-webview.yml",
     "lab-project-contract.yml",
     "lab-flutter.yml",
+    "lab-kotlin.yml",
     "factory-work-order.yml",
     "panel-pages.yml",
 ]

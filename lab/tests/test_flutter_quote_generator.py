@@ -30,7 +30,7 @@ class FlutterQuoteGeneratorTest(unittest.TestCase):
             self.assertIn("buildQuotePdf", main)
             self.assertIn("showSearchPicker", main)
             self.assertIn("whatsappTextUrl", main)
-        self.assertIn("shareWhatsAppImage", main)
+            self.assertIn("shareWhatsAppImage", main)
             self.assertIn("InvoicePage", main)
             self.assertTrue((out / "assets/icon/icon-512.png").exists())
             identity = json.loads((out / "identity.json").read_text(encoding="utf-8"))

@@ -134,8 +134,8 @@ Future<T?> showSearchPicker<T>(BuildContext context, String title,
   );
 }
 String supplierOrderText(Json q, String supplier) {
-  final b = StringBuffer('Hola $supplier, necesito para '
-      '${q['client']} (${q['project']}):\n');
+  final b = StringBuffer('Hola, necesito tu ayuda para un proyecto '
+      'en el que estoy trabajando y necesito:\n');
   for (final l in _list(q['materials'])) {
     if ('${l['supplier']}' == supplier) {
       b.writeln('- ${l['name']}: ${_num(l['qty'])} ${l['unit']}');
@@ -167,10 +167,14 @@ typedef Json = Map<String, dynamic>;
 List<Json> _list(dynamic v) => (v as List<dynamic>? ?? [])
     .map((e) => e is Json ? e : Json.from(e as Map)).toList();
 List<Json> listOf(dynamic v) => _list(v);
-String lineCur(Json l, String fallback) =>
-    '${l['currency'] ?? ''}'.isEmpty ? fallback : '${l['currency']}';
+String normCur(dynamic v, String fallback) {
+  final c = '${v ?? ''}'.trim().toUpperCase();
+  return c.isEmpty ? fallback.trim().toUpperCase() : c;
+}
+String lineCur(Json l, String fallback) => normCur(l['currency'], fallback);
 /// Convert between USD and CUP at rate CUP-per-USD; same/other = identity.
 double convert(double v, String from, String to, double rate) {
+  from = normCur(from, 'USD'); to = normCur(to, 'USD');
   if (from == to || rate <= 0) return v;
   if (from == 'USD' && to == 'CUP') return v * rate;
   if (from == 'CUP' && to == 'USD') return v / rate;
@@ -181,8 +185,7 @@ double fxRate(Json state) {
   return r > 0 ? r : 970;
 }
 String quoteCurrency(Json state, Json q) =>
-    '${q['display_currency'] ?? ''}'.isEmpty
-        ? '${state['currency']}' : '${q['display_currency']}';
+    normCur(q['display_currency'], normCur(state['currency'], 'USD'));
 double _num(dynamic v) => (v as num? ?? 0).toDouble();
 String money(double v, String cur) => '${v.toStringAsFixed(2)} $cur';
 double lineTotal(Json l) => _num(l['price']) * _num(l['qty']);
@@ -520,7 +523,9 @@ class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
       for (final f in fields)
         f.$1: f.$3
             ? (double.tryParse(ctrls[f.$1]!.text.replaceAll(',', '.')) ?? 0)
-            : ctrls[f.$1]!.text.trim()
+            : (f.$1 == 'currency'
+                ? ctrls[f.$1]!.text.trim().toUpperCase()
+                : ctrls[f.$1]!.text.trim())
     };
   }
 
@@ -978,7 +983,16 @@ class _QuotePageState extends State<QuotePage> {
               onPressed: () async {
                 final sup = _list(home.state['suppliers']).where(
                     (s) => '${s['name']}' == supName).firstOrNull;
-                final phone = '${sup?['phone'] ?? ''}';
+                var phone = '${sup?['phone'] ?? ''}';
+                if (phone.replaceAll(RegExp(r'[^0-9]'), '').isEmpty) {
+                  phone = mats
+                      .where((l) => '${l['supplier']}' == supName)
+                      .map((l) => '${l['supplier_phone'] ?? ''}')
+                      .firstWhere((p) => p.isNotEmpty, orElse: () => '');
+                }
+                if (phone.replaceAll(RegExp(r'[^0-9]'), '').isEmpty) {
+                  phone = supName.replaceAll(RegExp(r'[^0-9]'), '');
+                }
                 final text = supplierOrderText(q, supName);
                 if (phone.replaceAll(RegExp(r'[^0-9]'), '').isEmpty) {
                   await SharePlus.instance.share(ShareParams(text: text));
@@ -1074,13 +1088,13 @@ class _QuotePageState extends State<QuotePage> {
 
   Future<void> _addMaterial(List<Json> mats) async {
     // Options grouped by product name across suppliers, cheapest first.
-    final options = <(String, Json, String)>[];
+    final options = <(String, Json, String, String)>[];
     for (final s in _list(home.state['suppliers'])) {
       for (final p in _list(s['products'])) {
         options.add(('${p['name']} — ${s['name']}: '
             '${money(_num(p['price']), lineCur(p, fb))}/${p['unit']} '
             '(= ${money(convert(_num(p['price']), lineCur(p, fb), cur, rate), cur)})',
-            p, '${s['name']}'));
+            p, '${s['name']}', '${s['phone'] ?? ''}'));
       }
     }
     options.sort((a, b) => convert(_num(a.$2['price']), lineCur(a.$2, fb), cur, rate)
@@ -1091,9 +1105,9 @@ class _QuotePageState extends State<QuotePage> {
           content: Text('Añade suministradores y productos primero.')));
       return;
     }
-    final picked = await showSearchPicker<(Json, String)>(
+    final picked = await showSearchPicker<(Json, String, String)>(
         context, 'Opciones por suministrador y precio',
-        [for (final o in options) (o.$1, (o.$2, o.$3))]);
+        [for (final o in options) (o.$1, (o.$2, o.$3, o.$4))]);
     if (picked == null || !mounted) return;
     final r = await home.formDialog('Cantidad, precio y moneda', [
       ('qty', 'Cantidad', true), ('price', 'Precio', true),
@@ -1103,7 +1117,8 @@ class _QuotePageState extends State<QuotePage> {
     if (r == null) return;
     mats.add({
       'name': picked.$1['name'], 'unit': picked.$1['unit'],
-      'supplier': picked.$2, 'price': r['price'], 'qty': r['qty'],
+      'supplier': picked.$2, 'supplier_phone': picked.$3,
+      'price': r['price'], 'qty': r['qty'],
       'currency': '${r['currency']}'.isEmpty ? fb : r['currency'],
     });
     q['materials'] = mats;

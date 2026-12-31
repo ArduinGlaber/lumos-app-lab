@@ -139,6 +139,15 @@ void main() {{
     expect(listOf(state['quotes']).first['rooms'].length, 1);
   }});
 
+  test('material CUP lowercase converts; supplier text clean', () {{
+    final q = <String, dynamic>{{'rooms': [], 'tax_percent': 0, 'materials': [
+      {{'name': 'Cable', 'unit': 'm', 'price': 9700, 'qty': 1,
+        'currency': 'cup', 'supplier': 'Juan 555'}}]}};
+    expect(materialsTotal(q, 'USD', 970, 'USD'), 10);
+    expect(supplierOrderText(q, 'Juan 555'), contains('necesito tu ayuda'));
+    expect(supplierOrderText(q, 'Juan 555'), isNot(contains('555,')));
+  }});
+
   test('keyword search and whatsapp link', () {{
     expect(matchesQuery('Colocación de tomas 110V', 'toma'), isTrue);
     expect(matchesQuery('Canaleta recta', 'toma'), isFalse);

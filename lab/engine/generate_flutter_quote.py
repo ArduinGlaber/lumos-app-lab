@@ -139,11 +139,11 @@ void main() {{
     expect(listOf(state['quotes']).first['rooms'].length, 1);
   }});
 
-  test('keyword search and wa.me link', () {{
+  test('keyword search and whatsapp link', () {{
     expect(matchesQuery('Colocación de tomas 110V', 'toma'), isTrue);
     expect(matchesQuery('Canaleta recta', 'toma'), isFalse);
-    expect(waMeUrl('+53 5 123-4567', 'Hola mundo'),
-        'https://wa.me/5351234567?text=Hola%20mundo');
+    expect(whatsappTextUrl('+53 5 123-4567', 'Hola mundo'),
+        'https://api.whatsapp.com/send?phone=5351234567&text=Hola%20mundo');
   }});
 
   test('pdf report starts with %PDF', () {{

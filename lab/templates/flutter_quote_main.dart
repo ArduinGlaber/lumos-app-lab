@@ -66,12 +66,28 @@ bool matchesQuery(String haystack, String query) {
   return normalizeText(query).split(RegExp(r'\s+'))
       .where((w) => w.isNotEmpty).every(h.contains);
 }
-String waMeUrl(String phone, String text) {
+/// Texto solo: api.whatsapp.com/send preselecciona contacto y texto,
+/// pero NO puede adjuntar imagen (solo phone+text).
+String whatsappTextUrl(String phone, String text) {
   final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
-  return 'https://wa.me/$digits?text=${Uri.encodeComponent(text)}';
+  return 'https://api.whatsapp.com/send?phone=$digits'
+      '&text=${Uri.encodeComponent(text)}';
+}
+
+/// Imagen+texto: share intent Android (ACTION_SEND image/png) vía
+/// share_plus. WhatsApp aparece en el selector y el usuario elige el
+/// chat dentro de WhatsApp; no hay URL que preseleccione contacto
+/// con imagen adjunta.
+Future<void> shareWhatsAppImage(Uint8List png, String text,
+    {String filename = 'factura.png'}) async {
+  await SharePlus.instance.share(ShareParams(
+    files: [XFile.fromData(png, mimeType: 'image/png')],
+    fileNameOverrides: [filename],
+    text: text,
+  ));
 }
 Future<void> openWhatsApp(String phone, String text) async {
-  final uri = Uri.parse(waMeUrl(phone, text));
+  final uri = Uri.parse(whatsappTextUrl(phone, text));
   if (!await launchUrl(uri, mode: LaunchMode.externalApplication)) {
     await SharePlus.instance.share(ShareParams(text: text));
   }
@@ -1119,12 +1135,12 @@ class _InvoicePageState extends State<InvoicePage> {
     final image = await boundary.toImage(pixelRatio: 2);
     final data = await image.toByteData(format: ui.ImageByteFormat.png);
     if (data == null) return;
-    await SharePlus.instance.share(ShareParams(
-      files: [XFile.fromData(data.buffer.asUint8List(), mimeType: 'image/png')],
-      fileNameOverrides: ['factura-${q['client']}.png'],
-      text: 'Cotización para ${q['client']}: '
+    await shareWhatsAppImage(
+      data.buffer.asUint8List(),
+      'Cotización para ${q['client']}: '
           '${money(grandTotal(q, cur, rate, fb), cur)}',
-    ));
+      filename: 'factura-${q['client']}.png',
+    );
   }
 
   Future<void> _sharePdf() async {
@@ -1230,7 +1246,7 @@ class _InvoicePageState extends State<InvoicePage> {
         if ('${q['phone'] ?? ''}'.replaceAll(RegExp(r'[^0-9]'), '').isNotEmpty)
           OutlinedButton.icon(
             icon: const Icon(Icons.chat),
-            label: const Text('Mensaje WhatsApp al cliente (wa.me)'),
+            label: const Text('Mensaje WhatsApp al cliente (texto)'),
             onPressed: () => openWhatsApp('${q['phone']}',
                 'Hola ${q['client']}, su cotización de '
                 '${state['business_name']} es '

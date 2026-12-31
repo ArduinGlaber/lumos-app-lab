@@ -41,7 +41,7 @@ def _package_name(project_id: str) -> str:
 
 def _pubspec(project: dict[str, Any]) -> str:
     return f"""name: {_package_name(project['project']['id'])}
-description: {project['project']['description']}
+description: {json.dumps(project['project']['description'])}
 publish_to: 'none'
 version: 1.0.0+1
 

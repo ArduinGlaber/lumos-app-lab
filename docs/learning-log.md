@@ -476,3 +476,7 @@ Evidencia común: [run Android #51834463118](https://github.com/ArduinGlaber/lum
 ## Un repo por aplicación (2026-12-30)
 
 Regla del operador: cada aplicación o herramienta nueva tiene su propio repositorio en GitHub. A lumos-app-lab solo vuelven las capacidades reutilizables (adaptador, plantilla, tests genéricos) y las lecciones; nunca precios, datos ni código específico del cliente. Primera aplicación: la app de cotización vive en su repo privado y el ejemplo de la fábrica pasó a ser genérico (`quote-demo`).
+
+## Cotización: borrador, moneda y edición (2026-12-31)
+
+Reporte de campo del operador: avance perdido al salir, moneda ignorada, materiales y suministradores no editables. Causa raíz: el helper de listas copiaba los mapas y las ediciones nunca llegaban al guardado. Capacidad genérica añadida a la plantilla flutter-quote: referencias vivas, borrador automático al pausar, cotizaciones retomables, USD/CUP con tasa global editable y moneda por línea, factura en una o ambas monedas, todo lo creado editable. Lección CL-042.

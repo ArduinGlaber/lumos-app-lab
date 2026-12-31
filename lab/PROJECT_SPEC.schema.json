@@ -474,6 +474,10 @@
           "minimum": 0,
           "maximum": 100
         },
+        "fx_rate_cup_per_usd": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
         "terms": {
           "type": "string",
           "maxLength": 2000

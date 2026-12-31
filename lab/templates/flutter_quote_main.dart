@@ -30,19 +30,42 @@ class QuoteApp extends StatelessWidget {
 
 typedef Json = Map<String, dynamic>;
 
-List<Json> _list(dynamic v) =>
-    (v as List<dynamic>? ?? []).map((e) => Json.from(e as Map)).toList();
+/// Live references: mutating a listed map mutates persisted state.
+/// (Copying here was the lost-draft bug: quote edits never reached save().)
+List<Json> _list(dynamic v) => (v as List<dynamic>? ?? [])
+    .map((e) => e is Json ? e : Json.from(e as Map)).toList();
+List<Json> listOf(dynamic v) => _list(v);
+String lineCur(Json l, String fallback) =>
+    '${l['currency'] ?? ''}'.isEmpty ? fallback : '${l['currency']}';
+/// Convert between USD and CUP at rate CUP-per-USD; same/other = identity.
+double convert(double v, String from, String to, double rate) {
+  if (from == to || rate <= 0) return v;
+  if (from == 'USD' && to == 'CUP') return v * rate;
+  if (from == 'CUP' && to == 'USD') return v / rate;
+  return v;
+}
+double fxRate(Json state) {
+  final r = _num(state['fx_rate_cup_per_usd']);
+  return r > 0 ? r : 970;
+}
+String quoteCurrency(Json state, Json q) =>
+    '${q['display_currency'] ?? ''}'.isEmpty
+        ? '${state['currency']}' : '${q['display_currency']}';
 double _num(dynamic v) => (v as num? ?? 0).toDouble();
 String money(double v, String cur) => '${v.toStringAsFixed(2)} $cur';
 double lineTotal(Json l) => _num(l['price']) * _num(l['qty']);
-double roomTotal(Json room) =>
-    _list(room['lines']).fold(0.0, (s, l) => s + lineTotal(l));
-double laborTotal(Json q) =>
-    _list(q['rooms']).fold(0.0, (s, r) => s + roomTotal(r));
-double materialsTotal(Json q) =>
-    _list(q['materials']).fold(0.0, (s, l) => s + lineTotal(l));
-double grandTotal(Json q) {
-  final sub = laborTotal(q) + materialsTotal(q);
+double lineTotalIn(Json l, String to, double rate, String fallback) =>
+    convert(lineTotal(l), lineCur(l, fallback), to, rate);
+double roomTotal(Json room, [String? to, double rate = 970, String fb = 'USD']) =>
+    _list(room['lines']).fold(0.0,
+        (s, l) => s + (to == null ? lineTotal(l) : lineTotalIn(l, to, rate, fb)));
+double laborTotal(Json q, [String? to, double rate = 970, String fb = 'USD']) =>
+    _list(q['rooms']).fold(0.0, (s, r) => s + roomTotal(r, to, rate, fb));
+double materialsTotal(Json q, [String? to, double rate = 970, String fb = 'USD']) =>
+    _list(q['materials']).fold(0.0,
+        (s, l) => s + (to == null ? lineTotal(l) : lineTotalIn(l, to, rate, fb)));
+double grandTotal(Json q, [String? to, double rate = 970, String fb = 'USD']) {
+  final sub = laborTotal(q, to, rate, fb) + materialsTotal(q, to, rate, fb);
   return sub + sub * _num(q['tax_percent']) / 100;
 }
 
@@ -138,7 +161,9 @@ int mergeProducts(Json supplier, List<Json> incoming) {
 
 /// Minimal multi-page PDF (Helvetica, WinAnsi) built without dependencies.
 Uint8List buildQuotePdf(Json state, Json q, {required bool showSupplier}) {
-  final cur = '${state['currency']}';
+  final cur = quoteCurrency(state, q);
+  final rate = fxRate(state);
+  final fb = '${state['currency']}';
   final lines = <(String, double, bool)>[]; // text, size, bold
   void add(String t, [double s = 11, bool b = false]) => lines.add((t, s, b));
   add('${state['business_name']}', 18, true);
@@ -152,26 +177,31 @@ Uint8List buildQuotePdf(Json state, Json q, {required bool showSupplier}) {
     add('${room['name']}', 12, true);
     for (final l in _list(room['lines'])) {
       add('  ${l['name']}  x${_num(l['qty'])} ${l['unit']} @ '
-          '${money(_num(l['price']), cur)} = ${money(lineTotal(l), cur)}');
+          '${money(_num(l['price']), lineCur(l, fb))} = ${money(lineTotalIn(l, cur, rate, fb), cur)}');
     }
-    add('  Subtotal ${room['name']}: ${money(roomTotal(room), cur)}', 11, true);
+    add('  Subtotal ${room['name']}: ${money(roomTotal(room, cur, rate, fb), cur)}', 11, true);
   }
-  add('Subtotal mano de obra: ${money(laborTotal(q), cur)}', 12, true);
+  add('Subtotal mano de obra: ${money(laborTotal(q, cur, rate, fb), cur)}', 12, true);
   add('');
   add('MATERIALES', 13, true);
   for (final l in _list(q['materials'])) {
     final sup = showSupplier && '${l['supplier']}'.isNotEmpty
         ? ' (${l['supplier']})' : '';
     add('  ${l['name']}$sup  x${_num(l['qty'])} ${l['unit']} @ '
-        '${money(_num(l['price']), cur)} = ${money(lineTotal(l), cur)}');
+        '${money(_num(l['price']), lineCur(l, fb))} = ${money(lineTotalIn(l, cur, rate, fb), cur)}');
   }
-  add('Subtotal materiales: ${money(materialsTotal(q), cur)}', 12, true);
+  add('Subtotal materiales: ${money(materialsTotal(q, cur, rate, fb), cur)}', 12, true);
   add('');
-  final sub = laborTotal(q) + materialsTotal(q);
+  final sub = laborTotal(q, cur, rate, fb) + materialsTotal(q, cur, rate, fb);
   add('Subtotal general: ${money(sub, cur)}');
   add('Impuesto (${_num(q['tax_percent'])}%): '
       '${money(sub * _num(q['tax_percent']) / 100, cur)}');
-  add('TOTAL GENERAL: ${money(grandTotal(q), cur)}', 14, true);
+  add('TOTAL GENERAL: ${money(grandTotal(q, cur, rate, fb), cur)}', 14, true);
+  if (q['show_both_currencies'] == true) {
+    final other = cur == 'USD' ? 'CUP' : 'USD';
+    add('Equivalente: ${money(grandTotal(q, other, rate, fb), other)} '
+        '(tasa $rate CUP/USD)', 12, true);
+  }
   add('');
   add('Notas y condiciones:', 12, true);
   for (final t in '${q['notes']}'.split('\n')) {
@@ -248,7 +278,7 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
+class _HomePageState extends State<HomePage> with WidgetsBindingObserver {
   Json state = {};
   int tab = 0;
   bool loaded = false;
@@ -256,7 +286,20 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState s) {
+    // Draft autosave: leaving to home screen never loses progress.
+    if (loaded && s != AppLifecycleState.resumed) save();
   }
 
   Future<void> _load() async {
@@ -269,6 +312,7 @@ class _HomePageState extends State<HomePage> {
       state = {
         'business_name': seed['business_name'],
         'currency': seed['currency'],
+        'fx_rate_cup_per_usd': seed['fx_rate_cup_per_usd'] ?? 970,
         'tax_percent': seed['tax_percent'] ?? 0,
         'terms': seed['terms'] ?? '',
         'categories': seed['activity_categories'],
@@ -276,6 +320,7 @@ class _HomePageState extends State<HomePage> {
         'quotes': [],
       };
     }
+    state['fx_rate_cup_per_usd'] ??= 970;
     if (mounted) setState(() => loaded = true);
   }
 
@@ -335,7 +380,22 @@ class _HomePageState extends State<HomePage> {
     }
     final bodies = [_quotesTab(), _activitiesTab(), _suppliersTab()];
     return Scaffold(
-      appBar: AppBar(title: Text(appName)),
+      appBar: AppBar(title: Text(appName), actions: [
+        IconButton(
+          icon: const Icon(Icons.currency_exchange),
+          tooltip: 'Moneda y tasa global',
+          onPressed: () async {
+            final r = await formDialog('Moneda y tasa global', [
+              ('currency', 'Moneda base (USD/CUP)', false),
+              ('fx_rate_cup_per_usd', 'Tasa CUP por USD', true),
+              ('business_name', 'Negocio', false),
+            ], state);
+            if (r == null) return;
+            state.addAll(r);
+            await save();
+          },
+        ),
+      ]),
       body: bodies[tab],
       bottomNavigationBar: NavigationBar(
         selectedIndex: tab,
@@ -366,7 +426,7 @@ class _HomePageState extends State<HomePage> {
         return ListTile(
           title: Text('${q['client']}'),
           subtitle: Text('${q['date']} · ${q['project']}'),
-          trailing: Text(money(grandTotal(q), cur),
+          trailing: Text(money(grandTotal(q, quoteCurrency(state, q), fxRate(state), cur), quoteCurrency(state, q)),
               style: const TextStyle(fontWeight: FontWeight.bold)),
           onTap: () => Navigator.push(c, MaterialPageRoute(
               builder: (_) => QuotePage(home: this, quote: q))),
@@ -384,6 +444,8 @@ class _HomePageState extends State<HomePage> {
     if (r == null || '${r['client']}'.isEmpty) return;
     final quotes = _list(state['quotes']);
     quotes.add({
+      'id': DateTime.now().millisecondsSinceEpoch,
+      'display_currency': cur, 'show_both_currencies': false,
       'client': r['client'], 'project': r['project'],
       'date': '${now.day}/${now.month}/${now.year}',
       'rooms': [], 'materials': [],
@@ -401,17 +463,24 @@ class _HomePageState extends State<HomePage> {
       for (final cat in cats)
         ExpansionTile(
           title: Text('${cat['name']} (${_list(cat['activities']).length})'),
+          trailing: IconButton(icon: const Icon(Icons.edit), onPressed: () async {
+            final r = await formDialog('Categoría', [('name', 'Categoría', false)], cat);
+            if (r == null) return;
+            cat.addAll(r); state['categories'] = cats; await save();
+          }),
           children: [
             for (final a in _list(cat['activities']))
               ListTile(
                 title: Text('${a['code']} · ${a['name']}'),
-                subtitle: Text('${money(_num(a['price']), cur)} / ${a['unit']}'),
+                subtitle: Text('${money(_num(a['price']), lineCur(a, cur))} / ${a['unit']}'),
                 trailing: IconButton(
                   icon: const Icon(Icons.edit),
                   onPressed: () async {
                     final r = await formDialog('Actividad', [
                       ('code', 'Código', false), ('name', 'Actividad', false),
                       ('unit', 'Unidad (U/ML)', false), ('price', 'Precio', true),
+                  ('currency', 'Moneda (USD/CUP)', false),
+                      ('currency', 'Moneda (USD/CUP)', false),
                     ], a);
                     if (r == null) return;
                     a.addAll(r);
@@ -428,6 +497,8 @@ class _HomePageState extends State<HomePage> {
                 final r = await formDialog('Nueva actividad', [
                   ('code', 'Código', false), ('name', 'Actividad', false),
                   ('unit', 'Unidad (U/ML)', false), ('price', 'Precio', true),
+                  ('currency', 'Moneda (USD/CUP)', false),
+                      ('currency', 'Moneda (USD/CUP)', false),
                 ]);
                 if (r == null || '${r['name']}'.isEmpty) return;
                 final acts = _list(cat['activities'])..add(r);
@@ -467,9 +538,33 @@ class _HomePageState extends State<HomePage> {
               ListTile(
                 title: Text('${p['name']}'),
                 subtitle: Text('${p['category']} · '
-                    '${money(_num(p['price']), cur)} / ${p['unit']}'),
+                    '${money(_num(p['price']), lineCur(p, cur))} / ${p['unit']}'),
+                trailing: IconButton(icon: const Icon(Icons.edit),
+                  onPressed: () async {
+                    final r = await formDialog('Producto', [
+                      ('category', 'Categoría', false),
+                      ('name', 'Producto', false),
+                      ('unit', 'Unidad (U/ML)', false),
+                      ('price', 'Precio', true),
+                      ('currency', 'Moneda (USD/CUP)', false),
+                      ('notes', 'Notas', false),
+                    ], p);
+                    if (r == null) return;
+                    p.addAll(r); state['suppliers'] = sups; await save();
+                  }),
               ),
             Wrap(spacing: 8, children: [
+              TextButton.icon(
+                icon: const Icon(Icons.edit), label: const Text('Editar suministrador'),
+                onPressed: () async {
+                  final r = await formDialog('Suministrador', [
+                    ('name', 'Nombre', false), ('contact', 'Contacto', false),
+                    ('phone', 'Teléfono WhatsApp', false),
+                  ], s);
+                  if (r == null) return;
+                  s.addAll(r); state['suppliers'] = sups; await save();
+                },
+              ),
               TextButton.icon(
                 icon: const Icon(Icons.add), label: const Text('Producto'),
                 onPressed: () async {
@@ -543,7 +638,7 @@ class _HomePageState extends State<HomePage> {
     ]);
     if (r == null || '${r['name']}'.isEmpty) return;
     final sups = _list(state['suppliers'])
-      ..add({'name': r['name'], 'contact': r['contact'], 'products': []});
+      ..add({'name': r['name'], 'contact': r['contact'], 'phone': '', 'products': []});
     state['suppliers'] = sups;
     await save();
   }
@@ -560,7 +655,9 @@ class QuotePage extends StatefulWidget {
 class _QuotePageState extends State<QuotePage> {
   Json get q => widget.quote;
   _HomePageState get home => widget.home;
-  String get cur => home.cur;
+  String get cur => quoteCurrency(home.state, q);
+  double get rate => fxRate(home.state);
+  String get fb => home.cur;
 
   Future<void> _persist() async {
     await home.save();
@@ -571,11 +668,22 @@ class _QuotePageState extends State<QuotePage> {
   Widget build(BuildContext context) {
     final rooms = _list(q['rooms']);
     final mats = _list(q['materials']);
-    final sub = laborTotal(q) + materialsTotal(q);
+    final sub = laborTotal(q, cur, rate, fb) + materialsTotal(q, cur, rate, fb);
     return Scaffold(
       appBar: AppBar(
         title: Text('Cotización · ${q['client']}'),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.save),
+            tooltip: 'Guardar borrador',
+            onPressed: () async {
+              q['updated_at'] = DateTime.now().toIso8601String();
+              await _persist();
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Cotización guardada')));
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.picture_as_pdf),
             tooltip: 'Informe PDF',
@@ -592,24 +700,67 @@ class _QuotePageState extends State<QuotePage> {
         ],
       ),
       body: ListView(padding: const EdgeInsets.all(12), children: [
-        Text('${q['date']} · ${q['project']}'),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text('${q['client']}'),
+          subtitle: Text('${q['date']} · ${q['project']}'),
+          trailing: const Icon(Icons.edit),
+          onTap: () async {
+            final r = await home.formDialog('Cotización', [
+              ('client', 'Nombre del cliente', false),
+              ('project', 'Proyecto / Dirección', false),
+              ('date', 'Fecha', false),
+            ], q);
+            if (r == null) return;
+            q.addAll(r); await _persist();
+          },
+        ),
+        Wrap(spacing: 8, children: [
+          for (final c in ['USD', 'CUP'])
+            ChoiceChip(
+              label: Text('Facturar en $c'),
+              selected: cur == c,
+              onSelected: (_) async {
+                q['display_currency'] = c; await _persist();
+              },
+            ),
+          FilterChip(
+            label: const Text('Mostrar ambas'),
+            selected: q['show_both_currencies'] == true,
+            onSelected: (v) async {
+              q['show_both_currencies'] = v; await _persist();
+            },
+          ),
+        ]),
+        Text('Tasa global: $rate CUP/USD'),
         const SizedBox(height: 8),
         Text('Mano de obra por habitaciones',
             style: Theme.of(context).textTheme.titleMedium),
         for (final room in rooms)
           Card(child: ExpansionTile(
-            title: Text('${room['name']}'),
-            subtitle: Text('Subtotal: ${money(roomTotal(room), cur)}'),
+            title: Row(children: [
+              Expanded(child: Text('${room['name']}')),
+              IconButton(icon: const Icon(Icons.edit), onPressed: () async {
+                final r = await home.formDialog(
+                    'Habitación', [('name', 'Nombre', false)], room);
+                if (r == null) return;
+                room.addAll(r); q['rooms'] = rooms; await _persist();
+              }),
+            ]),
+            subtitle: Text('Subtotal: ${money(roomTotal(room, cur, rate, fb), cur)}'),
             children: [
               for (final l in _list(room['lines']))
                 ListTile(
                   title: Text('${l['name']}'),
                   subtitle: Text('x${_num(l['qty'])} ${l['unit']} @ '
-                      '${money(_num(l['price']), cur)}'),
-                  trailing: Text(money(lineTotal(l), cur)),
+                      '${money(_num(l['price']), lineCur(l, fb))}'),
+                  trailing: Text(money(lineTotalIn(l, cur, rate, fb), cur)),
                   onTap: () async {
                     final r = await home.formDialog('Línea', [
+                      ('name', 'Actividad', false),
                       ('qty', 'Cantidad', true), ('price', 'Precio', true),
+                      ('unit', 'Unidad', false),
+                      ('currency', 'Moneda (USD/CUP)', false),
                     ], l);
                     if (r == null) return;
                     l.addAll(r);
@@ -643,11 +794,15 @@ class _QuotePageState extends State<QuotePage> {
           ListTile(
             title: Text('${l['name']}'),
             subtitle: Text('${l['supplier']} · x${_num(l['qty'])} '
-                '${l['unit']} @ ${money(_num(l['price']), cur)}'),
-            trailing: Text(money(lineTotal(l), cur)),
+                '${l['unit']} @ ${money(_num(l['price']), lineCur(l, fb))}'),
+            trailing: Text(money(lineTotalIn(l, cur, rate, fb), cur)),
             onTap: () async {
               final r = await home.formDialog('Material', [
+                ('name', 'Material', false),
+                ('supplier', 'Suministrador', false),
                 ('qty', 'Cantidad', true), ('price', 'Precio', true),
+                ('unit', 'Unidad', false),
+                ('currency', 'Moneda (USD/CUP)', false),
               ], l);
               if (r == null) return;
               l.addAll(r);
@@ -661,8 +816,8 @@ class _QuotePageState extends State<QuotePage> {
           onPressed: () => _addMaterial(mats),
         ),
         const Divider(),
-        _totalRow('Subtotal mano de obra', laborTotal(q)),
-        _totalRow('Subtotal materiales', materialsTotal(q)),
+        _totalRow('Subtotal mano de obra', laborTotal(q, cur, rate, fb)),
+        _totalRow('Subtotal materiales', materialsTotal(q, cur, rate, fb)),
         _totalRow('Subtotal general', sub),
         Row(children: [
           const Expanded(child: Text('Impuesto %')),
@@ -680,7 +835,10 @@ class _QuotePageState extends State<QuotePage> {
           ),
           Text(money(sub * _num(q['tax_percent']) / 100, cur)),
         ]),
-        _totalRow('TOTAL GENERAL', grandTotal(q), bold: true),
+        _totalRow('TOTAL GENERAL', grandTotal(q, cur, rate, fb), bold: true),
+        if (q['show_both_currencies'] == true)
+          _totalRow('Equivalente ${cur == 'USD' ? 'CUP' : 'USD'}',
+              grandTotal(q, cur == 'USD' ? 'CUP' : 'USD', rate, fb), bold: true),
         SwitchListTile(
           title: const Text('Mostrar suministrador en el informe'),
           value: q['show_supplier'] == true,
@@ -720,7 +878,7 @@ class _QuotePageState extends State<QuotePage> {
     for (final cat in _list(home.state['categories'])) {
       for (final a in _list(cat['activities'])) {
         options.add(('${cat['name']} · ${a['code']} ${a['name']} — '
-            '${money(_num(a['price']), cur)}/${a['unit']}', a));
+            '${money(_num(a['price']), lineCur(a, fb))}/${a['unit']}', a));
       }
     }
     final picked = await showDialog<Json>(
@@ -736,14 +894,17 @@ class _QuotePageState extends State<QuotePage> {
       ),
     );
     if (picked == null || !mounted) return;
-    final r = await home.formDialog('Cantidad y precio', [
+    final r = await home.formDialog('Cantidad, precio y moneda', [
       ('qty', 'Cantidad', true), ('price', 'Precio', true),
-    ], {'qty': 1, 'price': picked['price']});
+      ('currency', 'Moneda (USD/CUP)', false),
+    ], {'qty': 1, 'price': picked['price'],
+        'currency': lineCur(picked, fb)});
     if (r == null) return;
     final lines = _list(room['lines'])
       ..add({
         'name': picked['name'], 'unit': picked['unit'],
         'price': r['price'], 'qty': r['qty'],
+        'currency': '${r['currency']}'.isEmpty ? fb : r['currency'],
       });
     room['lines'] = lines;
     q['rooms'] = rooms;
@@ -756,10 +917,13 @@ class _QuotePageState extends State<QuotePage> {
     for (final s in _list(home.state['suppliers'])) {
       for (final p in _list(s['products'])) {
         options.add(('${p['name']} — ${s['name']}: '
-            '${money(_num(p['price']), cur)}/${p['unit']}', p, '${s['name']}'));
+            '${money(_num(p['price']), lineCur(p, fb))}/${p['unit']} '
+            '(= ${money(convert(_num(p['price']), lineCur(p, fb), cur, rate), cur)})',
+            p, '${s['name']}'));
       }
     }
-    options.sort((a, b) => _num(a.$2['price']).compareTo(_num(b.$2['price'])));
+    options.sort((a, b) => convert(_num(a.$2['price']), lineCur(a.$2, fb), cur, rate)
+        .compareTo(convert(_num(b.$2['price']), lineCur(b.$2, fb), cur, rate)));
     if (options.isEmpty) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
@@ -779,13 +943,16 @@ class _QuotePageState extends State<QuotePage> {
       ),
     );
     if (picked == null || !mounted) return;
-    final r = await home.formDialog('Cantidad y precio', [
+    final r = await home.formDialog('Cantidad, precio y moneda', [
       ('qty', 'Cantidad', true), ('price', 'Precio', true),
-    ], {'qty': 1, 'price': picked.$1['price']});
+      ('currency', 'Moneda (USD/CUP)', false),
+    ], {'qty': 1, 'price': picked.$1['price'],
+        'currency': lineCur(picked.$1, fb)});
     if (r == null) return;
     mats.add({
       'name': picked.$1['name'], 'unit': picked.$1['unit'],
       'supplier': picked.$2, 'price': r['price'], 'qty': r['qty'],
+      'currency': '${r['currency']}'.isEmpty ? fb : r['currency'],
     });
     q['materials'] = mats;
     await _persist();

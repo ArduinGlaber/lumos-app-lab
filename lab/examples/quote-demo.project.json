@@ -82,6 +82,7 @@
   "quote_model": {
     "business_name": "Demo Services",
     "currency": "USD",
+    "fx_rate_cup_per_usd": 970,
     "tax_percent": 0,
     "terms": "Quote valid for 15 days. Payment terms to agree.",
     "activity_categories": [

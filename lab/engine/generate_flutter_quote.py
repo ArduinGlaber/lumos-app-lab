@@ -114,6 +114,28 @@ void main() {{
     expect(grandTotal(q), closeTo(24.2, 0.001));
   }});
 
+  test('currency conversion USD/CUP at global rate', () {{
+    expect(convert(9700, 'CUP', 'USD', 970), 10);
+    expect(convert(10, 'USD', 'CUP', 970), 9700);
+    final q = <String, dynamic>{{
+      'rooms': [{{'name': 'R', 'lines': [
+        {{'name': 'A', 'unit': 'U', 'price': 970, 'qty': 2, 'currency': 'CUP'}}]}}],
+      'materials': [
+        {{'name': 'M', 'unit': 'U', 'price': 5, 'qty': 2, 'currency': 'USD'}}],
+      'tax_percent': 0,
+    }};
+    expect(grandTotal(q, 'USD', 970, 'USD'), 12);
+    expect(grandTotal(q, 'CUP', 970, 'USD'), 11640);
+  }});
+
+  test('listed maps are live references (draft persistence)', () {{
+    final state = <String, dynamic>{{'quotes': [
+      <String, dynamic>{{'client': 'A', 'rooms': <dynamic>[]}}]}};
+    final q = listOf(state['quotes']).first;
+    q['rooms'] = [{{'name': 'Portal', 'lines': []}}];
+    expect(listOf(state['quotes']).first['rooms'].length, 1);
+  }});
+
   test('pdf report starts with %PDF', () {{
     final state = <String, dynamic>{{
       'business_name': 'Negocio', 'currency': 'USD',

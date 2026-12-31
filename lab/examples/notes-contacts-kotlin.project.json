@@ -1,0 +1,156 @@
+{
+  "acceptance": [
+    {
+      "given": "the notes and contacts app is open",
+      "id": "AC-01",
+      "then": "the note is saved on device and appears in the list",
+      "when": "a valid note is created"
+    },
+    {
+      "given": "contacts exist",
+      "id": "AC-02",
+      "then": "matching contacts are returned",
+      "when": "a user searches by a contact name"
+    },
+    {
+      "given": "the app uses its configured dark design",
+      "id": "AC-03",
+      "then": "the Compose theme uses the dark color scheme from the contract",
+      "when": "the main screen is shown"
+    }
+  ],
+  "brief": {
+    "assumptions": [
+      "Single local operator",
+      "No user accounts or remote deployment",
+      "Generic example data only; no client data"
+    ],
+    "mode": "create",
+    "user_goal": "Create a native Kotlin Android app to keep notes and contacts offline, with search and a dark theme."
+  },
+  "data_model": {
+    "entities": [
+      {
+        "fields": [
+          {
+            "id": "title",
+            "label": "Título",
+            "max_length": 200,
+            "required": true,
+            "searchable": true,
+            "type": "text"
+          },
+          {
+            "id": "body",
+            "label": "Contenido",
+            "max_length": 4000,
+            "searchable": true,
+            "type": "long_text"
+          },
+          {
+            "id": "pinned",
+            "label": "Fijada",
+            "type": "boolean"
+          }
+        ],
+        "id": "note",
+        "name": "Nota",
+        "plural_name": "Notas"
+      },
+      {
+        "fields": [
+          {
+            "id": "name",
+            "label": "Nombre",
+            "max_length": 200,
+            "required": true,
+            "searchable": true,
+            "type": "text"
+          },
+          {
+            "id": "phone",
+            "label": "Teléfono",
+            "max_length": 40,
+            "searchable": true,
+            "type": "text"
+          },
+          {
+            "id": "email",
+            "label": "Correo",
+            "max_length": 200,
+            "searchable": true,
+            "type": "email"
+          }
+        ],
+        "id": "contact",
+        "name": "Contacto",
+        "plural_name": "Contactos"
+      }
+    ]
+  },
+  "design": {
+    "color_mode": "dark",
+    "density": "comfortable",
+    "display_name": "Notas Nativas",
+    "icon": {
+      "background": "#7c3aed",
+      "foreground": "#ffffff",
+      "initials": "NN",
+      "motif": "initials"
+    },
+    "navigation": "chips",
+    "palette": {
+      "background": "#0f0a1f",
+      "primary": "#a78bfa",
+      "seed": "#7c3aed"
+    },
+    "style": "material",
+    "tagline": "Notas y contactos sin conexión"
+  },
+  "privacy": {
+    "data_classification": "internal",
+    "real_data_allowed_in_ci": false,
+    "secrets_required": false
+  },
+  "project": {
+    "description": "Generic native Android notes and contacts example.",
+    "domain": "general-mobile",
+    "id": "notes-contacts-kotlin",
+    "name": "Notes and Contacts"
+  },
+  "requirements": [
+    {
+      "description": "Create, view, update and delete note records.",
+      "id": "NOTES",
+      "kind": "functional",
+      "priority": "P0"
+    },
+    {
+      "description": "Create, view, update and delete contact records.",
+      "id": "CONTACTS",
+      "kind": "functional",
+      "priority": "P0"
+    },
+    {
+      "description": "Search notes and contacts by their text fields.",
+      "id": "SEARCH",
+      "kind": "functional",
+      "priority": "P1"
+    },
+    {
+      "description": "Persist records on device without any network access.",
+      "id": "OFFLINE",
+      "kind": "quality",
+      "priority": "P0"
+    }
+  ],
+  "schema_version": 1,
+  "target": {
+    "application_type": "mobile",
+    "backend": "none",
+    "frontend": "native",
+    "min_android_api": 24,
+    "platform": "android",
+    "stack": "kotlin-native"
+  }
+}

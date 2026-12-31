@@ -1,0 +1,127 @@
+name: Lumos Lab - Kotlin native adapter (Android Compose)
+
+concurrency:
+  group: lumos-queue-kotlin
+  queue: max
+
+on:
+  workflow_dispatch:
+    inputs:
+      project_spec:
+        description: Repository path to a kotlin-native project contract JSON file
+        required: true
+        default: lab/examples/notes-contacts-kotlin.project.json
+        type: string
+  pull_request:
+    paths:
+      - 'lab/engine/generate_kotlin.py'
+      - 'lab/engine/adapter_spi.py'
+      - 'lab/engine/design.py'
+      - 'lab/adapters/registry.json'
+      - 'lab/PROJECT_SPEC.schema.json'
+      - 'lab/examples/notes-contacts-kotlin.project.json'
+      - 'lab/tests/test_kotlin_generator.py'
+      - '.github/workflows/lab-kotlin.yml'
+      - '.github/workflows/notify-action-completion.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'lab/engine/generate_kotlin.py'
+      - 'lab/engine/adapter_spi.py'
+      - 'lab/engine/design.py'
+      - 'lab/adapters/registry.json'
+      - 'lab/PROJECT_SPEC.schema.json'
+      - 'lab/examples/notes-contacts-kotlin.project.json'
+      - 'lab/tests/test_kotlin_generator.py'
+      - '.github/workflows/lab-kotlin.yml'
+      - '.github/workflows/notify-action-completion.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  kotlin-android:
+    name: Generate, test and build Kotlin Compose app (arm64 release)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      PROJECT_SPEC: ${{ inputs.project_spec || 'lab/examples/notes-contacts-kotlin.project.json' }}
+    steps:
+      - name: Checkout Lumos App Lab
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Load applicable lab lessons
+        run: python3 lab/knowledge/load_lessons.py --area all >> "$GITHUB_STEP_SUMMARY"
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install exact lab dependencies
+        run: python3 -m pip install --disable-pip-version-check -r requirements-dev.txt
+      - name: Generate Kotlin project from contract
+        run: |
+          python3 lab/engine/orchestrator.py "$PROJECT_SPEC" \
+            --out "$RUNNER_TEMP/kotlin-app" --approved
+      - name: Set up Java
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Gradle (pinned)
+        uses: gradle/actions/setup-gradle@0b6dd653ba04f4f93bf581ec31e66cbd7dcb644d # v4
+        with:
+          gradle-version: '8.9'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+      - name: Generate Gradle wrapper from pinned Gradle
+        run: |
+          gradle --project-dir "$RUNNER_TEMP/kotlin-app" wrapper \
+            --gradle-version 8.9 --distribution-type bin
+      - name: Unit test and build arm64 release APK (minify/shrink)
+        run: |
+          set -o pipefail
+          "$RUNNER_TEMP/kotlin-app/gradlew" \
+            --project-dir "$RUNNER_TEMP/kotlin-app" \
+            --no-daemon --stacktrace -PlumosAbis=arm64-v8a \
+            :app:testDebugUnitTest :app:assembleRelease \
+            2>&1 | tee "$RUNNER_TEMP/kotlin-build.log"
+      - name: APK evidence (icon, size, checksum)
+        run: |
+          set -euo pipefail
+          APK="$RUNNER_TEMP/kotlin-app/app/build/outputs/apk/release/app-release.apk"
+          test -f "$APK"
+          python3 lab/engine/design.py check-apk-icon "$APK"
+          {
+            echo "### Kotlin arm64 release APK"
+            echo "- Path: app/build/outputs/apk/release/app-release.apk"
+            echo "- Size bytes: $(stat -c%s "$APK")"
+            echo "- SHA-256: $(sha256sum "$APK" | cut -d' ' -f1)"
+            echo "- ABI: arm64-v8a, minify/shrink on, debug-key placeholder signing"
+          } >> "$GITHUB_STEP_SUMMARY"
+          sha256sum "$APK" > "$RUNNER_TEMP/kotlin-app/app-release.apk.sha256"
+      - name: Publish build log to summary on failure
+        if: failure()
+        run: |
+          if [ -f "$RUNNER_TEMP/kotlin-build.log" ]; then
+            echo "### kotlin-build.log" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -120 "$RUNNER_TEMP/kotlin-build.log" >> "$GITHUB_STEP_SUMMARY"
+            tail -20 "$RUNNER_TEMP/kotlin-build.log" | while IFS= read -r line; do echo "::error::$line"; done
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: lumos-kotlin-evidence
+          path: |
+            ${{ runner.temp }}/kotlin-app/evidence-manifest.json
+            ${{ runner.temp }}/kotlin-app/generation-report.json
+            ${{ runner.temp }}/kotlin-app/identity.json
+            ${{ runner.temp }}/kotlin-app/assets/icon/icon-512.png
+            ${{ runner.temp }}/kotlin-app/app/build/outputs/apk/release/app-release.apk
+            ${{ runner.temp }}/kotlin-app/app-release.apk.sha256
+            ${{ runner.temp }}/kotlin-build.log
+          if-no-files-found: warn
+          retention-days: 14

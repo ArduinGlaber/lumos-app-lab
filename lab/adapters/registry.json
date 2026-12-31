@@ -73,6 +73,58 @@
       "modification_stages": []
     },
     {
+      "id": "kotlin-native",
+      "stack": "kotlin-native",
+      "status": "implemented",
+      "platforms": [
+        "android"
+      ],
+      "domains": [
+        "*"
+      ],
+      "frontends": [
+        "native"
+      ],
+      "backends": [
+        "none"
+      ],
+      "generator": "lab/engine/generate_kotlin.py",
+      "generation_stages": [
+        "generate_kotlin_compose_application"
+      ],
+      "verification_stages": [
+        "run_kotlin_generator_unit_tests",
+        "run_generated_unit_tests"
+      ],
+      "platform_stages": [
+        "build_android_release_apk_arm64"
+      ],
+      "platform_blockers": [
+        "Android only; no web/iOS/desktop target.",
+        "Entity CRUD only; relationships and workflows beyond CRUD are not implemented.",
+        "Release signing is a debug-key placeholder; production signing is not configured.",
+        "Emulator/physical-device acceptance is a separate evidence layer."
+      ],
+      "capabilities": [
+        "contract-driven-entities",
+        "typed-fields",
+        "create-read-update-delete",
+        "search",
+        "local-persistence",
+        "native-compose-ui",
+        "dark-theme-from-contract",
+        "generated-launcher-icon",
+        "arm64-minified-release"
+      ],
+      "patch_executor": "lab/engine/git_patch_executor.py",
+      "modification_stages": [
+        "create_isolated_local_git_worktree",
+        "apply_reviewed_unified_diff",
+        "run_git_diff_check",
+        "export_diff_and_provenance"
+      ]
+    },
+    {
       "id": "python-webview-starter",
       "stack": "python-webview",
       "status": "implemented",

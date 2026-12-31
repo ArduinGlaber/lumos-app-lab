@@ -681,6 +681,20 @@
         "Final validation: Android CI run 51834463118 passed on commit ccd4b8b308b600a79580c3c5a26161e1ad569c5e; 10/10 Android instrumentation tests passed; user confirmed successful install and operation on Xiaomi Redmi 10."
       ],
       "regression": "test_abi_packaging.py must assert that run_force_stop_persistence.sh uses the x86_64 emulator APK path and does not reference the obsolete universal APK path. The full workflow must pass the host-side prepare → force-stop → relaunch → verify sequence without reinstalling between prepare and verify."
+    },
+    {
+      "id": "CL-041",
+      "title": "One repo per app; factory keeps only reusable capability",
+      "areas": [
+        "generator",
+        "workflow"
+      ],
+      "status": "active",
+      "rule": "Every generated application or tool lives in its own GitHub repository with its contract, data and code. lumos-app-lab only receives the reusable adapter/template/tests and lessons learned; never client prices, data or app-specific code. Factory examples must be generic.",
+      "evidence": [
+        "Operator rule 2026-12-30; first quote app moved to its own private repo, factory example replaced with generic quote-demo."
+      ],
+      "regression": "Factory examples and tests must use generic seed data; client contracts live only in the client repo."
     }
   ]
 }

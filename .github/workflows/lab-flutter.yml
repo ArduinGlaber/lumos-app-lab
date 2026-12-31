@@ -15,6 +15,9 @@ on:
   pull_request:
     paths:
       - 'lab/engine/generate_flutter.py'
+      - 'lab/engine/generate_flutter_quote.py'
+      - 'lab/templates/flutter_quote_main.dart'
+      - 'lab/examples/quote-demo.project.json'
       - 'lab/engine/design.py'
       - 'lab/adapters/registry.json'
       - 'lab/examples/inventory-catalog-flutter.project.json'
@@ -24,6 +27,9 @@ on:
     branches: [main]
     paths:
       - 'lab/engine/generate_flutter.py'
+      - 'lab/engine/generate_flutter_quote.py'
+      - 'lab/templates/flutter_quote_main.dart'
+      - 'lab/examples/quote-demo.project.json'
       - 'lab/engine/design.py'
       - 'lab/adapters/registry.json'
       - 'lab/examples/inventory-catalog-flutter.project.json'
@@ -33,14 +39,20 @@ on:
 permissions:
   contents: read
 
-env:
-  PROJECT_SPEC: ${{ inputs.project_spec || 'lab/examples/inventory-catalog-flutter.project.json' }}
 
 jobs:
   flutter-android-web:
     name: Generate, analyze, test and build Flutter app (Android + Web)
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    env:
+      PROJECT_SPEC: ${{ inputs.project_spec || matrix.project_spec }}
+    strategy:
+      fail-fast: false
+      matrix:
+        project_spec:
+          - lab/examples/inventory-catalog-flutter.project.json
+          - lab/examples/quote-demo.project.json
     steps:
       - name: Checkout Lumos App Lab
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -67,8 +79,11 @@ jobs:
           flutter-version: '3.50.0'
           channel: stable
           cache: true
+          cache-key: flutter-${{ strategy.job-index }}-${{ hashFiles('lab/engine/generate_flutter.py', 'lab/engine/generate_flutter_quote.py') }}
       - name: Scaffold android+web and apply overlay
         run: |
+          exec > >(tee "$RUNNER_TEMP/flutter-scaffold.log") 2>&1
+          set -x
           flutter create --platforms=android,web \
             --project-name lumos_generated "$RUNNER_TEMP/flutter-app"
           cp "$RUNNER_TEMP/flutter-overlay/pubspec.yaml" "$RUNNER_TEMP/flutter-app/pubspec.yaml"
@@ -89,11 +104,12 @@ jobs:
       - name: Publish analyze/test logs to summary on failure
         if: failure()
         run: |
-          for log in "$RUNNER_TEMP/flutter-analyze.log" "$RUNNER_TEMP/flutter-test.log" "$RUNNER_TEMP/flutter-build.log"; do
+          for log in "$RUNNER_TEMP/flutter-analyze.log" "$RUNNER_TEMP/flutter-test.log" "$RUNNER_TEMP/flutter-build.log" "$RUNNER_TEMP/flutter-scaffold.log"; do
             if [ -f "$log" ]; then
               echo "### $log" >> "$GITHUB_STEP_SUMMARY"
               echo '```' >> "$GITHUB_STEP_SUMMARY"
               tail -100 "$log" >> "$GITHUB_STEP_SUMMARY"
+              tail -20 "$log" | while IFS= read -r line; do echo "::error::$line"; done
               echo '```' >> "$GITHUB_STEP_SUMMARY"
             fi
           done
@@ -119,7 +135,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: lumos-flutter-evidence
+          name: lumos-flutter-evidence-${{ strategy.job-index }}
           path: |
             ${{ runner.temp }}/flutter-overlay/evidence-manifest.json
             ${{ runner.temp }}/flutter-overlay/generation-report.json
@@ -129,5 +145,7 @@ jobs:
             ${{ runner.temp }}/flutter-analyze.log
             ${{ runner.temp }}/flutter-test.log
             ${{ runner.temp }}/flutter-build.log
+            ${{ runner.temp }}/flutter-scaffold.log
           if-no-files-found: warn
           retention-days: 14
+# retry checks

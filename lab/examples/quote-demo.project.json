@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "project": {
+    "id": "quote-demo",
+    "name": "Quote Demo",
+    "description": "Generic quote app example: activities by category, rooms, suppliers, PDF.",
+    "domain": "quotes"
+  },
+  "brief": {
+    "user_goal": "Quote jobs offline: activities by editable categories, labor by room, materials comparing suppliers, official PDF report.",
+    "mode": "create",
+    "assumptions": [
+      "Single operator",
+      "No accounts or server"
+    ]
+  },
+  "target": {
+    "platform": "android",
+    "application_type": "mobile",
+    "stack": "flutter",
+    "frontend": "native",
+    "backend": "none",
+    "min_android_api": 24
+  },
+  "requirements": [
+    {
+      "id": "CATALOG",
+      "description": "Activities by editable categories with seed prices.",
+      "kind": "functional",
+      "priority": "P0"
+    },
+    {
+      "id": "QUOTE",
+      "description": "Cotización por habitaciones con subtotales, impuesto y total.",
+      "kind": "functional",
+      "priority": "P0"
+    },
+    {
+      "id": "SUPPLIERS",
+      "description": "Suministradores con catálogo CSV importable/exportable y comparación de precios.",
+      "kind": "functional",
+      "priority": "P0"
+    },
+    {
+      "id": "PDF",
+      "description": "Informe oficial PDF compartible, suministrador ocultable.",
+      "kind": "functional",
+      "priority": "P0"
+    }
+  ],
+  "acceptance": [
+    {
+      "id": "AC-01",
+      "given": "first launch",
+      "when": "catalog opens",
+      "then": "seed category exists with its activities"
+    }
+  ],
+  "privacy": {
+    "data_classification": "internal",
+    "real_data_allowed_in_ci": false,
+    "secrets_required": false
+  },
+  "design": {
+    "display_name": "Quote Demo",
+    "tagline": "Quote on site, offline",
+    "style": "material",
+    "palette": {
+      "seed": "#0f766e",
+      "primary": "#0f766e"
+    },
+    "color_mode": "light",
+    "density": "comfortable",
+    "navigation": "chips",
+    "icon": {
+      "motif": "initials",
+      "initials": "QD",
+      "foreground": "#ffffff",
+      "background": "#0f766e"
+    }
+  },
+  "quote_model": {
+    "business_name": "Demo Services",
+    "currency": "USD",
+    "tax_percent": 0,
+    "terms": "Quote valid for 15 days. Payment terms to agree.",
+    "activity_categories": [
+      {
+        "name": "General installation",
+        "activities": [
+          {
+            "code": "1",
+            "name": "Install fixture",
+            "unit": "U",
+            "price": 10
+          },
+          {
+            "code": "2",
+            "name": "Run cable",
+            "unit": "ML",
+            "price": 2
+          },
+          {
+            "code": "3",
+            "name": "Fit outlet",
+            "unit": "U",
+            "price": 5
+          }
+        ]
+      },
+      {
+        "name": "Repairs",
+        "activities": [
+          {
+            "code": "4",
+            "name": "Diagnose fault",
+            "unit": "U",
+            "price": 15
+          }
+        ]
+      }
+    ],
+    "suppliers": [
+      {
+        "name": "Demo Supplier",
+        "products": [
+          {
+            "category": "Cables",
+            "name": "Cable 2.5mm",
+            "unit": "ML",
+            "price": 1.2
+          }
+        ]
+      }
+    ]
+  }
+}

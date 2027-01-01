@@ -480,3 +480,18 @@ Regla del operador: cada aplicación o herramienta nueva tiene su propio reposit
 ## Cotización: borrador, moneda y edición (2026-12-31)
 
 Reporte de campo del operador: avance perdido al salir, moneda ignorada, materiales y suministradores no editables. Causa raíz: el helper de listas copiaba los mapas y las ediciones nunca llegaban al guardado. Capacidad genérica añadida a la plantilla flutter-quote: referencias vivas, borrador automático al pausar, cotizaciones retomables, USD/CUP con tasa global editable y moneda por línea, factura en una o ambas monedas, todo lo creado editable. Lección CL-042.
+
+## Smoke en emulador antes de entregar (2027-01-01)
+
+Reporte de campo del operador: una app de mensajería en lote regresó a «ni abre ni
+manda» en su móvil y preguntó si no se probaba antes con un emulador; pensaba que
+ya era así. Causa raíz: el workflow de ese repo solo corría tests unitarios y
+compilaba el APK, sin paso de emulador, a diferencia del workflow Android de la
+fábrica. Regla CL-043: toda app Android generada pasa un smoke en emulador en
+GitHub Actions antes de publicar el artefacto APK —instalar, abrir, navegar las
+pantallas principales, flujo falso de punta a punta con datos inventados y
+verificación de pantallas/log, con capturas, dumps UI y logcat como evidencia—;
+si crashea o no abre, el workflow falla y no se entrega APK. Compilar en verde
+más tests unitarios no es evidencia de entrega. Límite honesto: el emulador no
+tiene sesión real de terceros (p. ej. WhatsApp), así que esos flujos siguen
+necesitando la prueba en el móvil del operador y debe decirse así.

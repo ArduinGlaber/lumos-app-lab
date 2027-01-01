@@ -15,6 +15,15 @@ class LearningCatalogTests(unittest.TestCase):
         self.assertGreaterEqual(len(lessons), 10)
         self.assertEqual(len({item["id"] for item in lessons}), len(lessons))
 
+    def test_cl043_emulator_smoke_lesson_stays_active(self):
+        lessons = {item["id"]: item for item in load_lessons()}
+        self.assertIn("CL-043", lessons)
+        lesson = lessons["CL-043"]
+        self.assertEqual(lesson["status"], "active")
+        self.assertIn("emulator", lesson["areas"])
+        self.assertIn("before its APK artifact is published", lesson["rule"])
+        self.assertIn("no real third-party session", lesson["rule"])
+
     def test_selects_only_applicable_active_lessons(self):
         lessons = [
             {"id": "A", "areas": ["android"], "status": "active"},

@@ -708,6 +708,22 @@
     "Operator field report 2026-12-31: quote progress lost on leaving, currency ignored, materials/suppliers not editable. Root cause: list helper copied maps so edits never reached save()."
    ],
    "regression": "Generated widget tests cover live-reference persistence and USD/CUP conversion at the global rate."
+  },
+  {
+   "id": "CL-043",
+   "title": "Emulator smoke in Actions before delivering any generated app",
+   "areas": [
+    "android",
+    "emulator",
+    "workflow",
+    "test-harness"
+   ],
+   "status": "active",
+   "rule": "Every generated Android app must pass an emulator smoke test in GitHub Actions before its APK artifact is published: install the APK, launch it, navigate the main screens, exercise a fake end-to-end flow with invented data (no real accounts or sessions), and verify screens and logs, keeping screenshots/UI dumps/logcat as evidence. If the app crashes or does not open, the workflow fails and no APK is delivered. A green compile plus unit tests is not delivery evidence. Limit: the emulator has no real third-party session (e.g. WhatsApp), so flows depending on one still need the operator's device test; say so instead of claiming full verification.",
+   "evidence": [
+    "Operator field report 2027-01-01: a bulk-messaging app regressed to 'neither opens nor sends' on the operator phone and the operator asked why it was not emulator-tested first; he believed it already was. Root cause: that app repo's workflow only ran unit tests and built the APK, with no emulator step, unlike the factory Android workflow."
+   ],
+   "regression": "Each app repo workflow runs a scripted emulator smoke (install, launch, navigate, fake flow, log check) before the APK upload step, with the APK upload gated on smoke success and emulator evidence uploaded always; catalog test asserts CL-043 stays active."
   }
  ]
 }

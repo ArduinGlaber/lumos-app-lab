@@ -12,7 +12,7 @@ LESSONS_FILE = Path(__file__).with_name("lessons.json")
 VALID_AREAS = {
     "all", "android", "ui", "test-harness", "build", "dependencies",
     "workflow", "python", "server", "security", "lifecycle", "artifacts",
-    "documentation", "generator", "contracts", "release",
+    "documentation", "generator", "contracts", "release", "emulator",
 }
 
 
